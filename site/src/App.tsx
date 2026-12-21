@@ -19,6 +19,7 @@ import { ThreeDDemo } from './routes/ThreeDDemo'
 import { CmdkDemo } from './routes/CmdkDemo'
 import { OmnibarLinksDemo } from './routes/OmnibarLinksDemo'
 import { SlideSearchDemo } from './routes/SlideSearchDemo'
+import { HostToggleDemo } from './routes/HostToggleDemo'
 
 function AppNav() {
   const location = useLocation()
@@ -120,6 +121,7 @@ function AppContent() {
           <Route path="/cmdk" element={<CmdkDemo />} />
           <Route path="/omnibar-links" element={<OmnibarLinksDemo />} />
           <Route path="/slide-search" element={<SlideSearchDemo />} />
+          <Route path="/host-toggle" element={<HostToggleDemo />} />
         </Routes>
       </main>
       {location.pathname !== '/omnibar-links' && location.pathname !== '/slide-search' && <Omnibar />}

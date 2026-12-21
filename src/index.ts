@@ -101,6 +101,11 @@ export { useOmnibar } from './useOmnibar'
 export type { OmnibarExecutionEvent } from './omnibarNavigation'
 export { useParamEntry } from './useParamEntry'
 export type { PendingAction, UseParamEntryOptions, UseParamEntryReturn } from './useParamEntry'
+export { subscribeLocation, useLocationHref } from './useLocationHref'
+
+// Built-in actions
+export type { HostPair, HostToggleOptions, HostToggleProps } from './hostToggle'
+export { HOST_TOGGLE_KEYWORDS, HostToggle, isDevHost, isLocalHost, otherHostUrl, urlLabel, useHostToggle } from './hostToggle'
 
 // Components
 export { Kbd, Kbds, Key, KbdModal, KbdOmnibar, KbdLookup } from './Kbd'

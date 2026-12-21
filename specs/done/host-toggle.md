@@ -11,13 +11,13 @@ Ryan: "Toggling between same page on prod/dev domains should be in use-kbd (`g d
 
 ## Design
 
-`useHostToggle(hosts, options?)` registers one action. A `<HostToggle hosts={…} />` component wraps it for apps that register chrome as components.
+`useHostToggle(hosts, options?)` registers one action. A `<HostToggle hosts={…} {...options} />` component wraps it for apps that register chrome as components (options as flat props).
 
 ```ts
 interface HostPair {
   prod: string   // "380nwk.org"
   dev: string    // "dev.380nwk.org"
-  /** Hosts that count as dev besides `dev` (local servers): exact names, or a predicate. Default: localhost, 127.0.0.1, [::1], *.localhost. */
+  /** Hosts that count as dev besides `dev` (local servers): exact names, or a predicate. Default `isLocalHost`: dotless names (localhost, a tailnet machine like m3), *.localhost, [::1], loopback and private IPv4. */
   local?: readonly string[] | ((hostname: string) => boolean)
 }
 interface HostToggleOptions {
@@ -26,6 +26,8 @@ interface HostToggleOptions {
   bindings?: string[]       // default ["g d"]
   labels?: { prod?: string; dev?: string }   // the names in the label; default "prod" / "dev"
   keywords?: string[]       // added to the defaults below
+  labelMax?: number         // default 54; the URL is cut from the middle to fit
+  subscribe?: (onChange: () => void) => () => void   // the app's own URL-change signal, if the default misses some
 }
 ```
 
@@ -49,6 +51,21 @@ disky also registers "This page on <peer>" for sibling deployments, with app-spe
 
 ## Tests
 
-- `otherHostUrl`: dev → prod, prod → dev, localhost:5173 → dev (port dropped, https), with path, query and hash kept.
+- `otherHostUrl`: dev → prod, prod → dev, local servers (localhost:5173, m3:3752, 192.168.x, …) → prod (port dropped, https), `local` replacing the defaults (`[]` → dev), other hosts → dev, with path, query and hash kept.
 - `urlLabel`: elision at `max`, a bare `/` dropped.
 - The registered action: label and `href` change after a `replaceState`; a search for "domain" (and "env", "staging") returns it; with no `hosts`, nothing is registered; `g d` runs `location.assign` with the target.
+
+## Implementation
+
+- `src/hostToggle.ts`: `HostPair`, `isLocalHost`, `isDevHost`, `otherHostUrl`, `urlLabel`, `HOST_TOGGLE_KEYWORDS`, `useHostToggle`, `<HostToggle>` (flat props: `<HostToggle hosts={…} group="Environment" />`). The action has no handler, only a lazy `href` (`() => otherHostUrl(location.href, hosts)`), so `g d` and ↵ run `location.assign`, and ⌘↵ / ⌘⇧↵ / ⇧↵ open it in a new tab or window. Registered via `useActions`, with `{}` when `hosts` is null.
+- `src/useLocationHref.ts`: `useLocationHref(subscribe?)` (`useSyncExternalStore` over `location.href`, `''` on the server) and `subscribeLocation`. It uses the Navigation API's `currententrychange` (fired by `pushState` / `replaceState`, back/forward and hash changes) where available; elsewhere it wraps `pushState` / `replaceState` once, app-wide, and listens for `popstate` and `hashchange`. Notifications are deferred a microtask, in case a write happens during a render.
+- **Local servers go to prod** (the Design section, and 380nwk's `onDev`), not dev (disky's current `otherHostUrl`, and this spec's original Tests line). disky keeps its behavior with `local: []`, or adopts the default.
+- **`isLocalHost` covers dotless hostnames** and private IPv4, beyond the spec's list: dev servers are often reached by a tailnet or LAN name (`m3:3752`), which would otherwise toggle to dev.
+- **Peers (phase 2): not done.** `useLocationHref` and `urlLabel` are exported, so disky can register its peer actions with the same label shape and live URL without its `queryStrategy` subscription.
+- Demo: `/host-toggle` (placeholder hosts `app.example.com` ↔ `dev.app.example.com`; `?hosts=none` passes `null`).
+- Tests: `site/e2e/host-toggle.spec.ts`: `otherHostUrl` and `urlLabel` cases (disky's, plus local-host and `local` cases); the action found by "domain", "environment", "staging", the host and the label, with its `href`; label and `href` following `replaceState`, `pushState`, back and hash changes; `g d` navigating to the target read at execution; with and without the Navigation API (the fallback mutation-checked: a no-op subscription fails both); no hosts → nothing registered.
+
+### Adopters, updated
+
+- **380nwk**: `<HostToggle hosts={{ prod: "380nwk.org", dev: "dev.380nwk.org" }} group="Environment" labels={{ prod: "production", dev: "development" }} />`, after bumping use-kbd past this commit.
+- **disky**: `useHostToggle(HOSTS)` (or `HOSTS && { ...HOSTS, local: [] }`) replaces `host:toggle` / `host:toggle-tab`; its peers can use `useLocationHref` + `urlLabel`.

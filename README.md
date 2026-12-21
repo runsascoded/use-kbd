@@ -131,6 +131,7 @@ function Dashboard() {
 
 [kbd.rbw.sh]: https://kbd.rbw.sh
 [slide search demo]: https://kbd.rbw.sh/slide-search
+[host toggle demo]: https://kbd.rbw.sh/host-toggle
 [ctbk.dev]: https://ctbk.dev
 [ctbk-gh]: https://github.com/hudcostreets/ctbk.dev
 [ctbk-diff]: https://github.com/hudcostreets/ctbk.dev/compare/pre-use-kbd...use-kbd-demo
@@ -730,6 +731,27 @@ Usage:
 ```
 
 Adapt for Next.js, TanStack Router, or other routers by swapping the router hooks.
+
+### Host toggle (`g d`)
+
+Apps with prod and dev deployments can register "this page on the other host" with one hook ([host toggle demo]):
+
+```tsx
+import { useHostToggle } from 'use-kbd'
+
+useHostToggle({ prod: 'example.com', dev: 'dev.example.com' })
+// or, with options:
+useHostToggle(hosts, { group: 'Environment', labels: { prod: 'production', dev: 'development' } })
+// or as a component: <HostToggle hosts={hosts} group="Environment" />
+```
+
+- **Target**: from `dev` or a local server, prod; from anywhere else, dev. Path, query and hash carry over (`otherHostUrl`), over `https:`, without the port. Local servers are hostnames without a dot (`localhost`, a tailnet machine like `m3`), `*.localhost`, and loopback or private IPs (`isLocalHost`); pass `local` in `hosts` to change that (`local: []` sends them to dev).
+- **Label**: `This page on prod: example.com/scans?d=…`, following the URL, including `history.replaceState` writes no router sees (`useLocationHref`).
+- **Binding** `g d`; it has an `href`, so ⌘↵ in the omnibar opens it in a new tab.
+- **Search**: "domain", "host", "env", "deployment", "staging", "prod", "dev", … (`HOST_TOGGLE_KEYWORDS`) and both hostnames.
+- `hosts` null or undefined registers nothing, e.g. when the dev host comes from an unset env var.
+
+`useLocationHref()` and `urlLabel(href, max)` are exported for related actions (e.g. "this page on a sibling deployment").
 
 ## Low-Level Hooks <a id="hooks"></a>
 
