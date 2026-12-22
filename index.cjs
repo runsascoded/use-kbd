@@ -2469,7 +2469,10 @@ function formatValue(value) {
   return String(value);
 }
 function valueText(p) {
-  if (p.state === "absent") return p.value === void 0 || p.value === null ? "not set" : `default: ${formatValue(p.value)}`;
+  if (p.state === "absent") {
+    if (p.defaultRaw !== void 0) return `default: ${p.defaultLabel ? `${p.defaultRaw} \xB7 ${p.defaultLabel}` : p.defaultRaw}`;
+    return p.value === void 0 || p.value === null ? "not set" : `default: ${formatValue(p.value)}`;
+  }
   if (p.valueLabels) return p.raw.split(",").map((v, i) => p.valueLabels[i] ?? v).join(", ");
   return p.valueLabel;
 }
