@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const palette = (page: Page) => page.locator('.cmdk-palette')
 const items = (page: Page) => palette(page).locator('[cmdk-item]')
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+const mod = 'Meta' // the default binding is `meta+k` on every platform
 
 /** `/cmdk`: a cmdk palette rendered through `<Omnibar>`'s render function (`CmdkPalette.tsx`). */
 test.describe('cmdk palette on use-kbd', () => {
