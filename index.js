@@ -283,6 +283,11 @@ function isShiftedChar(key) {
 function isSequence(hotkeyStr) {
   return hotkeyStr.includes(" ");
 }
+function splitCombination(str) {
+  if (str === "+") return ["+"];
+  if (str.endsWith("++")) return [...str.slice(0, -2).split("+"), "+"];
+  return str.split("+");
+}
 function parseSingleCombination(str) {
   if (str.length === 1 && /^[A-Z]$/.test(str)) {
     return {
@@ -290,7 +295,7 @@ function parseSingleCombination(str) {
       modifiers: { ctrl: false, alt: false, shift: true, meta: false }
     };
   }
-  const parts = str.toLowerCase().split("+");
+  const parts = splitCombination(str.toLowerCase());
   const rawKey = parts[parts.length - 1];
   const key = normalizeKey(rawKey);
   return {
@@ -326,7 +331,7 @@ function parseSeqElem(str) {
       modifiers: { ctrl: false, alt: false, shift: true, meta: false }
     };
   }
-  const parts = str.toLowerCase().split("+");
+  const parts = splitCombination(str.toLowerCase());
   const rawKey = parts[parts.length - 1];
   const key = normalizeKey(rawKey);
   return {
@@ -2669,6 +2674,11 @@ function HotkeysProvider({
   const openOmnibar = useCallback(() => setIsOmnibarOpen(true), []);
   const closeOmnibar = useCallback(() => setIsOmnibarOpen(false), []);
   const toggleOmnibar = useCallback(() => setIsOmnibarOpen((prev) => !prev), []);
+  const [inlineOmnibars, setInlineOmnibars] = useState(0);
+  const registerInlineOmnibar = useCallback(() => {
+    setInlineOmnibars((n) => n + 1);
+    return () => setInlineOmnibars((n) => n - 1);
+  }, []);
   const [isLookupOpen, setIsLookupOpen] = useState(false);
   const [lookupInitialKeys, setLookupInitialKeys] = useState([]);
   const openLookup = useCallback((initialKeys) => {
@@ -2677,7 +2687,7 @@ function HotkeysProvider({
   }, []);
   const closeLookup = useCallback(() => setIsLookupOpen(false), []);
   const toggleLookup = useCallback(() => setIsLookupOpen((prev) => !prev), []);
-  const activeModal = isModalOpen ? "shortcuts" : isOmnibarOpen ? "omnibar" : isLookupOpen ? "lookup" : null;
+  const activeModal = isModalOpen ? "shortcuts" : isOmnibarOpen && !inlineOmnibars ? "omnibar" : isLookupOpen ? "lookup" : null;
   const closedByPopstateRef = useRef(false);
   const prevActiveModalRef = useRef(null);
   const isTouchDevice = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
@@ -2842,6 +2852,7 @@ function HotkeysProvider({
     openOmnibar,
     closeOmnibar,
     toggleOmnibar,
+    registerInlineOmnibar,
     isLookupOpen,
     lookupInitialKeys,
     openLookup,
@@ -2874,6 +2885,7 @@ function HotkeysProvider({
     openOmnibar,
     closeOmnibar,
     toggleOmnibar,
+    registerInlineOmnibar,
     isLookupOpen,
     lookupInitialKeys,
     openLookup,
@@ -5772,9 +5784,11 @@ function Omnibar({
   renderRemoteResult,
   children,
   backdropClassName = "kbd-omnibar-backdrop",
-  omnibarClassName = "kbd-omnibar"
+  omnibarClassName = "kbd-omnibar",
+  inline = false
 }) {
   const inputRef = useRef(null);
+  const containerRef = useRef(null);
   const ctx = useMaybeHotkeysContext();
   const actions = actionsProp ?? ctx?.registry.actionRegistry ?? {};
   const keymap = keymapProp ?? ctx?.registry.keymap ?? {};
@@ -5856,6 +5870,22 @@ function Omnibar({
     refreshKey: isOpenProp ?? ctx?.isOmnibarOpen
   });
   const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? internalIsOpen;
+  const registerInlineOmnibar = ctx?.registerInlineOmnibar;
+  useEffect(() => inline ? registerInlineOmnibar?.() : void 0, [inline, registerInlineOmnibar]);
+  const wasOpenRef = useRef(isOpen);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (inline && wasOpenRef.current && !isOpen && active instanceof HTMLElement && containerRef.current?.contains(active)) {
+      active.blur();
+    }
+    wasOpenRef.current = isOpen;
+  }, [inline, isOpen]);
+  const handleInlineBlur = useCallback((e) => {
+    if (isOpen && !pendingParamAction && !containerRef.current?.contains(e.relatedTarget)) close();
+  }, [isOpen, pendingParamAction, close]);
+  const openOnInput = useCallback(() => {
+    if (inline && !isOpen) handleOpen();
+  }, [inline, isOpen, handleOpen]);
   const resultsContainerRef = useRef(null);
   const PAGE_SIZE = 25;
   const [renderedCount, setRenderedCount] = useState(PAGE_SIZE);
@@ -5995,9 +6025,11 @@ function Omnibar({
     },
     [close]
   );
-  if (!isOpen) return null;
+  if (!isOpen && !inline) return null;
   if (children) {
     return /* @__PURE__ */ jsx(Fragment, { children: children({
+      isOpen,
+      open: handleOpen,
       query,
       setQuery,
       results,
@@ -6020,145 +6052,178 @@ function Omnibar({
       cancelParam
     }) });
   }
-  return /* @__PURE__ */ jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxs("div", { className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
-    /* @__PURE__ */ jsxs("div", { className: "kbd-omnibar-header", children: [
-      pendingParamAction ? (
-        // Parameter entry mode
-        /* @__PURE__ */ jsxs("div", { className: "kbd-omnibar-param-entry", children: [
-          /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-param-label", children: paramEntry.pendingAction?.label ?? results.find((r) => r.id === pendingParamAction)?.action.label ?? pendingParamAction }),
-          /* @__PURE__ */ jsx(
-            "input",
+  const header = /* @__PURE__ */ jsxs("div", { className: "kbd-omnibar-header", children: [
+    pendingParamAction ? (
+      // Parameter entry mode
+      /* @__PURE__ */ jsxs("div", { className: "kbd-omnibar-param-entry", children: [
+        /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-param-label", children: paramEntry.pendingAction?.label ?? results.find((r) => r.id === pendingParamAction)?.action.label ?? pendingParamAction }),
+        /* @__PURE__ */ jsx(
+          "input",
+          {
+            ref: paramEntry.paramInputRef,
+            type: "text",
+            inputMode: "decimal",
+            pattern: "[0-9.]*",
+            className: "kbd-omnibar-param-input",
+            value: paramEntry.paramValue,
+            onChange: (e) => paramEntry.setParamValue(e.target.value),
+            onKeyDown: paramEntry.handleParamKeyDown,
+            placeholder: "Enter value...",
+            autoComplete: "off",
+            autoCorrect: "off",
+            autoCapitalize: "off",
+            spellCheck: false
+          }
+        ),
+        /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-param-hint", children: "\u21B5 to confirm \xB7 Esc to cancel" })
+      ] })
+    ) : /* @__PURE__ */ jsx(
+      "input",
+      {
+        ref: inputRef,
+        type: "text",
+        className: "kbd-omnibar-input",
+        value: query,
+        onChange: (e) => {
+          setQuery(e.target.value);
+          openOnInput();
+        },
+        onFocus: inline ? openOnInput : void 0,
+        onKeyDown: handleKeyDown,
+        placeholder,
+        "aria-label": inline ? placeholder : void 0,
+        autoComplete: "off",
+        autoCorrect: "off",
+        autoCapitalize: "off",
+        spellCheck: false
+      }
+    ),
+    isOpen && /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        className: "kbd-omnibar-close",
+        onClick: close,
+        "aria-label": "Close",
+        children: "\xD7"
+      }
+    )
+  ] });
+  const body = /* @__PURE__ */ jsxs(Fragment, { children: [
+    isOpen && /* @__PURE__ */ jsx(
+      "div",
+      {
+        className: "kbd-omnibar-results",
+        ref: resultsContainerRef,
+        onMouseDown: inline ? (e) => e.preventDefault() : void 0,
+        children: totalResults === 0 && !isLoadingRemote ? /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-no-results", children: query ? "No matching commands" : "Start typing to search commands..." }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+          visibleResults.map((result, i) => {
+            const modeId = result.mode;
+            const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : void 0;
+            const isModeInactive = modeId && ctx?.activeMode !== modeId;
+            if (result.id.startsWith(ACTION_MODE_PREFIX)) return null;
+            return /* @__PURE__ */ jsx(
+              OmnibarResultRow,
+              {
+                href: result.action.href,
+                onNavigate: close,
+                className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
+                onExecute: (event) => execute(result.id, void 0, event),
+                children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+                  /* @__PURE__ */ jsx(ResultMain, { label: result.action.label, labelMatches: result.labelMatches, matches: result.matches }),
+                  modeInfo && /* @__PURE__ */ jsx(
+                    "span",
+                    {
+                      className: "kbd-mode-badge",
+                      style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
+                      children: modeInfo.config.label
+                    }
+                  ),
+                  !modeInfo && result.action.group && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-category", children: result.action.group }),
+                  result.bindings.length > 0 && /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-result-bindings", children: result.bindings.slice(0, 2).map((binding) => /* @__PURE__ */ jsx(BindingBadge, { binding }, binding)) })
+                ] })
+              },
+              result.id
+            );
+          }),
+          hasMoreLocal && /* @__PURE__ */ jsx(
+            "div",
             {
-              ref: paramEntry.paramInputRef,
-              type: "text",
-              inputMode: "decimal",
-              pattern: "[0-9.]*",
-              className: "kbd-omnibar-param-input",
-              value: paramEntry.paramValue,
-              onChange: (e) => paramEntry.setParamValue(e.target.value),
-              onKeyDown: paramEntry.handleParamKeyDown,
-              placeholder: "Enter value...",
-              autoComplete: "off",
-              autoCorrect: "off",
-              autoCapitalize: "off",
-              spellCheck: false
+              ref: localSentinelRef,
+              className: "kbd-omnibar-pagination",
+              children: /* @__PURE__ */ jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
+                visibleResults.length,
+                " of ",
+                results.length
+              ] })
             }
           ),
-          /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-param-hint", children: "\u21B5 to confirm \xB7 Esc to cancel" })
+          (() => {
+            let remoteIndex = 0;
+            return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
+              const paginationInfo = endpointPagination.get(endpointId);
+              const showPagination = paginationInfo?.mode === "scroll" && paginationInfo.total !== void 0;
+              return /* @__PURE__ */ jsxs(Fragment$1, { children: [
+                endpointResults.map((result) => {
+                  const absoluteIndex = results.length + remoteIndex;
+                  remoteIndex++;
+                  return /* @__PURE__ */ jsx(
+                    OmnibarResultRow,
+                    {
+                      href: result.entry.href,
+                      onNavigate: close,
+                      className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
+                      onExecute: (event) => execute(result.id, void 0, event),
+                      children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+                        /* @__PURE__ */ jsx(ResultMain, { label: result.entry.label, labelMatches: result.labelMatches, matches: result.matches, fields: ["keyword"] }),
+                        result.entry.group && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
+                        result.entry.description && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
+                      ] })
+                    },
+                    result.id
+                  );
+                }),
+                paginationInfo?.mode === "scroll" && /* @__PURE__ */ jsx(
+                  "div",
+                  {
+                    className: "kbd-omnibar-pagination",
+                    ref: (el) => sentinelRefs.current.set(endpointId, el),
+                    "data-endpoint-id": endpointId,
+                    children: paginationInfo.isLoading ? /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-pagination-loading", children: "Loading more..." }) : showPagination ? /* @__PURE__ */ jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
+                      paginationInfo.loaded,
+                      " of ",
+                      paginationInfo.total
+                    ] }) : paginationInfo.hasMore ? /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-pagination-more", children: "Scroll for more..." }) : null
+                  }
+                )
+              ] }, endpointId);
+            });
+          })(),
+          isLoadingRemote && remoteResults.length === 0 && /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-loading", children: "Searching..." })
         ] })
-      ) : /* @__PURE__ */ jsx(
-        "input",
-        {
-          ref: inputRef,
-          type: "text",
-          className: "kbd-omnibar-input",
-          value: query,
-          onChange: (e) => setQuery(e.target.value),
-          onKeyDown: handleKeyDown,
-          placeholder,
-          autoComplete: "off",
-          autoCorrect: "off",
-          autoCapitalize: "off",
-          spellCheck: false
-        }
-      ),
-      /* @__PURE__ */ jsx(
-        "button",
-        {
-          type: "button",
-          className: "kbd-omnibar-close",
-          onClick: close,
-          "aria-label": "Close",
-          children: "\xD7"
-        }
-      )
-    ] }),
-    /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-results", ref: resultsContainerRef, children: totalResults === 0 && !isLoadingRemote ? /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-no-results", children: query ? "No matching commands" : "Start typing to search commands..." }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-      visibleResults.map((result, i) => {
-        const modeId = result.mode;
-        const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : void 0;
-        const isModeInactive = modeId && ctx?.activeMode !== modeId;
-        if (result.id.startsWith(ACTION_MODE_PREFIX)) return null;
-        return /* @__PURE__ */ jsx(
-          OmnibarResultRow,
-          {
-            href: result.action.href,
-            onNavigate: close,
-            className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
-            onExecute: (event) => execute(result.id, void 0, event),
-            children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-              /* @__PURE__ */ jsx(ResultMain, { label: result.action.label, labelMatches: result.labelMatches, matches: result.matches }),
-              modeInfo && /* @__PURE__ */ jsx(
-                "span",
-                {
-                  className: "kbd-mode-badge",
-                  style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
-                  children: modeInfo.config.label
-                }
-              ),
-              !modeInfo && result.action.group && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-category", children: result.action.group }),
-              result.bindings.length > 0 && /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-result-bindings", children: result.bindings.slice(0, 2).map((binding) => /* @__PURE__ */ jsx(BindingBadge, { binding }, binding)) })
-            ] })
-          },
-          result.id
-        );
-      }),
-      hasMoreLocal && /* @__PURE__ */ jsx(
-        "div",
-        {
-          ref: localSentinelRef,
-          className: "kbd-omnibar-pagination",
-          children: /* @__PURE__ */ jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
-            visibleResults.length,
-            " of ",
-            results.length
-          ] })
-        }
-      ),
-      (() => {
-        let remoteIndex = 0;
-        return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
-          const paginationInfo = endpointPagination.get(endpointId);
-          const showPagination = paginationInfo?.mode === "scroll" && paginationInfo.total !== void 0;
-          return /* @__PURE__ */ jsxs(Fragment$1, { children: [
-            endpointResults.map((result) => {
-              const absoluteIndex = results.length + remoteIndex;
-              remoteIndex++;
-              return /* @__PURE__ */ jsx(
-                OmnibarResultRow,
-                {
-                  href: result.entry.href,
-                  onNavigate: close,
-                  className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
-                  onExecute: (event) => execute(result.id, void 0, event),
-                  children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-                    /* @__PURE__ */ jsx(ResultMain, { label: result.entry.label, labelMatches: result.labelMatches, matches: result.matches, fields: ["keyword"] }),
-                    result.entry.group && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
-                    result.entry.description && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
-                  ] })
-                },
-                result.id
-              );
-            }),
-            paginationInfo?.mode === "scroll" && /* @__PURE__ */ jsx(
-              "div",
-              {
-                className: "kbd-omnibar-pagination",
-                ref: (el) => sentinelRefs.current.set(endpointId, el),
-                "data-endpoint-id": endpointId,
-                children: paginationInfo.isLoading ? /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-pagination-loading", children: "Loading more..." }) : showPagination ? /* @__PURE__ */ jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
-                  paginationInfo.loaded,
-                  " of ",
-                  paginationInfo.total
-                ] }) : paginationInfo.hasMore ? /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-pagination-more", children: "Scroll for more..." }) : null
-              }
-            )
-          ] }, endpointId);
-        });
-      })(),
-      isLoadingRemote && remoteResults.length === 0 && /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-loading", children: "Searching..." })
-    ] }) }),
-    !pendingParamAction && (selectedIndex < results.length ? results[selectedIndex]?.action.href : remoteResults[selectedIndex - results.length]?.entry.href) && /* @__PURE__ */ jsx(OmnibarNewTabHint, {})
+      }
+    ),
+    isOpen && !pendingParamAction && (selectedIndex < results.length ? results[selectedIndex]?.action.href : remoteResults[selectedIndex - results.length]?.entry.href) && /* @__PURE__ */ jsx(OmnibarNewTabHint, {})
+  ] });
+  if (inline) {
+    return /* @__PURE__ */ jsxs(
+      "div",
+      {
+        ref: containerRef,
+        className: `${omnibarClassName} kbd-omnibar-inline`,
+        "data-open": isOpen || void 0,
+        role: "search",
+        onBlur: handleInlineBlur,
+        children: [
+          header,
+          isOpen && /* @__PURE__ */ jsx("div", { className: "kbd-omnibar-dropdown", children: body })
+        ]
+      }
+    );
+  }
+  return /* @__PURE__ */ jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxs("div", { className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
+    header,
+    body
   ] }) });
 }
 function SequenceModal() {

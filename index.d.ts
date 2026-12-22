@@ -1223,6 +1223,15 @@ interface OmnibarProps {
     backdropClassName?: string;
     /** CSS class for the omnibar container */
     omnibarClassName?: string;
+    /**
+     * Render in the page flow (e.g. a search box in a top nav) instead of as a
+     * modal: the input is always visible, and results drop down below it while
+     * it's active. It shares the provider's open state, so ⌘K, `SpeedDial` and
+     * `SearchTrigger` focus it. Mount it instead of the modal `<Omnibar>`, not
+     * alongside it. With `children`, the render function is called even while
+     * closed (check `isOpen`).
+     */
+    inline?: boolean;
 }
 interface OmnibarResultRenderState {
     /** Whether this row is the keyboard selection */
@@ -1230,6 +1239,10 @@ interface OmnibarResultRenderState {
     query: string;
 }
 interface OmnibarRenderProps {
+    /** Whether the palette is open. Always true unless `inline`: a modal palette renders only while open. */
+    isOpen: boolean;
+    /** Open the palette */
+    open: () => void;
     query: string;
     setQuery: (query: string) => void;
     /** Local action search results */
@@ -1295,7 +1308,7 @@ interface OmnibarRenderProps {
  * />
  * ```
  */
-declare function Omnibar({ actions: actionsProp, handlers: handlersProp, keymap: keymapProp, defaultBinding, isOpen: isOpenProp, onOpen: onOpenProp, onClose: onCloseProp, onExecute: onExecuteProp, onExecuteRemote: onExecuteRemoteProp, maxResults, placeholder, renderResult, renderRemoteResult, children, backdropClassName, omnibarClassName, }: OmnibarProps): react_jsx_runtime.JSX.Element | null;
+declare function Omnibar({ actions: actionsProp, handlers: handlersProp, keymap: keymapProp, defaultBinding, isOpen: isOpenProp, onOpen: onOpenProp, onClose: onCloseProp, onExecute: onExecuteProp, onExecuteRemote: onExecuteRemoteProp, maxResults, placeholder, renderResult, renderRemoteResult, children, backdropClassName, omnibarClassName, inline, }: OmnibarProps): react_jsx_runtime.JSX.Element | null;
 
 /**
  * Check if a key is a shifted symbol (requires Shift on US keyboard).
@@ -1819,6 +1832,12 @@ interface HotkeysContextValue {
     closeOmnibar: () => void;
     /** Toggle the omnibar */
     toggleOmnibar: () => void;
+    /**
+     * Called by `<Omnibar inline>` while it's mounted; returns an unregister
+     * function. An inline palette isn't a modal, so while one is mounted the
+     * provider doesn't push back-button history when the omnibar opens.
+     */
+    registerInlineOmnibar?: () => () => void;
     /** Whether currently editing a binding in ShortcutsModal */
     isEditingBinding: boolean;
     /** Set editing state (called by ShortcutsModal) */
