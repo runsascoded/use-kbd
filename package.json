@@ -21,6 +21,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "check:dist": "node scripts/check-dist-imports.mjs",
     "dev": "tsup --watch",
     "test": "pnpm -C site test",
     "lint": "eslint src"

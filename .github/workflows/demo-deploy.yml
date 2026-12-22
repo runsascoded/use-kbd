@@ -39,6 +39,9 @@ jobs:
       - name: Build library
         run: pnpm run build
 
+      - name: Check library imports only declared, required packages
+        run: pnpm run check:dist
+
       - name: Install demo dependencies
         working-directory: ./site
         run: pnpm install
