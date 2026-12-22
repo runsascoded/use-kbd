@@ -3,6 +3,7 @@ import { ACTION_LOOKUP } from './constants'
 import { useHotkeysContext } from './HotkeysProvider'
 import { renderKeySeq, renderSeqElem } from './KeyElements'
 import { useAction } from './useAction'
+import { useCloseOnFocusLoss } from './useCloseOnFocusLoss'
 import { useParamEntry } from './useParamEntry'
 import type { HotkeySequence, KeyCombination, KeySeq } from './types'
 import { formatCombination, formatKeySeq, hasDigitPlaceholders, parseHotkeyString, parseKeySeq, normalizeKey, isModifierKey } from './utils'
@@ -61,6 +62,7 @@ export function LookupModal({ defaultBinding = 'meta+shift+k' }: LookupModalProp
   const [pendingKeys, setPendingKeys] = useState<HotkeySequence>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
 
   // Parameter entry for actions with digit placeholders
   const handleParamSubmit = useCallback((actionId: string, captures: number[]) => {
@@ -284,6 +286,9 @@ export function LookupModal({ defaultBinding = 'meta+shift+k' }: LookupModalProp
     e.target.value = ''
   }, [])
 
+  // Escape swallowed by an extension (Vimium) blurs the input instead; close then too
+  useCloseOnFocusLoss(isLookupOpen, containerRef, closeLookup)
+
   // Handle keyboard input (special keys + desktop typing with modifiers)
   useEffect(() => {
     if (!isLookupOpen) return
@@ -363,7 +368,7 @@ export function LookupModal({ defaultBinding = 'meta+shift+k' }: LookupModalProp
 
   return (
     <div className="kbd-lookup-backdrop" onClick={handleBackdropClick}>
-      <div className="kbd-lookup" onClick={e => e.stopPropagation()}>
+      <div ref={containerRef} className="kbd-lookup" onClick={e => e.stopPropagation()}>
         {/* Search/filter display */}
         <div className="kbd-lookup-header">
           <div className="kbd-lookup-search">

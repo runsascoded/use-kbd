@@ -533,6 +533,8 @@ Command palette for searching and executing actions:
 />
 ```
 
+⌘K (its binding) opens and closes it, and Escape closes it. If a browser extension takes Escape first, as Vimium does in text fields, it blurs the input; the omnibar and `<LookupModal>` treat losing focus that way as Escape.
+
 Give an action an `href` to enable ⌘Enter on macOS, Ctrl+Enter elsewhere, ⌘/Ctrl-click, and middle-click to open it in a new tab. Plain Enter or click runs its `handler`, or navigates to `href` when no handler is supplied. The selected link shows a new-tab hint. This includes remote endpoint links.
 
 | Gesture (macOS) | Link action |
@@ -607,7 +609,7 @@ The [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`) shows `searchTex
 
 #### Search box and custom palettes <a id="custom-palettes"></a>
 
-**A search box in the page.** `<Omnibar inline />` renders the palette in the page flow, e.g. in a top nav, instead of as a modal ([search box demo]). The input is always visible, and results drop down below it while it's active. ⌘K, `SpeedDial` and `SearchTrigger` focus it, and Escape, running a result, or clicking elsewhere hands the keyboard back to the page. Mount it instead of the modal `<Omnibar>`, not alongside it.
+**A search box in the page.** `<Omnibar inline />` renders the palette in the page flow, e.g. in a top nav, instead of as a modal ([search box demo]). The input is always visible, and results drop down below it while it's active. ⌘K, `SpeedDial` and `SearchTrigger` focus it, and ⌘K again, Escape, running a result, or clicking elsewhere hands the keyboard back to the page. Mount it instead of the modal `<Omnibar>`, not alongside it.
 
 ```tsx
 <nav>

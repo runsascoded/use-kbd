@@ -71,7 +71,7 @@ export interface UseHotkeysResult {
 /**
  * Create a KeyCombination from a KeyboardEvent
  */
-function eventToCombination(e: KeyboardEvent): KeyCombination {
+export function eventToCombination(e: KeyboardEvent): KeyCombination {
   return {
     key: normalizeKey(e.key),
     modifiers: {
@@ -99,7 +99,7 @@ function isPartialMatch(pending: HotkeySequence, target: HotkeySequence): boolea
 /**
  * Check if two key combinations match (handles shifted chars like ?)
  */
-function combinationsMatch(event: KeyCombination, target: KeyCombination): boolean {
+export function combinationsMatch(event: KeyCombination, target: KeyCombination): boolean {
   // For shifted characters (like ?, !, @), ignore shift key mismatch
   const shiftMatches = isShiftedChar(event.key)
     ? (target.modifiers.shift ? event.modifiers.shift : true)

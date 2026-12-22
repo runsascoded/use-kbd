@@ -3,15 +3,18 @@ import { ACTION_MODE_PREFIX, ACTION_OMNIBAR, DEFAULT_BUILTIN_GROUP } from './con
 import { useMaybeHotkeysContext } from './HotkeysProvider'
 import { ModifierIcon } from './ModifierIcons'
 import { useAction } from './useAction'
+import { useCloseOnFocusLoss } from './useCloseOnFocusLoss'
 import { useOmnibar, RemoteOmnibarResult, EndpointPaginationInfo } from './useOmnibar'
 import { useParamEntry } from './useParamEntry'
-import { parseKeySeq, formatKeyForDisplay } from './utils'
+import { formatKeyForDisplay, getActionBindings, isSequence, parseHotkeyString, parseKeySeq } from './utils'
 import type { SeqElem, OmnibarEntry } from './types'
 import type { ActionRegistry, ActionSearchResult, HotkeySequence, SequenceCompletion } from './types'
-import type { HandlerMap, HotkeyMap } from './useHotkeys'
+import { combinationsMatch, eventToCombination, type HandlerMap, type HotkeyMap } from './useHotkeys'
 import { resolveHref, type OmnibarExecutionEvent } from './omnibarNavigation'
 import { ResultMain } from './OmnibarResultContent'
 import { OmnibarNewTabHint, OmnibarResultRow } from './OmnibarResultRow'
+
+const EMPTY_KEYMAP: HotkeyMap = {}
 
 export interface OmnibarProps {
   /**
@@ -234,7 +237,7 @@ export function Omnibar({
 
   // Use context values with prop overrides
   const actions = actionsProp ?? ctx?.registry.actionRegistry ?? {}
-  const keymap = keymapProp ?? ctx?.registry.keymap ?? {}
+  const keymap = keymapProp ?? ctx?.registry.keymap ?? EMPTY_KEYMAP
 
   // Register the omnibar trigger action (only works within HotkeysProvider)
   useAction(ACTION_OMNIBAR, {
@@ -485,12 +488,19 @@ export function Omnibar({
     return () => observer.disconnect()
   }, [isOpen, hasMoreLocal, results.length])
 
-  // Global ESC handler to close omnibar (works even if input loses focus)
+  // The omnibar's own modifier bindings (⌘K) close it again. Provider hotkeys are paused while it's open, so the
+  // toggle action can't. Plain-key bindings are left alone: they're typed into the query.
+  const closeCombos = useMemo(() => (getActionBindings(keymap).get(ACTION_OMNIBAR) ?? [])
+    .filter(b => !isSequence(b))
+    .map(b => parseHotkeyString(b)[0])
+    .filter(c => c.modifiers.ctrl || c.modifiers.meta), [keymap])
+
+  // Global Escape / ⌘K handler to close omnibar (works even if input loses focus)
   useEffect(() => {
     if (!isOpen) return
 
     const handleGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || closeCombos.some(c => combinationsMatch(eventToCombination(e), c))) {
         e.preventDefault()
         e.stopPropagation()
         close()
@@ -500,7 +510,10 @@ export function Omnibar({
     // Use capture phase to catch ESC before other handlers
     document.addEventListener('keydown', handleGlobalKeyDown, true)
     return () => document.removeEventListener('keydown', handleGlobalKeyDown, true)
-  }, [isOpen, close])
+  }, [isOpen, close, closeCombos])
+
+  // Escape swallowed by an extension (Vimium) blurs the input instead; close then too. Inline closes on any blur.
+  useCloseOnFocusLoss(isOpen && !inline, containerRef, close, inputRef)
 
   // Handle input keydown
   const handleKeyDown = useCallback(
@@ -788,7 +801,7 @@ export function Omnibar({
 
   return (
     <div className={backdropClassName} onClick={handleBackdropClick}>
-      <div className={omnibarClassName} role="dialog" aria-modal="true" aria-label="Command palette">
+      <div ref={containerRef} className={omnibarClassName} role="dialog" aria-modal="true" aria-label="Command palette">
         {header}
         {body}
       </div>
