@@ -575,7 +575,7 @@ Each result's `matches` lists every matched field (`{ field, text, ranges, score
 />
 ```
 
-For a fully custom palette, use the headless `useOmnibar` hook, which returns `results` (with `matches`), the selection, and `execute` / `close`. See the [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`); `site/e2e/match-context.spec.ts` covers matching, `matches`, `snippet`, `priority`, and the rows of both renderers.
+The [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`) shows `searchText`, `priority` and `renderResult`; `site/e2e/match-context.spec.ts` covers matching, `matches`, `snippet`, `priority`, and both the default and `renderResult` rows. For a fully custom palette, use the headless `useOmnibar` hook (example in its doc comment), which returns `results` (with `matches`), the selection, and `execute` / `close`.
 
 ### `<LookupModal>`
 
