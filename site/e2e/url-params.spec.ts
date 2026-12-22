@@ -106,6 +106,23 @@ test.describe('URL parameters (use-prms reflection)', () => {
     })
   })
 
+  test('absent params show their default as its URL code and label', async ({ page }) => {
+    await page.goto('/url-params')
+    await page.getByRole('button', { name: 'Show URL parameters' }).click()
+    expect(await modalGroups(page)).toEqual([
+      {
+        title: 'Parameters',
+        rows: [
+          row('v', 'absent', { label: 'Chart', value: 'v', valueLabel: 'default: b · Bar chart', description: 'Which chart the page shows' }),
+          row('n', 'absent', { label: 'Rows', value: 'n', valueLabel: 'default: 10', description: 'Rows per page' }),
+          row('t', 'absent', { label: 'Tags', value: 't', valueLabel: 'default: none' }),
+          THEME,
+        ],
+      },
+      { title: 'Hash parameters', rows: [row('z', 'absent', { label: 'Zoom', value: 'z', valueLabel: 'default: 1' })] },
+    ])
+  })
+
   test('copy puts a row\'s key=value on the clipboard', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.getByRole('button', { name: 'Show URL parameters' }).click()

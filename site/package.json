@@ -35,7 +35,7 @@
     "shiki": "^3.20.0",
     "three": "^0.183.2",
     "use-kbd": "link:..",
-    "use-prms": "https://github.com/runsascoded/use-prms#2b758393145d57c690f545e9892cadf201009e75"
+    "use-prms": "https://github.com/runsascoded/use-prms#5410079bc871d406382ecfdfbcdc6a3ec433e8b8"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

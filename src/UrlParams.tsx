@@ -26,6 +26,10 @@ export interface ReflectedParam {
   value: unknown
   valueLabel?: string
   valueLabels?: (string | undefined)[]
+  /** An absent param's default as a URL value (use-prms ≥ `5410079`), when it has one */
+  defaultRaw?: string
+  /** `values[defaultRaw]` */
+  defaultLabel?: string
 }
 
 /** A URL key no param registered. */
@@ -99,7 +103,10 @@ function formatValue(value: unknown): string {
 
 /** What the row says about the value: its label(s), or an absent param's default. */
 function valueText(p: ReflectedParam): string | undefined {
-  if (p.state === 'absent') return p.value === undefined || p.value === null ? 'not set' : `default: ${formatValue(p.value)}`
+  if (p.state === 'absent') {
+    if (p.defaultRaw !== undefined) return `default: ${p.defaultLabel ? `${p.defaultRaw} · ${p.defaultLabel}` : p.defaultRaw}`
+    return p.value === undefined || p.value === null ? 'not set' : `default: ${formatValue(p.value)}`
+  }
   if (p.valueLabels) return p.raw!.split(',').map((v, i) => p.valueLabels![i] ?? v).join(', ')
   return p.valueLabel
 }
