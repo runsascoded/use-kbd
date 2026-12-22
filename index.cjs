@@ -75,6 +75,7 @@ var DEFAULT_SEQUENCE_TIMEOUT = Infinity;
 var ACTION_MODAL = "__hotkeys:modal";
 var ACTION_OMNIBAR = "__hotkeys:omnibar";
 var ACTION_LOOKUP = "__hotkeys:lookup";
+var ACTION_URL_PARAMS = "__hotkeys:url-params";
 var DEFAULT_BUILTIN_GROUP = "Meta";
 var ACTION_MODE_PREFIX = "__mode:";
 
@@ -2376,6 +2377,239 @@ function useMode(id, config) {
     toggle: toggleFn
   }), [id, active, config.label, config.color, activate, deactivate, toggleFn]);
 }
+function useOmnibarEndpoint(id, config) {
+  const registry = react.useContext(OmnibarEndpointsRegistryContext);
+  if (!registry) {
+    throw new Error("useOmnibarEndpoint must be used within a HotkeysProvider");
+  }
+  const registryRef = react.useRef(registry);
+  registryRef.current = registry;
+  const isSync = "filter" in config && config.filter !== void 0;
+  const fetchFn = isSync ? void 0 : config.fetch;
+  const filterFn = isSync ? config.filter : void 0;
+  const fetchRef = react.useRef(fetchFn);
+  fetchRef.current = fetchFn;
+  const filterRef = react.useRef(filterFn);
+  filterRef.current = filterFn;
+  const isSyncRef = react.useRef(isSync);
+  isSyncRef.current = isSync;
+  const enabledRef = react.useRef(config.enabled ?? true);
+  enabledRef.current = config.enabled ?? true;
+  react.useEffect(() => {
+    const asyncConfig = {
+      group: config.group,
+      priority: config.priority,
+      minQueryLength: config.minQueryLength,
+      enabled: config.enabled,
+      pageSize: config.pageSize,
+      pagination: config.pagination,
+      sort: config.sort,
+      isSync: isSyncRef.current,
+      // Track sync endpoints to skip debouncing
+      fetch: async (query, signal, pagination) => {
+        if (!enabledRef.current) return { entries: [] };
+        if (isSyncRef.current && filterRef.current) {
+          return filterRef.current(query, pagination);
+        }
+        return fetchRef.current(query, signal, pagination);
+      }
+    };
+    registryRef.current.register(id, asyncConfig);
+    return () => {
+      registryRef.current.unregister(id);
+    };
+  }, [
+    id,
+    config.group,
+    config.priority,
+    config.minQueryLength,
+    config.pageSize,
+    config.pagination,
+    config.sort
+    // Note: we use refs for fetch/filter and enabled, so they don't cause re-registration
+  ]);
+}
+var HANDLE_KEY = Symbol.for("use-prms.reflection");
+function getReflectionHandle() {
+  const handle = globalThis[HANDLE_KEY];
+  return handle?.version === 1 ? handle : void 0;
+}
+function reflect(handle) {
+  const present = (params) => [
+    ...params.filter((p) => p.state !== "absent"),
+    ...params.filter((p) => p.state === "absent")
+  ];
+  const hash = handle.reflectParams({ strategy: "hash" });
+  const unknown = (strategy) => handle.reflectUnknown({ strategy }).map((u) => ({ ...u, strategy }));
+  return {
+    query: present(handle.reflectParams({ strategy: "query" })),
+    hash: present(hash),
+    unknown: [...unknown("query"), ...hash.length ? unknown("hash") : []]
+  };
+}
+function useReflection(handle) {
+  const [reflection, setReflection] = react.useState(() => reflect(handle));
+  react.useEffect(() => {
+    setReflection(reflect(handle));
+    return handle.onReflectionChange(() => setReflection(reflect(handle)));
+  }, [handle]);
+  return reflection;
+}
+function assignment(key, raw, multi) {
+  return multi ? raw.split(",").map((v) => `${key}=${v}`).join("&") : `${key}=${raw}`;
+}
+function formatValue(value) {
+  if (value === void 0 || value === null) return "not set";
+  if (Array.isArray(value)) return value.length ? value.map(formatValue).join(", ") : "none";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+function valueText(p) {
+  if (p.state === "absent") return p.value === void 0 || p.value === null ? "not set" : `default: ${formatValue(p.value)}`;
+  if (p.valueLabels) return p.raw.split(",").map((v, i) => p.valueLabels[i] ?? v).join(", ");
+  return p.valueLabel;
+}
+var descriptionNode = (d) => typeof d === "string" || typeof d === "number" || react.isValidElement(d) ? d : void 0;
+function CopyButton({ text }) {
+  const [copied, setCopied] = react.useState(false);
+  react.useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return /* @__PURE__ */ jsxRuntime.jsx(
+    "button",
+    {
+      className: "kbd-url-param-copy",
+      title: `Copy ${text}`,
+      onClick: () => {
+        void navigator.clipboard?.writeText(text).then(() => setCopied(true));
+      },
+      children: copied ? "Copied" : "Copy"
+    }
+  );
+}
+function ParamRow({ param: p, focused }) {
+  const ref = react.useRef(null);
+  react.useEffect(() => {
+    if (focused) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [focused]);
+  const value = p.raw === void 0 ? p.key : assignment(p.key, p.raw, p.multi);
+  const text = valueText(p);
+  const description = descriptionNode(p.description);
+  return /* @__PURE__ */ jsxRuntime.jsxs("div", { ref, className: "kbd-url-param", "data-key": p.key, "data-state": p.state, "data-focused": focused || void 0, children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-url-param-head", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-url-param-label", children: p.label ?? p.key }),
+      /* @__PURE__ */ jsxRuntime.jsx("code", { className: "kbd-url-param-value", children: value }),
+      text !== void 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-url-param-value-label", children: text }),
+      (p.state === "stale" || p.state === "malformed") && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-url-param-canonical", title: "What this value normalizes to", children: p.canonical === void 0 ? "default" : assignment(p.key, p.canonical, p.multi) }),
+      p.raw !== void 0 && /* @__PURE__ */ jsxRuntime.jsx(CopyButton, { text: value })
+    ] }),
+    description !== void 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-url-param-description", children: description })
+  ] });
+}
+function UnknownRow({ param: u, focused }) {
+  const value = `${u.strategy === "hash" ? "#" : ""}${u.key}=${u.raw}`;
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-url-param", "data-key": u.key, "data-state": "unknown", "data-focused": focused || void 0, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-url-param-head", children: [
+    /* @__PURE__ */ jsxRuntime.jsx("code", { className: "kbd-url-param-value", children: value }),
+    /* @__PURE__ */ jsxRuntime.jsx(CopyButton, { text: `${u.key}=${u.raw}` })
+  ] }) });
+}
+function UrlParamsModal({ handle, focusKey, onClose }) {
+  const { query, hash, unknown } = useReflection(handle);
+  const modalRef = react.useRef(null);
+  react.useEffect(() => {
+    modalRef.current?.focus();
+  }, []);
+  useHotkeys({ escape: "close" }, { close: onClose });
+  const onBackdrop = react.useCallback((e) => {
+    if (e.target === e.currentTarget) onClose();
+  }, [onClose]);
+  const groups = [
+    ["Parameters", query.map((p) => /* @__PURE__ */ jsxRuntime.jsx(ParamRow, { param: p, focused: p.key === focusKey }, p.key))],
+    ["Hash parameters", hash.map((p) => /* @__PURE__ */ jsxRuntime.jsx(ParamRow, { param: p, focused: p.key === focusKey }, p.key))],
+    ["Unrecognized", unknown.map((u) => /* @__PURE__ */ jsxRuntime.jsx(UnknownRow, { param: u, focused: u.key === focusKey }, `${u.strategy}:${u.key}`))]
+  ];
+  const shown = groups.filter(([, rows]) => rows.length);
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-backdrop", onClick: onBackdrop, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: modalRef, className: "kbd-modal kbd-url-params", role: "dialog", "aria-modal": "true", "aria-label": "URL parameters", tabIndex: -1, children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-modal-header", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("h2", { className: "kbd-modal-title", children: "URL parameters" }),
+      /* @__PURE__ */ jsxRuntime.jsx("button", { className: "kbd-modal-close", onClick: onClose, "aria-label": "Close", children: "\xD7" })
+    ] }),
+    shown.length ? shown.map(([title, rows]) => /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-group", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("h3", { className: "kbd-group-title", children: title }),
+      rows
+    ] }, title)) : /* @__PURE__ */ jsxRuntime.jsx("p", { className: "kbd-hint", children: "This page reads no URL parameters." })
+  ] }) });
+}
+var words = (s) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function wordPrefixMatch(query, texts) {
+  const haystack = texts.flatMap((t) => t ? words(t) : []);
+  const terms = words(query);
+  return terms.length > 0 && terms.every((term) => haystack.some((w) => w.startsWith(term)));
+}
+function searchReflection(query, { query: q, hash, unknown }, open) {
+  const entries = [];
+  for (const p of [...q, ...hash]) {
+    const description = typeof p.description === "string" ? p.description : void 0;
+    const valueLabels = Object.values(p.values ?? {});
+    if (!wordPrefixMatch(query, [p.key, p.label, p.raw, description, ...valueLabels])) continue;
+    const value = p.raw === void 0 ? p.key : assignment(p.key, p.raw, p.multi);
+    const text = valueText(p);
+    const label = `${p.label ? `${p.label}: ` : ""}${value}${text === void 0 ? "" : ` (${text})`}`;
+    entries.push({
+      id: `${p.strategy}:${p.key}`,
+      label,
+      description,
+      keywords: [p.key, ...valueLabels],
+      handler: () => open(p.key)
+    });
+  }
+  for (const u of unknown) {
+    if (!wordPrefixMatch(query, [u.key, u.raw])) continue;
+    entries.push({
+      id: `unknown:${u.strategy}:${u.key}`,
+      label: `${u.key}=${u.raw}`,
+      description: "Unrecognized",
+      keywords: [u.key],
+      handler: () => open(u.key)
+    });
+  }
+  return entries;
+}
+function UrlParamsRegistration({ handle }) {
+  const ctx = useMaybeHotkeysContext();
+  const [open, setOpen] = react.useState(null);
+  const close = react.useCallback(() => setOpen(null), []);
+  useAction(ACTION_URL_PARAMS, {
+    label: "URL parameters",
+    group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
+    keywords: ["url", "params", "parameters", "query", "querystring", "link", "address"],
+    sortOrder: 3,
+    handler: react.useCallback(() => setOpen((prev) => prev ? null : {}), [])
+  });
+  const filter = react.useCallback((query) => {
+    const entries = searchReflection(query, reflect(handle), (focusKey) => setOpen({ focusKey }));
+    return { entries, total: entries.length };
+  }, [handle]);
+  useOmnibarEndpoint(ACTION_URL_PARAMS, react.useMemo(() => ({
+    group: "URL parameters",
+    minQueryLength: 1,
+    pageSize: 20,
+    filter
+  }), [filter]));
+  return open ? /* @__PURE__ */ jsxRuntime.jsx(UrlParamsModal, { handle, focusKey: open.focusKey, onClose: close }) : null;
+}
+function UrlParamsBuiltin() {
+  const ctx = useMaybeHotkeysContext();
+  const [handle, setHandle] = react.useState(getReflectionHandle);
+  const isOmnibarOpen = ctx?.isOmnibarOpen;
+  const isModalOpen = ctx?.isModalOpen;
+  react.useEffect(() => {
+    if (!handle) setHandle(getReflectionHandle());
+  }, [handle, isOmnibarOpen, isModalOpen]);
+  return handle ? /* @__PURE__ */ jsxRuntime.jsx(UrlParamsRegistration, { handle }) : null;
+}
 var HotkeysContext = react.createContext(null);
 var SequenceStateContext = react.createContext(null);
 var DEFAULT_CONFIG = {
@@ -2386,7 +2620,8 @@ var DEFAULT_CONFIG = {
   // Keep conflicting bindings active; SeqM handles disambiguation
   minViewportWidth: false,
   // Don't disable based on viewport; use enableOnTouch instead
-  enableOnTouch: false
+  enableOnTouch: false,
+  urlParams: true
 };
 function HotkeysProvider({
   config: configProp = {},
@@ -2665,7 +2900,8 @@ function HotkeysProvider({
   }), [pendingKeys, isAwaitingSequence, cancelSequence, sequenceTimeoutStartedAt, sequenceTimeout]);
   return /* @__PURE__ */ jsxRuntime.jsx(ActionsRegistryContext.Provider, { value: registry, children: /* @__PURE__ */ jsxRuntime.jsx(ActionsRegistryApiContext.Provider, { value: registry.api, children: /* @__PURE__ */ jsxRuntime.jsx(ModesRegistryContext.Provider, { value: modesRegistry, children: /* @__PURE__ */ jsxRuntime.jsx(OmnibarEndpointsRegistryContext.Provider, { value: endpointsRegistry, children: /* @__PURE__ */ jsxRuntime.jsx(HotkeysContext.Provider, { value, children: /* @__PURE__ */ jsxRuntime.jsxs(SequenceStateContext.Provider, { value: sequenceState, children: [
     Object.entries(registry.modeCustomizations.userModes).map(([id, config2]) => /* @__PURE__ */ jsxRuntime.jsx(UserModeRegistration, { id, config: config2 }, id)),
-    children
+    children,
+    config.urlParams && /* @__PURE__ */ jsxRuntime.jsx(UrlParamsBuiltin, {})
   ] }) }) }) }) }) });
 }
 function UserModeRegistration({ id, config }) {
@@ -3099,58 +3335,6 @@ function useActionTriplet(id, config) {
   actionConfigs[`${id}-b`].enabled = actionB.enabled ?? enabled;
   actionConfigs[`${id}-c`].enabled = actionC.enabled ?? enabled;
   useActions(actionConfigs);
-}
-function useOmnibarEndpoint(id, config) {
-  const registry = react.useContext(OmnibarEndpointsRegistryContext);
-  if (!registry) {
-    throw new Error("useOmnibarEndpoint must be used within a HotkeysProvider");
-  }
-  const registryRef = react.useRef(registry);
-  registryRef.current = registry;
-  const isSync = "filter" in config && config.filter !== void 0;
-  const fetchFn = isSync ? void 0 : config.fetch;
-  const filterFn = isSync ? config.filter : void 0;
-  const fetchRef = react.useRef(fetchFn);
-  fetchRef.current = fetchFn;
-  const filterRef = react.useRef(filterFn);
-  filterRef.current = filterFn;
-  const isSyncRef = react.useRef(isSync);
-  isSyncRef.current = isSync;
-  const enabledRef = react.useRef(config.enabled ?? true);
-  enabledRef.current = config.enabled ?? true;
-  react.useEffect(() => {
-    const asyncConfig = {
-      group: config.group,
-      priority: config.priority,
-      minQueryLength: config.minQueryLength,
-      enabled: config.enabled,
-      pageSize: config.pageSize,
-      pagination: config.pagination,
-      sort: config.sort,
-      isSync: isSyncRef.current,
-      // Track sync endpoints to skip debouncing
-      fetch: async (query, signal, pagination) => {
-        if (!enabledRef.current) return { entries: [] };
-        if (isSyncRef.current && filterRef.current) {
-          return filterRef.current(query, pagination);
-        }
-        return fetchRef.current(query, signal, pagination);
-      }
-    };
-    registryRef.current.register(id, asyncConfig);
-    return () => {
-      registryRef.current.unregister(id);
-    };
-  }, [
-    id,
-    config.group,
-    config.priority,
-    config.minQueryLength,
-    config.pageSize,
-    config.pagination,
-    config.sort
-    // Note: we use refs for fetch/filter and enabled, so they don't cause re-registration
-  ]);
 }
 function useEventCallback(fn) {
   const ref = react.useRef(fn);
@@ -5403,7 +5587,7 @@ function SpeedDial({
             onClick: handlePrimaryClick,
             "aria-label": ariaLabel,
             title: TooltipRenderer ? void 0 : ariaLabel,
-            onMouseEnter: TooltipRenderer ? (e) => setTooltip({ title: ariaLabel, anchor: e.currentTarget }) : void 0,
+            onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "primary", title: ariaLabel, anchor: e.currentTarget }) : void 0,
             onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
             children: primaryIcon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, { className: "kbd-speed-dial-icon" })
           }
@@ -5419,7 +5603,7 @@ function SpeedDial({
               "aria-label": chevronTitle,
               "aria-expanded": isExpanded,
               title: TooltipRenderer ? void 0 : chevronTitle,
-              onMouseEnter: TooltipRenderer ? (e) => setTooltip({ title: chevronTitle, anchor: e.currentTarget }) : void 0,
+              onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "chevron", title: chevronTitle, anchor: e.currentTarget }) : void 0,
               onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
               children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded ? "down" : "up" })
             }
@@ -5428,7 +5612,7 @@ function SpeedDial({
         isExpanded && allSecondaryActions.map((action) => {
           const cls = "kbd-speed-dial-action";
           const tipProps = TooltipRenderer ? {
-            onMouseEnter: (e) => setTooltip({ title: action.label, anchor: e.currentTarget }),
+            onMouseEnter: (e) => setTooltip({ key: `action:${action.key}`, title: action.label, anchor: e.currentTarget }),
             onMouseLeave: () => setTooltip(null)
           } : { title: action.label };
           if (action.href) {
@@ -5459,7 +5643,7 @@ function SpeedDial({
             action.key
           );
         }),
-        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tooltip.title, anchor: tooltip.anchor })
+        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tooltip.title, anchor: tooltip.anchor }, tooltip.key)
       ]
     }
   );
@@ -5478,7 +5662,7 @@ function Highlight({ text, ranges, className = "kbd-omnibar-match" }) {
 }
 var SNIPPET_FIELDS = ["searchText", "description", "keyword"];
 function contextMatch(matches, fields = SNIPPET_FIELDS) {
-  if (matches.some((m) => m.field === "label")) return void 0;
+  if (!matches.length || matches[0].field === "label") return void 0;
   return matches.find((m) => fields.includes(m.field));
 }
 function ResultSnippet({ matches, fields, radius }) {
@@ -8050,6 +8234,7 @@ exports.ACTION_LOOKUP = ACTION_LOOKUP;
 exports.ACTION_MODAL = ACTION_MODAL;
 exports.ACTION_MODE_PREFIX = ACTION_MODE_PREFIX;
 exports.ACTION_OMNIBAR = ACTION_OMNIBAR;
+exports.ACTION_URL_PARAMS = ACTION_URL_PARAMS;
 exports.ActionsRegistryContext = ActionsRegistryContext;
 exports.Alt = Alt;
 exports.ArrowsDouble = ArrowsDouble;

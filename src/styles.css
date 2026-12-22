@@ -222,6 +222,88 @@
   letter-spacing: 0.05em;
 }
 
+/* === URL parameters modal === */
+.kbd-url-params {
+  max-width: 640px;
+}
+
+.kbd-url-param {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--kbd-border);
+  font-size: 0.875rem;
+}
+
+.kbd-url-param:last-child {
+  border-bottom: none;
+}
+
+.kbd-url-param[data-focused] {
+  outline: 2px solid var(--kbd-accent);
+  outline-offset: -2px;
+  border-radius: var(--kbd-radius-sm);
+}
+
+.kbd-url-param-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--kbd-gap);
+}
+
+.kbd-url-param-label {
+  font-weight: 500;
+}
+
+.kbd-url-param-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  background-color: var(--kbd-kbd-bg);
+  padding: 0.1em 0.35em;
+  border-radius: var(--kbd-radius-sm);
+  word-break: break-all;
+}
+
+.kbd-url-param-value-label {
+  color: var(--kbd-text-secondary);
+}
+
+.kbd-url-param-canonical {
+  color: var(--kbd-warning);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+}
+
+.kbd-url-param-canonical::before {
+  content: '→ ';
+}
+
+.kbd-url-param[data-state="absent"] .kbd-url-param-label,
+.kbd-url-param[data-state="absent"] .kbd-url-param-value {
+  opacity: 0.6;
+}
+
+.kbd-url-param-copy {
+  margin-left: auto;
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  color: var(--kbd-text-secondary);
+  background: none;
+  border: 1px solid var(--kbd-border);
+  border-radius: var(--kbd-radius-sm);
+  cursor: pointer;
+}
+
+.kbd-url-param-copy:hover {
+  color: var(--kbd-text);
+  border-color: var(--kbd-text-secondary);
+}
+
+.kbd-url-param-description {
+  margin-top: 2px;
+  color: var(--kbd-text-secondary);
+  font-size: 0.8125rem;
+}
+
 /* === Action rows === */
 .kbd-action {
   display: flex;
