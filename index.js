@@ -4985,6 +4985,35 @@ function KeybindingEditor({
     ] })
   ] });
 }
+function useCloseOnFocusLoss(isOpen, containerRef, close, inputRef) {
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    let lastPointer = 0;
+    const onPointer = () => {
+      lastPointer = performance.now();
+    };
+    const onFocusOut = (e) => {
+      if (e.relatedTarget || performance.now() - lastPointer < 500) return;
+      const from = e.target;
+      if (from !== inputRef?.current && !containerRef.current?.contains(from)) return;
+      setTimeout(() => {
+        const focused = document.activeElement;
+        if (!active || !document.hasFocus() || focused && focused !== document.body) return;
+        close();
+      });
+    };
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("pointerup", onPointer, true);
+    document.addEventListener("focusout", onFocusOut, true);
+    return () => {
+      active = false;
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("pointerup", onPointer, true);
+      document.removeEventListener("focusout", onFocusOut, true);
+    };
+  }, [isOpen, containerRef, close, inputRef]);
+}
 function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
   const {
     builtinGroup,
@@ -5005,6 +5034,7 @@ function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
   const [pendingKeys, setPendingKeys] = useState([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
+  const containerRef = useRef(null);
   const handleParamSubmit = useCallback((actionId, captures) => {
     closeLookup();
     executeAction(actionId, captures);
@@ -5156,6 +5186,7 @@ function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
     }
     e.target.value = "";
   }, []);
+  useCloseOnFocusLoss(isLookupOpen, containerRef, closeLookup);
   useEffect(() => {
     if (!isLookupOpen) return;
     const handleKeyDown = (e) => {
@@ -5214,7 +5245,7 @@ function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
     closeLookup();
   }, [closeLookup]);
   if (!isLookupOpen) return null;
-  return /* @__PURE__ */ jsx("div", { className: "kbd-lookup-backdrop", onClick: handleBackdropClick, children: /* @__PURE__ */ jsxs("div", { className: "kbd-lookup", onClick: (e) => e.stopPropagation(), children: [
+  return /* @__PURE__ */ jsx("div", { className: "kbd-lookup-backdrop", onClick: handleBackdropClick, children: /* @__PURE__ */ jsxs("div", { ref: containerRef, className: "kbd-lookup", onClick: (e) => e.stopPropagation(), children: [
     /* @__PURE__ */ jsxs("div", { className: "kbd-lookup-header", children: [
       /* @__PURE__ */ jsxs("div", { className: "kbd-lookup-search", children: [
         renderedPendingKeys && /* @__PURE__ */ jsx("span", { className: "kbd-lookup-pending", children: renderedPendingKeys }),
@@ -5743,6 +5774,7 @@ function OmnibarNewTabHint() {
     ] })
   ] });
 }
+var EMPTY_KEYMAP = {};
 function SeqElemBadge({ elem }) {
   if (elem.type === "digit") {
     return /* @__PURE__ */ jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
@@ -5791,7 +5823,7 @@ function Omnibar({
   const containerRef = useRef(null);
   const ctx = useMaybeHotkeysContext();
   const actions = actionsProp ?? ctx?.registry.actionRegistry ?? {};
-  const keymap = keymapProp ?? ctx?.registry.keymap ?? {};
+  const keymap = keymapProp ?? ctx?.registry.keymap ?? EMPTY_KEYMAP;
   useAction(ACTION_OMNIBAR, {
     label: "Command palette",
     group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
@@ -5982,10 +6014,11 @@ function Omnibar({
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [isOpen, hasMoreLocal, results.length]);
+  const closeCombos = useMemo(() => (getActionBindings(keymap).get(ACTION_OMNIBAR) ?? []).filter((b) => !isSequence(b)).map((b) => parseHotkeyString(b)[0]).filter((c) => c.modifiers.ctrl || c.modifiers.meta), [keymap]);
   useEffect(() => {
     if (!isOpen) return;
     const handleGlobalKeyDown = (e) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" || closeCombos.some((c) => combinationsMatch(eventToCombination(e), c))) {
         e.preventDefault();
         e.stopPropagation();
         close();
@@ -5993,7 +6026,8 @@ function Omnibar({
     };
     document.addEventListener("keydown", handleGlobalKeyDown, true);
     return () => document.removeEventListener("keydown", handleGlobalKeyDown, true);
-  }, [isOpen, close]);
+  }, [isOpen, close, closeCombos]);
+  useCloseOnFocusLoss(isOpen && !inline, containerRef, close, inputRef);
   const handleKeyDown = useCallback(
     (e) => {
       switch (e.key) {
@@ -6221,7 +6255,7 @@ function Omnibar({
       }
     );
   }
-  return /* @__PURE__ */ jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxs("div", { className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
+  return /* @__PURE__ */ jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxs("div", { ref: containerRef, className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
     header,
     body
   ] }) });
