@@ -1,5 +1,5 @@
 import { jsx, jsxs, Fragment } from 'react/jsx-runtime';
-import { createContext, forwardRef, useRef, useState, useCallback, useMemo, useEffect, useContext, Fragment as Fragment$1 } from 'react';
+import { createContext, forwardRef, useRef, useState, useCallback, useMemo, useEffect, useContext, useSyncExternalStore, Fragment as Fragment$1 } from 'react';
 import { Command as Command$1 } from 'cmdk';
 
 // src/types.ts
@@ -4035,6 +4035,105 @@ function useParamEntry({
     isEnteringParam: pendingAction !== null
   };
 }
+var HISTORY_CHANGE = "kbd:historychange";
+var WINDOW_EVENTS = ["popstate", "hashchange", HISTORY_CHANGE];
+var historyPatched = false;
+function patchHistory() {
+  if (historyPatched) return;
+  historyPatched = true;
+  for (const method of ["pushState", "replaceState"]) {
+    const original = history[method];
+    history[method] = function(...args) {
+      original.apply(this, args);
+      window.dispatchEvent(new Event(HISTORY_CHANGE));
+    };
+  }
+}
+function subscribeLocation(onChange) {
+  const notify = () => queueMicrotask(onChange);
+  const navigation = globalThis.navigation;
+  if (navigation) {
+    navigation.addEventListener("currententrychange", notify);
+    return () => navigation.removeEventListener("currententrychange", notify);
+  }
+  patchHistory();
+  for (const type of WINDOW_EVENTS) window.addEventListener(type, notify);
+  return () => {
+    for (const type of WINDOW_EVENTS) window.removeEventListener(type, notify);
+  };
+}
+var getHref = () => location.href;
+var getServerHref = () => "";
+function useLocationHref(subscribe = subscribeLocation) {
+  return useSyncExternalStore(subscribe, getHref, getServerHref);
+}
+
+// src/hostToggle.ts
+var LOCAL_IPV4 = /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./;
+function isLocalHost(hostname) {
+  return !hostname.includes(".") || hostname.endsWith(".localhost") || hostname === "[::1]" || LOCAL_IPV4.test(hostname);
+}
+function isDevHost(hostname, hosts) {
+  if (hostname === hosts.dev) return true;
+  const { local = isLocalHost } = hosts;
+  return typeof local === "function" ? local(hostname) : local.includes(hostname);
+}
+function otherHostUrl(href, hosts) {
+  const url = new URL(href);
+  url.hostname = isDevHost(url.hostname, hosts) ? hosts.prod : hosts.dev;
+  url.protocol = "https:";
+  url.port = "";
+  return url.toString();
+}
+function urlLabel(href, max3 = 48) {
+  const { host, pathname, search, hash } = new URL(href);
+  const s = host + (pathname === "/" ? "" : pathname) + search + hash;
+  return s.length <= max3 ? s : s.slice(0, max3 - 13) + "\u2026" + s.slice(-12);
+}
+var HOST_TOGGLE_KEYWORDS = [
+  "domain",
+  "host",
+  "environment",
+  "env",
+  "deployment",
+  "dev",
+  "development",
+  "prod",
+  "production",
+  "staging",
+  "switch",
+  "toggle"
+];
+function useHostToggle(hosts, options = {}) {
+  const {
+    id = "host:toggle",
+    group = "Pages",
+    bindings = ["g d"],
+    labels,
+    keywords = [],
+    labelMax = 54,
+    subscribe
+  } = options;
+  const href = useLocationHref(subscribe);
+  const actions = {};
+  if (hosts && href) {
+    const toProd = isDevHost(new URL(href).hostname, hosts);
+    const prefix = `This page on ${toProd ? labels?.prod ?? "prod" : labels?.dev ?? "dev"}: `;
+    actions[id] = {
+      label: prefix + urlLabel(otherHostUrl(href, hosts), labelMax - prefix.length),
+      group,
+      keywords: [...HOST_TOGGLE_KEYWORDS, hosts.prod, hosts.dev, ...keywords],
+      defaultBindings: bindings,
+      // Read at execution, in case the URL changed after the last render
+      href: () => otherHostUrl(location.href, hosts)
+    };
+  }
+  useActions(actions);
+}
+function HostToggle({ hosts, ...options }) {
+  useHostToggle(hosts, options);
+  return null;
+}
 var baseStyle = {
   width: "1em",
   height: "1em",
@@ -7945,6 +8044,6 @@ function ShortcutsModal({
   ] }) }) });
 }
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ActionsRegistryContext, Alt, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Down, Enter, FLOAT_PLACEHOLDER, Highlight, HotkeysProvider, Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key, KeybindingEditor, Left, LookupModal, MobileFAB, ModeIndicator, ModesRegistryContext, ModifierIcon, Omnibar, OmnibarCmdk, OmnibarEndpointsRegistryContext, Option, ResultSnippet, Right, SNIPPET_FIELDS, SearchIcon2 as SearchIcon, SearchTrigger, SequenceModal, Shift, ShortcutsModal, SpeedDial, Up, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDigitPlaceholder, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, normalizeKey, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHotkeys, useHotkeysContext, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ActionsRegistryContext, Alt, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Down, Enter, FLOAT_PLACEHOLDER, HOST_TOGGLE_KEYWORDS, Highlight, HostToggle, HotkeysProvider, Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key, KeybindingEditor, Left, LookupModal, MobileFAB, ModeIndicator, ModesRegistryContext, ModifierIcon, Omnibar, OmnibarCmdk, OmnibarEndpointsRegistryContext, Option, ResultSnippet, Right, SNIPPET_FIELDS, SearchIcon2 as SearchIcon, SearchTrigger, SequenceModal, Shift, ShortcutsModal, SpeedDial, Up, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

@@ -2365,6 +2365,102 @@ interface UseParamEntryReturn {
  */
 declare function useParamEntry({ onSubmit, onCancel, }: UseParamEntryOptions): UseParamEntryReturn;
 
+/**
+ * Subscribe to every change of `location.href`: navigations, back/forward,
+ * hash changes, and `history.pushState` / `replaceState` writes that no router
+ * sees (e.g. use-prms' query writes). Uses the Navigation API's
+ * `currententrychange` where available; elsewhere it wraps `pushState` /
+ * `replaceState` (once, app-wide) and listens for `popstate` and `hashchange`.
+ * Returns an unsubscribe function.
+ */
+declare function subscribeLocation(onChange: () => void): () => void;
+/**
+ * The current `location.href`, re-rendering when it changes (see
+ * `subscribeLocation`). Pass `subscribe` to use the app's own change signal
+ * instead (e.g. a query-param store's); it must be stable across renders.
+ * Returns `''` during server rendering.
+ */
+declare function useLocationHref(subscribe?: (onChange: () => void) => () => void): string;
+
+/** An app's production and development hosts (hostnames, no scheme or port). */
+interface HostPair {
+    /** e.g. `"380nwk.org"` */
+    prod: string;
+    /** e.g. `"dev.380nwk.org"` */
+    dev: string;
+    /**
+     * Hosts that count as dev besides `dev` (local servers), so their toggle goes
+     * to prod: exact hostnames, or a predicate. Default: `isLocalHost`. Pass `[]`
+     * to send local servers to dev instead.
+     */
+    local?: readonly string[] | ((hostname: string) => boolean);
+}
+/**
+ * Hosts of local servers: names without a dot (`localhost`, a LAN or tailnet
+ * machine like `m3`), `*.localhost`, `[::1]`, and loopback or private IPv4
+ * addresses.
+ */
+declare function isLocalHost(hostname: string): boolean;
+/** Whether `hostname` is `hosts.dev` or one of its `local` hosts. */
+declare function isDevHost(hostname: string, hosts: HostPair): boolean;
+/**
+ * The same page on the other host: from the dev host or a local server to
+ * prod, from anywhere else to dev. Path, query and hash carry over; the scheme
+ * becomes `https:`, and any port is dropped.
+ */
+declare function otherHostUrl(href: string, hosts: HostPair): string;
+/**
+ * A URL as a short label: host, path, query and hash, without the scheme or a
+ * bare `/`, cut from the middle (keeping the host and the tail) past `max`
+ * characters.
+ */
+declare function urlLabel(href: string, max?: number): string;
+/** Keywords every host toggle is found by, besides both hostnames. */
+declare const HOST_TOGGLE_KEYWORDS: string[];
+interface HostToggleOptions {
+    /** Action id (default `"host:toggle"`) */
+    id?: string;
+    /** Default `"Pages"` */
+    group?: string;
+    /** Default `["g d"]` */
+    bindings?: string[];
+    /** The hosts' names in the label (default `"prod"` / `"dev"`): "This page on <name>: <url>" */
+    labels?: {
+        prod?: string;
+        dev?: string;
+    };
+    /** Added to `HOST_TOGGLE_KEYWORDS` and both hostnames */
+    keywords?: string[];
+    /** Maximum label length; the target URL is cut from the middle to fit (default 54) */
+    labelMax?: number;
+    /**
+     * The app's own signal for URL changes, if `useLocationHref`'s default
+     * (`subscribeLocation`) misses some; must be stable across renders.
+     */
+    subscribe?: (onChange: () => void) => () => void;
+}
+/**
+ * Register "This page on prod" / "This page on dev" (`g d`): the current page
+ * on the other host of `hosts` (see `otherHostUrl`). Its label shows where it
+ * goes and follows the URL, including `history.replaceState` writes. It has an
+ * `href`, so ⌘↵ in the omnibar opens it in a new tab. Searchable by host,
+ * environment and deployment terms (`HOST_TOGGLE_KEYWORDS`) and both hostnames.
+ *
+ * `hosts` null or undefined registers nothing (e.g. a deployment with no dev
+ * host configured).
+ *
+ * @example
+ * ```tsx
+ * useHostToggle({ prod: '380nwk.org', dev: 'dev.380nwk.org' }, { group: 'Environment' })
+ * ```
+ */
+declare function useHostToggle(hosts: HostPair | null | undefined, options?: HostToggleOptions): void;
+interface HostToggleProps extends HostToggleOptions {
+    hosts: HostPair | null | undefined;
+}
+/** `useHostToggle` as a component, for apps that register chrome as components. */
+declare function HostToggle({ hosts, ...options }: HostToggleProps): null;
+
 interface KbdProps {
     /** Action ID to display binding(s) for */
     action: string;
@@ -2765,4 +2861,4 @@ declare const DEFAULT_BUILTIN_GROUP = "Meta";
  */
 declare const ACTION_MODE_PREFIX = "__mode:";
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, type ActionConfig, type ActionDefinition, type ActionHandler, type ActionHref, type ActionPairConfig, type ActionPairEntry, type ActionPairMeta, type ActionPairShortcut, type ActionRegistry, type ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, type ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, type BindingInfo, type BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, type Direction, Down, type EndpointPagination, type EndpointPaginationInfo, type EndpointPaginationMode, type EndpointQueryResult, type EndpointResponse, type EndpointSortMode, Enter, FLOAT_PLACEHOLDER, type FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, type HandlerMap, Highlight, type HotkeyHandler, type HotkeyMap, type HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, type KeyCombination, type KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, type KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type MatchField, MobileFAB, type MobileFABProps, type ModeConfig, type ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, type ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, type ModifierName, type ModifierType, type Modifiers, type MoveTarget, Omnibar, type OmnibarActionEntry, OmnibarCmdk, type OmnibarEndpointAsyncConfig, type OmnibarEndpointConfig, type OmnibarEndpointConfigBase, type OmnibarEndpointSyncConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, type OmnibarEntry, type OmnibarEntryBase, type OmnibarExecutionEvent, type OmnibarLinkEntry, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, Option, type PendingAction, type RecordHotkeyOptions, type RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, type RegisteredMode, type RemoteOmnibarResult, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, type SeqElem, type SeqElemState, type SeqMatchState, type SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, type UserModeConfig, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDigitPlaceholder, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, normalizeKey, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHotkeys, useHotkeysContext, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, type ActionConfig, type ActionDefinition, type ActionHandler, type ActionHref, type ActionPairConfig, type ActionPairEntry, type ActionPairMeta, type ActionPairShortcut, type ActionRegistry, type ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, type ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, type BindingInfo, type BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, type Direction, Down, type EndpointPagination, type EndpointPaginationInfo, type EndpointPaginationMode, type EndpointQueryResult, type EndpointResponse, type EndpointSortMode, Enter, FLOAT_PLACEHOLDER, type FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, type HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, type KeyCombination, type KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, type KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type MatchField, MobileFAB, type MobileFABProps, type ModeConfig, type ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, type ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, type ModifierName, type ModifierType, type Modifiers, type MoveTarget, Omnibar, type OmnibarActionEntry, OmnibarCmdk, type OmnibarEndpointAsyncConfig, type OmnibarEndpointConfig, type OmnibarEndpointConfigBase, type OmnibarEndpointSyncConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, type OmnibarEntry, type OmnibarEntryBase, type OmnibarExecutionEvent, type OmnibarLinkEntry, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, Option, type PendingAction, type RecordHotkeyOptions, type RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, type RegisteredMode, type RemoteOmnibarResult, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, type SeqElem, type SeqElemState, type SeqMatchState, type SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, type UserModeConfig, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };

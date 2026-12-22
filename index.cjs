@@ -4037,6 +4037,105 @@ function useParamEntry({
     isEnteringParam: pendingAction !== null
   };
 }
+var HISTORY_CHANGE = "kbd:historychange";
+var WINDOW_EVENTS = ["popstate", "hashchange", HISTORY_CHANGE];
+var historyPatched = false;
+function patchHistory() {
+  if (historyPatched) return;
+  historyPatched = true;
+  for (const method of ["pushState", "replaceState"]) {
+    const original = history[method];
+    history[method] = function(...args) {
+      original.apply(this, args);
+      window.dispatchEvent(new Event(HISTORY_CHANGE));
+    };
+  }
+}
+function subscribeLocation(onChange) {
+  const notify = () => queueMicrotask(onChange);
+  const navigation = globalThis.navigation;
+  if (navigation) {
+    navigation.addEventListener("currententrychange", notify);
+    return () => navigation.removeEventListener("currententrychange", notify);
+  }
+  patchHistory();
+  for (const type of WINDOW_EVENTS) window.addEventListener(type, notify);
+  return () => {
+    for (const type of WINDOW_EVENTS) window.removeEventListener(type, notify);
+  };
+}
+var getHref = () => location.href;
+var getServerHref = () => "";
+function useLocationHref(subscribe = subscribeLocation) {
+  return react.useSyncExternalStore(subscribe, getHref, getServerHref);
+}
+
+// src/hostToggle.ts
+var LOCAL_IPV4 = /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./;
+function isLocalHost(hostname) {
+  return !hostname.includes(".") || hostname.endsWith(".localhost") || hostname === "[::1]" || LOCAL_IPV4.test(hostname);
+}
+function isDevHost(hostname, hosts) {
+  if (hostname === hosts.dev) return true;
+  const { local = isLocalHost } = hosts;
+  return typeof local === "function" ? local(hostname) : local.includes(hostname);
+}
+function otherHostUrl(href, hosts) {
+  const url = new URL(href);
+  url.hostname = isDevHost(url.hostname, hosts) ? hosts.prod : hosts.dev;
+  url.protocol = "https:";
+  url.port = "";
+  return url.toString();
+}
+function urlLabel(href, max3 = 48) {
+  const { host, pathname, search, hash } = new URL(href);
+  const s = host + (pathname === "/" ? "" : pathname) + search + hash;
+  return s.length <= max3 ? s : s.slice(0, max3 - 13) + "\u2026" + s.slice(-12);
+}
+var HOST_TOGGLE_KEYWORDS = [
+  "domain",
+  "host",
+  "environment",
+  "env",
+  "deployment",
+  "dev",
+  "development",
+  "prod",
+  "production",
+  "staging",
+  "switch",
+  "toggle"
+];
+function useHostToggle(hosts, options = {}) {
+  const {
+    id = "host:toggle",
+    group = "Pages",
+    bindings = ["g d"],
+    labels,
+    keywords = [],
+    labelMax = 54,
+    subscribe
+  } = options;
+  const href = useLocationHref(subscribe);
+  const actions = {};
+  if (hosts && href) {
+    const toProd = isDevHost(new URL(href).hostname, hosts);
+    const prefix = `This page on ${toProd ? labels?.prod ?? "prod" : labels?.dev ?? "dev"}: `;
+    actions[id] = {
+      label: prefix + urlLabel(otherHostUrl(href, hosts), labelMax - prefix.length),
+      group,
+      keywords: [...HOST_TOGGLE_KEYWORDS, hosts.prod, hosts.dev, ...keywords],
+      defaultBindings: bindings,
+      // Read at execution, in case the URL changed after the last render
+      href: () => otherHostUrl(location.href, hosts)
+    };
+  }
+  useActions(actions);
+}
+function HostToggle({ hosts, ...options }) {
+  useHostToggle(hosts, options);
+  return null;
+}
 var baseStyle = {
   width: "1em",
   height: "1em",
@@ -7966,7 +8065,9 @@ exports.DIGIT_PLACEHOLDER = DIGIT_PLACEHOLDER;
 exports.Down = Down;
 exports.Enter = Enter;
 exports.FLOAT_PLACEHOLDER = FLOAT_PLACEHOLDER;
+exports.HOST_TOGGLE_KEYWORDS = HOST_TOGGLE_KEYWORDS;
 exports.Highlight = Highlight;
+exports.HostToggle = HostToggle;
 exports.HotkeysProvider = HotkeysProvider;
 exports.Kbd = Kbd;
 exports.KbdLookup = KbdLookup;
@@ -8016,7 +8117,9 @@ exports.hasAnyPlaceholderBindings = hasAnyPlaceholderBindings;
 exports.hasConflicts = hasConflicts;
 exports.hasDigitPlaceholders = hasDigitPlaceholders;
 exports.hotkeySequenceToKeySeq = hotkeySequenceToKeySeq;
+exports.isDevHost = isDevHost;
 exports.isDigitPlaceholder = isDigitPlaceholder;
+exports.isLocalHost = isLocalHost;
 exports.isMac = isMac;
 exports.isModifierKey = isModifierKey;
 exports.isPlaceholderSentinel = isPlaceholderSentinel;
@@ -8024,12 +8127,15 @@ exports.isSequence = isSequence;
 exports.isShiftedSymbol = isShiftedSymbol;
 exports.keySeqToHotkeySequence = keySeqToHotkeySequence;
 exports.normalizeKey = normalizeKey;
+exports.otherHostUrl = otherHostUrl;
 exports.parseHotkeyString = parseHotkeyString;
 exports.parseKeySeq = parseKeySeq;
 exports.parseQueryNumbers = parseQueryNumbers;
 exports.searchActions = searchActions;
 exports.snippet = snippet;
 exports.strictMatch = strictMatch;
+exports.subscribeLocation = subscribeLocation;
+exports.urlLabel = urlLabel;
 exports.useAction = useAction;
 exports.useActionPair = useActionPair;
 exports.useActionTriplet = useActionTriplet;
@@ -8037,8 +8143,10 @@ exports.useActions = useActions;
 exports.useActionsRegistry = useActionsRegistry;
 exports.useArrowGroup = useArrowGroup;
 exports.useEditableHotkeys = useEditableHotkeys;
+exports.useHostToggle = useHostToggle;
 exports.useHotkeys = useHotkeys;
 exports.useHotkeysContext = useHotkeysContext;
+exports.useLocationHref = useLocationHref;
 exports.useMaybeHotkeysContext = useMaybeHotkeysContext;
 exports.useMaybeSequenceState = useMaybeSequenceState;
 exports.useMode = useMode;
