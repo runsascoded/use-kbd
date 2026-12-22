@@ -74,6 +74,12 @@ export interface HotkeysContextValue {
   closeOmnibar: () => void
   /** Toggle the omnibar */
   toggleOmnibar: () => void
+  /**
+   * Called by `<Omnibar inline>` while it's mounted; returns an unregister
+   * function. An inline palette isn't a modal, so while one is mounted the
+   * provider doesn't push back-button history when the omnibar opens.
+   */
+  registerInlineOmnibar?: () => () => void
   /** Whether currently editing a binding in ShortcutsModal */
   isEditingBinding: boolean
   /** Set editing state (called by ShortcutsModal) */
@@ -249,6 +255,11 @@ export function HotkeysProvider({
   const openOmnibar = useCallback(() => setIsOmnibarOpen(true), [])
   const closeOmnibar = useCallback(() => setIsOmnibarOpen(false), [])
   const toggleOmnibar = useCallback(() => setIsOmnibarOpen(prev => !prev), [])
+  const [inlineOmnibars, setInlineOmnibars] = useState(0)
+  const registerInlineOmnibar = useCallback(() => {
+    setInlineOmnibars(n => n + 1)
+    return () => setInlineOmnibars(n => n - 1)
+  }, [])
 
   // Lookup modal state
   const [isLookupOpen, setIsLookupOpen] = useState(false)
@@ -264,7 +275,7 @@ export function HotkeysProvider({
   // This prevents race conditions when switching between modals
   type ActiveModal = 'shortcuts' | 'omnibar' | 'lookup' | null
   const activeModal: ActiveModal = isModalOpen ? 'shortcuts'
-    : isOmnibarOpen ? 'omnibar'
+    : isOmnibarOpen && !inlineOmnibars ? 'omnibar'
       : isLookupOpen ? 'lookup'
         : null
 
@@ -501,6 +512,7 @@ export function HotkeysProvider({
     openOmnibar,
     closeOmnibar,
     toggleOmnibar,
+    registerInlineOmnibar,
     isLookupOpen,
     lookupInitialKeys,
     openLookup,
@@ -533,6 +545,7 @@ export function HotkeysProvider({
     openOmnibar,
     closeOmnibar,
     toggleOmnibar,
+    registerInlineOmnibar,
     isLookupOpen,
     lookupInitialKeys,
     openLookup,

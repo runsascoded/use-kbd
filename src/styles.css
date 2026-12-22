@@ -760,6 +760,52 @@
   overscroll-behavior: contain;
 }
 
+/* Inline omnibar (<Omnibar inline>): a search box in the page flow, whose
+   results drop down below it while it's active */
+.kbd-omnibar-inline {
+  position: relative;
+  max-width: none;
+  overflow: visible;
+  box-shadow: none;
+  border: 1px solid var(--kbd-border);
+}
+
+.kbd-omnibar-inline:focus-within {
+  border-color: var(--kbd-accent);
+}
+
+.kbd-omnibar-inline .kbd-omnibar-header {
+  border-bottom: none;
+}
+
+.kbd-omnibar-inline .kbd-omnibar-input {
+  padding: 6px 10px;
+  font-size: 0.9375rem;
+  background-color: transparent;
+  border-radius: var(--kbd-radius);
+}
+
+.kbd-omnibar-inline .kbd-omnibar-close {
+  width: 32px;
+  height: 32px;
+  border-left: none;
+  font-size: 1.25rem;
+}
+
+.kbd-omnibar-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 320px;
+  z-index: 9999;
+  background-color: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: var(--kbd-radius);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
 .kbd-omnibar-result {
   color: inherit;
   text-decoration: none;

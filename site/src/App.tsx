@@ -20,6 +20,11 @@ import { OmnibarLinksDemo } from './routes/OmnibarLinksDemo'
 import { SlideSearchDemo } from './routes/SlideSearchDemo'
 import { HostToggleDemo } from './routes/HostToggleDemo'
 import { UrlParamsDemo } from './routes/UrlParamsDemo'
+import { SearchBoxDemo } from './routes/SearchBoxDemo'
+import { CmdkDemo } from './routes/CmdkDemo'
+
+// Routes that render their own palette instead of the global <Omnibar>
+const OWN_PALETTE_ROUTES = ['/omnibar-links', '/slide-search', '/search-box', '/cmdk']
 
 function AppNav() {
   const location = useLocation()
@@ -122,9 +127,11 @@ function AppContent() {
           <Route path="/slide-search" element={<SlideSearchDemo />} />
           <Route path="/host-toggle" element={<HostToggleDemo />} />
           <Route path="/url-params" element={<UrlParamsDemo />} />
+          <Route path="/search-box" element={<SearchBoxDemo />} />
+          <Route path="/cmdk" element={<CmdkDemo />} />
         </Routes>
       </main>
-      {location.pathname !== '/omnibar-links' && location.pathname !== '/slide-search' && <Omnibar />}
+      {!OWN_PALETTE_ROUTES.includes(location.pathname) && <Omnibar />}
       <SequenceModal />
       <LookupModal />
       <FloatingControls />

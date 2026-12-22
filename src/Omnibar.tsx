@@ -76,6 +76,15 @@ export interface OmnibarProps {
   backdropClassName?: string
   /** CSS class for the omnibar container */
   omnibarClassName?: string
+  /**
+   * Render in the page flow (e.g. a search box in a top nav) instead of as a
+   * modal: the input is always visible, and results drop down below it while
+   * it's active. It shares the provider's open state, so ⌘K, `SpeedDial` and
+   * `SearchTrigger` focus it. Mount it instead of the modal `<Omnibar>`, not
+   * alongside it. With `children`, the render function is called even while
+   * closed (check `isOpen`).
+   */
+  inline?: boolean
 }
 
 export interface OmnibarResultRenderState {
@@ -85,6 +94,10 @@ export interface OmnibarResultRenderState {
 }
 
 export interface OmnibarRenderProps {
+  /** Whether the palette is open. Always true unless `inline`: a modal palette renders only while open. */
+  isOpen: boolean
+  /** Open the palette */
+  open: () => void
   query: string
   setQuery: (query: string) => void
   /** Local action search results */
@@ -211,8 +224,10 @@ export function Omnibar({
   children,
   backdropClassName = 'kbd-omnibar-backdrop',
   omnibarClassName = 'kbd-omnibar',
+  inline = false,
 }: OmnibarProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
 
   // Try to get context (returns null if not within HotkeysProvider)
   const ctx = useMaybeHotkeysContext()
@@ -311,6 +326,28 @@ export function Omnibar({
 
   // Use prop, then context, then internal state
   const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? internalIsOpen
+
+  // An inline palette isn't a modal: the provider skips back-button history for it
+  const registerInlineOmnibar = ctx?.registerInlineOmnibar
+  useEffect(() => inline ? registerInlineOmnibar?.() : undefined, [inline, registerInlineOmnibar])
+
+  // Inline: when it closes (Escape, executing, ⌘K), hand the keyboard back to the page
+  const wasOpenRef = useRef(isOpen)
+  useEffect(() => {
+    const active = document.activeElement
+    if (inline && wasOpenRef.current && !isOpen && active instanceof HTMLElement && containerRef.current?.contains(active)) {
+      active.blur()
+    }
+    wasOpenRef.current = isOpen
+  }, [inline, isOpen])
+
+  // Inline: close when focus leaves the box (Tab, or a click elsewhere)
+  const handleInlineBlur = useCallback((e: React.FocusEvent) => {
+    if (isOpen && !pendingParamAction && !containerRef.current?.contains(e.relatedTarget as Node | null)) close()
+  }, [isOpen, pendingParamAction, close])
+  const openOnInput = useCallback(() => {
+    if (inline && !isOpen) handleOpen()
+  }, [inline, isOpen, handleOpen])
 
   // Ref for the results container (IntersectionObserver root)
   const resultsContainerRef = useRef<HTMLDivElement | null>(null)
@@ -500,13 +537,15 @@ export function Omnibar({
     [close],
   )
 
-  if (!isOpen) return null
+  if (!isOpen && !inline) return null
 
   // Custom render
   if (children) {
     return (
       <>
         {children({
+          isOpen,
+          open: handleOpen,
           query,
           setQuery,
           results,
@@ -532,193 +571,226 @@ export function Omnibar({
     )
   }
 
-  // Default render
+  // Default render: the input, then the results (a dropdown when inline)
+  const header = (
+    <div className="kbd-omnibar-header">
+      {pendingParamAction ? (
+      // Parameter entry mode
+        <div className="kbd-omnibar-param-entry">
+          <span className="kbd-omnibar-param-label">
+            {paramEntry.pendingAction?.label ?? results.find(r => r.id === pendingParamAction)?.action.label ?? pendingParamAction}
+          </span>
+          <input
+            ref={paramEntry.paramInputRef}
+            type="text"
+            inputMode="decimal"
+            pattern="[0-9.]*"
+            className="kbd-omnibar-param-input"
+            value={paramEntry.paramValue}
+            onChange={(e) => paramEntry.setParamValue(e.target.value)}
+            onKeyDown={paramEntry.handleParamKeyDown}
+            placeholder="Enter value..."
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+          />
+          <span className="kbd-omnibar-param-hint">↵ to confirm · Esc to cancel</span>
+        </div>
+      ) : (
+        <input
+          ref={inputRef}
+          type="text"
+          className="kbd-omnibar-input"
+          value={query}
+          onChange={(e) => { setQuery(e.target.value); openOnInput() }}
+          onFocus={inline ? openOnInput : undefined}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          aria-label={inline ? placeholder : undefined}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+        />
+      )}
+      {isOpen && (
+        <button
+          type="button"
+          className="kbd-omnibar-close"
+          onClick={close}
+          aria-label="Close"
+        >
+            ×
+        </button>
+      )}
+    </div>
+  )
+
+  const body = (
+    <>
+      {isOpen && <div
+        className="kbd-omnibar-results"
+        ref={resultsContainerRef}
+        // Inline: keep focus in the input while clicking a result
+        onMouseDown={inline ? e => e.preventDefault() : undefined}
+      >
+        {totalResults === 0 && !isLoadingRemote ? (
+          <div className="kbd-omnibar-no-results">
+            {query ? 'No matching commands' : 'Start typing to search commands...'}
+          </div>
+        ) : (
+          <>
+            {/* Local action results */}
+            {visibleResults.map((result, i) => {
+              const modeId = result.mode
+              const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : undefined
+              const isModeInactive = modeId && ctx?.activeMode !== modeId
+              // Skip mode activation actions (they're internal)
+              if (result.id.startsWith(ACTION_MODE_PREFIX)) return null
+
+              return (
+                <OmnibarResultRow
+                  key={result.id}
+                  href={result.action.href}
+                  onNavigate={close}
+                  className={`kbd-omnibar-result ${i === selectedIndex ? 'selected' : ''}${isModeInactive ? ' kbd-mode-inactive' : ''}`}
+                  onExecute={event => execute(result.id, undefined, event)}
+                >
+                  {renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : <>
+                    <ResultMain label={result.action.label} labelMatches={result.labelMatches} matches={result.matches} />
+                    {modeInfo && (
+                      <span
+                        className="kbd-mode-badge"
+                        style={modeInfo.config.color ? { '--kbd-mode-color': modeInfo.config.color } as React.CSSProperties : undefined}
+                      >
+                        {modeInfo.config.label}
+                      </span>
+                    )}
+                    {!modeInfo && result.action.group && (
+                      <span className="kbd-omnibar-result-category">
+                        {result.action.group}
+                      </span>
+                    )}
+                    {result.bindings.length > 0 && (
+                      <div className="kbd-omnibar-result-bindings">
+                        {result.bindings.slice(0, 2).map((binding) => (
+                          <BindingBadge key={binding} binding={binding} />
+                        ))}
+                      </div>
+                    )}
+                  </>}
+                </OmnibarResultRow>
+              )
+            })}
+
+            {/* Infinite scroll sentinel for local results */}
+            {hasMoreLocal && (
+              <div
+                ref={localSentinelRef}
+                className="kbd-omnibar-pagination"
+              >
+                <span className="kbd-omnibar-pagination-info">
+                  {visibleResults.length} of {results.length}
+                </span>
+              </div>
+            )}
+
+            {/* Remote endpoint results grouped by endpoint */}
+            {(() => {
+              let remoteIndex = 0
+              return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
+                const paginationInfo = endpointPagination.get(endpointId)
+                const showPagination = paginationInfo?.mode === 'scroll' && paginationInfo.total !== undefined
+
+                return (
+                  <Fragment key={endpointId}>
+                    {endpointResults.map((result) => {
+                      const absoluteIndex = results.length + remoteIndex
+                      remoteIndex++
+                      return (
+                        <OmnibarResultRow
+                          key={result.id}
+                          href={result.entry.href}
+                          onNavigate={close}
+                          className={`kbd-omnibar-result ${absoluteIndex === selectedIndex ? 'selected' : ''}`}
+                          onExecute={event => execute(result.id, undefined, event)}
+                        >
+                          {renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : <>
+                            <ResultMain label={result.entry.label} labelMatches={result.labelMatches} matches={result.matches} fields={['keyword']} />
+                            {result.entry.group && (
+                              <span className="kbd-omnibar-result-category">
+                                {result.entry.group}
+                              </span>
+                            )}
+                            {result.entry.description && (
+                              <span className="kbd-omnibar-result-description">
+                                {result.entry.description}
+                              </span>
+                            )}
+                          </>}
+                        </OmnibarResultRow>
+                      )
+                    })}
+
+                    {/* Pagination info and sentinel for scroll mode */}
+                    {paginationInfo?.mode === 'scroll' && (
+                      <div
+                        className="kbd-omnibar-pagination"
+                        ref={(el) => sentinelRefs.current.set(endpointId, el)}
+                        data-endpoint-id={endpointId}
+                      >
+                        {paginationInfo.isLoading ? (
+                          <span className="kbd-omnibar-pagination-loading">Loading more...</span>
+                        ) : showPagination ? (
+                          <span className="kbd-omnibar-pagination-info">
+                            {paginationInfo.loaded} of {paginationInfo.total}
+                          </span>
+                        ) : paginationInfo.hasMore ? (
+                          <span className="kbd-omnibar-pagination-more">Scroll for more...</span>
+                        ) : null}
+                      </div>
+                    )}
+                  </Fragment>
+                )
+              })
+            })()}
+
+            {/* Loading indicator for initial load */}
+            {isLoadingRemote && remoteResults.length === 0 && (
+              <div className="kbd-omnibar-loading">
+                Searching...
+              </div>
+            )}
+          </>
+        )}
+      </div>}
+      {isOpen && !pendingParamAction && (selectedIndex < results.length
+        ? results[selectedIndex]?.action.href
+        : remoteResults[selectedIndex - results.length]?.entry.href) && <OmnibarNewTabHint />}
+    </>
+  )
+
+  if (inline) {
+    return (
+      <div
+        ref={containerRef}
+        className={`${omnibarClassName} kbd-omnibar-inline`}
+        data-open={isOpen || undefined}
+        role="search"
+        onBlur={handleInlineBlur}
+      >
+        {header}
+        {isOpen && <div className="kbd-omnibar-dropdown">{body}</div>}
+      </div>
+    )
+  }
+
   return (
     <div className={backdropClassName} onClick={handleBackdropClick}>
       <div className={omnibarClassName} role="dialog" aria-modal="true" aria-label="Command palette">
-        <div className="kbd-omnibar-header">
-          {pendingParamAction ? (
-            // Parameter entry mode
-            <div className="kbd-omnibar-param-entry">
-              <span className="kbd-omnibar-param-label">
-                {paramEntry.pendingAction?.label ?? results.find(r => r.id === pendingParamAction)?.action.label ?? pendingParamAction}
-              </span>
-              <input
-                ref={paramEntry.paramInputRef}
-                type="text"
-                inputMode="decimal"
-                pattern="[0-9.]*"
-                className="kbd-omnibar-param-input"
-                value={paramEntry.paramValue}
-                onChange={(e) => paramEntry.setParamValue(e.target.value)}
-                onKeyDown={paramEntry.handleParamKeyDown}
-                placeholder="Enter value..."
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-              />
-              <span className="kbd-omnibar-param-hint">↵ to confirm · Esc to cancel</span>
-            </div>
-          ) : (
-            <input
-              ref={inputRef}
-              type="text"
-              className="kbd-omnibar-input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-            />
-          )}
-          <button
-            type="button"
-            className="kbd-omnibar-close"
-            onClick={close}
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="kbd-omnibar-results" ref={resultsContainerRef}>
-          {totalResults === 0 && !isLoadingRemote ? (
-            <div className="kbd-omnibar-no-results">
-              {query ? 'No matching commands' : 'Start typing to search commands...'}
-            </div>
-          ) : (
-            <>
-              {/* Local action results */}
-              {visibleResults.map((result, i) => {
-                const modeId = result.mode
-                const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : undefined
-                const isModeInactive = modeId && ctx?.activeMode !== modeId
-                // Skip mode activation actions (they're internal)
-                if (result.id.startsWith(ACTION_MODE_PREFIX)) return null
-
-                return (
-                  <OmnibarResultRow
-                    key={result.id}
-                    href={result.action.href}
-                    onNavigate={close}
-                    className={`kbd-omnibar-result ${i === selectedIndex ? 'selected' : ''}${isModeInactive ? ' kbd-mode-inactive' : ''}`}
-                    onExecute={event => execute(result.id, undefined, event)}
-                  >
-                    {renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : <>
-                      <ResultMain label={result.action.label} labelMatches={result.labelMatches} matches={result.matches} />
-                      {modeInfo && (
-                        <span
-                          className="kbd-mode-badge"
-                          style={modeInfo.config.color ? { '--kbd-mode-color': modeInfo.config.color } as React.CSSProperties : undefined}
-                        >
-                          {modeInfo.config.label}
-                        </span>
-                      )}
-                      {!modeInfo && result.action.group && (
-                        <span className="kbd-omnibar-result-category">
-                          {result.action.group}
-                        </span>
-                      )}
-                      {result.bindings.length > 0 && (
-                        <div className="kbd-omnibar-result-bindings">
-                          {result.bindings.slice(0, 2).map((binding) => (
-                            <BindingBadge key={binding} binding={binding} />
-                          ))}
-                        </div>
-                      )}
-                    </>}
-                  </OmnibarResultRow>
-                )
-              })}
-
-              {/* Infinite scroll sentinel for local results */}
-              {hasMoreLocal && (
-                <div
-                  ref={localSentinelRef}
-                  className="kbd-omnibar-pagination"
-                >
-                  <span className="kbd-omnibar-pagination-info">
-                    {visibleResults.length} of {results.length}
-                  </span>
-                </div>
-              )}
-
-              {/* Remote endpoint results grouped by endpoint */}
-              {(() => {
-                let remoteIndex = 0
-                return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
-                  const paginationInfo = endpointPagination.get(endpointId)
-                  const showPagination = paginationInfo?.mode === 'scroll' && paginationInfo.total !== undefined
-
-                  return (
-                    <Fragment key={endpointId}>
-                      {endpointResults.map((result) => {
-                        const absoluteIndex = results.length + remoteIndex
-                        remoteIndex++
-                        return (
-                          <OmnibarResultRow
-                            key={result.id}
-                            href={result.entry.href}
-                            onNavigate={close}
-                            className={`kbd-omnibar-result ${absoluteIndex === selectedIndex ? 'selected' : ''}`}
-                            onExecute={event => execute(result.id, undefined, event)}
-                          >
-                            {renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : <>
-                              <ResultMain label={result.entry.label} labelMatches={result.labelMatches} matches={result.matches} fields={['keyword']} />
-                              {result.entry.group && (
-                                <span className="kbd-omnibar-result-category">
-                                  {result.entry.group}
-                                </span>
-                              )}
-                              {result.entry.description && (
-                                <span className="kbd-omnibar-result-description">
-                                  {result.entry.description}
-                                </span>
-                              )}
-                            </>}
-                          </OmnibarResultRow>
-                        )
-                      })}
-
-                      {/* Pagination info and sentinel for scroll mode */}
-                      {paginationInfo?.mode === 'scroll' && (
-                        <div
-                          className="kbd-omnibar-pagination"
-                          ref={(el) => sentinelRefs.current.set(endpointId, el)}
-                          data-endpoint-id={endpointId}
-                        >
-                          {paginationInfo.isLoading ? (
-                            <span className="kbd-omnibar-pagination-loading">Loading more...</span>
-                          ) : showPagination ? (
-                            <span className="kbd-omnibar-pagination-info">
-                              {paginationInfo.loaded} of {paginationInfo.total}
-                            </span>
-                          ) : paginationInfo.hasMore ? (
-                            <span className="kbd-omnibar-pagination-more">Scroll for more...</span>
-                          ) : null}
-                        </div>
-                      )}
-                    </Fragment>
-                  )
-                })
-              })()}
-
-              {/* Loading indicator for initial load */}
-              {isLoadingRemote && remoteResults.length === 0 && (
-                <div className="kbd-omnibar-loading">
-                  Searching...
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        {!pendingParamAction && (selectedIndex < results.length
-          ? results[selectedIndex]?.action.href
-          : remoteResults[selectedIndex - results.length]?.entry.href) && <OmnibarNewTabHint />}
+        {header}
+        {body}
       </div>
     </div>
   )

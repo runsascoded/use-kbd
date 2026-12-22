@@ -133,6 +133,17 @@ function Dashboard() {
 [slide search demo]: https://kbd.rbw.sh/slide-search
 [host toggle demo]: https://kbd.rbw.sh/host-toggle
 [URL params demo]: https://kbd.rbw.sh/url-params
+[search box demo]: https://kbd.rbw.sh/search-box
+[cmdk demo]: https://kbd.rbw.sh/cmdk
+[`CmdkPalette.tsx`]: site/src/components/CmdkPalette.tsx
+[kbar]: https://github.com/timc1/kbar
+[cmdk]: https://github.com/dip/cmdk
+[shadcn-command]: https://ui.shadcn.com/docs/components/radix/command
+[react-hotkeys-hook]: https://github.com/JohannesKlauss/react-hotkeys-hook
+[tinykeys]: https://github.com/jamiebuilds/tinykeys
+[hotkeys-js]: https://github.com/jaywcjlove/hotkeys-js
+[ninja-keys]: https://github.com/ssleptsov/ninja-keys
+[Pagefind]: https://pagefind.app
 [`SpeedDialTooltip`]: site/src/components/SpeedDialTooltip.tsx
 [use-prms]: https://github.com/runsascoded/use-prms
 [ctbk.dev]: https://ctbk.dev
@@ -182,6 +193,23 @@ Most web apps ship a static, read-only shortcuts list (at most). use-kbd provide
 | Multiple bindings | ➖ some | ➖ "or" | ➖ some | ✅ click `+` to add |
 
 GitHub's command palette (`⌘K`) is conceptually similar to use-kbd's omnibar, but disconnected from the shortcuts modal. Drive has a search bar (rare!), but it's filter-only and read-only. Gmail requires a Settings toggle before shortcuts work at all.
+
+### Similar libraries <a id="similar"></a>
+
+use-kbd is a keyboard system: actions, their bindings (which users can edit), and several views of them. The command palette (omnibar) is one of those views; the shortcuts modal, key lookup, and sequence hints are others. Most libraries cover one layer:
+
+| Library | Command palette | Global hotkeys | Sequences | Users can rebind | Framework |
+|---|---|---|---|---|---|
+| **use-kbd** | ✅ actions + async endpoints | ✅ | ✅ `g t` | ✅ shortcuts modal, saved | React |
+| [kbar] | ✅ | ✅ per action | ✅ | ❌ | React |
+| [cmdk] | ✅ unstyled components | ❌ | ❌ | ❌ | React |
+| [shadcn/ui `Command`][shadcn-command] | ✅ styled (cmdk-based) | ❌ | ❌ | ❌ | React |
+| [react-hotkeys-hook] | ❌ | ✅ + scopes | ✅ `g>h` | ➖ a key-recording hook | React |
+| [tinykeys] | ❌ | ✅ | ✅ | ❌ | any |
+| [hotkeys-js] | ❌ | ✅ + scopes | ❌ | ❌ | any |
+| [ninja-keys] | ✅ web component | ✅ per action | ? | ❌ | any |
+
+[kbar] is the closest: an action registry, a ⌘K palette, and per-action shortcuts, including sequences. Its docs don't cover user rebinding, a shortcuts modal, or conflict detection. [cmdk] and shadcn's `Command` render a palette's list but don't bind keys; use-kbd can drive them (see [custom palettes](#custom-palettes)). For full-text search over a site's pages, a search index such as [Pagefind] can be queried from an omnibar endpoint.
 
 ### Inspiration <a id="inspiration"></a>
 
@@ -526,7 +554,7 @@ useAction('page:peer', {
 
 Direct hotkeys keep running the handler; modifier-based new-tab navigation applies to palette execution. Without an `href`, modified Enter still runs the handler and preserves its native `KeyboardEvent`. Clicks are converted to a keyboard event carrying the click's modifiers. Custom palettes can pass native events to the headless `useOmnibar` API with `execute(actionId?, captures?, event?)`; omit the first two arguments to execute the selected row.
 
-Link results use the same text color as commands, with a muted ↗ icon at the right edge. They stay neutral on hover, without an underline. Customize both renderers with CSS:
+Link results use the same text color as commands, with a muted ↗ icon at the right edge. They stay neutral on hover, without an underline. Customize them with CSS:
 
 ```css
 .kbd-omnibar {
@@ -538,7 +566,7 @@ Link results use the same text color as commands, with a muted ↗ icon at the r
 .kbd-omnibar-link-indicator { display: none; }
 ```
 
-The general `--kbd-link` / `--kbd-link-hover` variables style prose links inside keyboard components; action rows use the separate controls above. Browser coverage in `site/e2e/omnibar-links.spec.ts` includes modifier and middle-click execution, actual new tabs, plain Enter navigation, event forwarding, and default/customized row styling for both renderers. `site/e2e/omnibar-dispositions.spec.ts` covers the full gesture table, remote links, and URL-free actions. Run it with `pnpm -C site exec playwright test e2e/omnibar-dispositions.spec.ts --headed --workers 1` to additionally verify actual tab focus and distinct browser windows; headless runs check navigation and opener isolation.
+The general `--kbd-link` / `--kbd-link-hover` variables style prose links inside keyboard components; action rows use the separate controls above. Browser coverage in `site/e2e/omnibar-links.spec.ts` includes modifier and middle-click execution, actual new tabs, plain Enter navigation, event forwarding, and default and customized row styling. `site/e2e/omnibar-dispositions.spec.ts` covers the full gesture table, remote links, and URL-free actions. Run it with `pnpm -C site exec playwright test e2e/omnibar-dispositions.spec.ts --headed --workers 1` to additionally verify actual tab focus and distinct browser windows; headless runs check navigation and opener isolation.
 
 #### Search, match context, and ranking
 
@@ -576,6 +604,40 @@ Each result's `matches` lists every matched field (`{ field, text, ranges, score
 ```
 
 The [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`) shows `searchText`, `priority` and `renderResult`; `site/e2e/match-context.spec.ts` covers matching, `matches`, `snippet`, `priority`, and both the default and `renderResult` rows. For a fully custom palette, use the headless `useOmnibar` hook (example in its doc comment), which returns `results` (with `matches`), the selection, and `execute` / `close`.
+
+#### Search box and custom palettes <a id="custom-palettes"></a>
+
+**A search box in the page.** `<Omnibar inline />` renders the palette in the page flow, e.g. in a top nav, instead of as a modal ([search box demo]). The input is always visible, and results drop down below it while it's active. ⌘K, `SpeedDial` and `SearchTrigger` focus it, and Escape, running a result, or clicking elsewhere hands the keyboard back to the page. Mount it instead of the modal `<Omnibar>`, not alongside it.
+
+```tsx
+<nav>
+  <Logo />
+  <Omnibar inline placeholder="Search…" />
+</nav>
+```
+
+**Your own palette UI, e.g. [cmdk] or shadcn's `Command`.** Pass `<Omnibar>` a render function. It keeps the use-kbd side (⌘K, ranking, endpoints, recents, running the chosen action, Escape) and hands you `query` / `setQuery`, `results`, `remoteResults`, `execute`, `close` and `inputRef`. Turn off cmdk's own filtering, since use-kbd has already ranked the results ([cmdk demo], source: [`CmdkPalette.tsx`]):
+
+```tsx
+<Omnibar>
+  {({ query, setQuery, results, execute, close, inputRef }) => (
+    <div className="backdrop" onClick={e => e.target === e.currentTarget && close()}>
+      <Command shouldFilter={false} loop>
+        <Command.Input ref={inputRef} value={query} onValueChange={setQuery} />
+        <Command.List>
+          {results.map(r => (
+            <Command.Item key={r.id} value={r.id} onSelect={() => execute(r.id)}>
+              {r.action.label}
+            </Command.Item>
+          ))}
+        </Command.List>
+      </Command>
+    </div>
+  )}
+</Omnibar>
+```
+
+The render function is called only while the palette is open, unless `inline` is set; then check `isOpen`. `site/e2e/search-box.spec.ts` and `site/e2e/cmdk.spec.ts` cover both.
 
 ### `<LookupModal>`
 

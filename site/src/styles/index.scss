@@ -8,6 +8,7 @@
 // - _table.scss     - Table demo (navigation, pagination, selection)
 // - _canvas.scss    - Canvas demo (tools, colors, undo/redo)
 // - _calendar.scss  - Calendar demo (navigation, views, events)
+// - _palettes.scss  - Custom-palette demos (inline search box, cmdk)
 
 @use 'variables';
 @use 'base';
@@ -17,3 +18,4 @@
 @use 'canvas';
 @use '3d' as viewer;
 @use 'calendar';
+@use 'palettes';

@@ -1,0 +1,96 @@
+// Custom-palette demos: `/search-box` (<Omnibar inline>) and `/cmdk`
+
+.palette-demo {
+  padding: 24px;
+  max-width: 760px;
+}
+
+.search-box-demo-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 8px 12px;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+
+.search-box-demo-links {
+  color: var(--text-secondary);
+}
+
+.search-box-demo-search {
+  margin-left: auto;
+  width: 280px;
+}
+
+.cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.cmdk-palette {
+  width: min(560px, calc(100vw - 2rem));
+  overflow: hidden;
+  border: 1px solid var(--border-secondary);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: 0 8px 32px var(--shadow);
+
+  [cmdk-input] {
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    border-bottom: 1px solid var(--border-primary);
+    outline: none;
+    font-size: 1rem;
+    background: transparent;
+    color: inherit;
+  }
+
+  [cmdk-list] {
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 6px;
+  }
+
+  [cmdk-group-heading] {
+    padding: 8px 10px 4px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+  }
+
+  [cmdk-item] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &[data-selected='true'] {
+      background: var(--bg-hover);
+    }
+
+    kbd {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+  }
+
+  [cmdk-empty] {
+    padding: 16px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+}
