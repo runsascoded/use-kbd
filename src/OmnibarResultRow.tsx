@@ -5,7 +5,7 @@ import { isModifiedLinkClick, resolveHref, type OmnibarExecutionEvent } from './
 import { ModifierIcon } from './ModifierIcons'
 import { isMac } from './utils'
 
-/** Shared link semantics for the built-in and cmdk palettes. */
+/** An omnibar row: a link (`<a>`, with native modifier- and middle-click) when the action has an `href`. */
 interface OmnibarResultRowProps extends HTMLAttributes<HTMLElement> {
   href?: ActionHref
   onExecute: (event: OmnibarExecutionEvent) => void

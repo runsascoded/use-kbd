@@ -16,7 +16,6 @@ import { TableDemo } from './routes/TableDemo'
 import { CanvasDemo } from './routes/CanvasDemo'
 import { CalendarDemo } from './routes/CalendarDemo'
 import { ThreeDDemo } from './routes/ThreeDDemo'
-import { CmdkDemo } from './routes/CmdkDemo'
 import { OmnibarLinksDemo } from './routes/OmnibarLinksDemo'
 import { SlideSearchDemo } from './routes/SlideSearchDemo'
 import { HostToggleDemo } from './routes/HostToggleDemo'
@@ -119,7 +118,6 @@ function AppContent() {
           <Route path="/3d" element={<ThreeDDemo />} />
           <Route path="/calendar" element={<CalendarDemo />} />
           <Route path="/many-actions" element={<ManyActionsDemo />} />
-          <Route path="/cmdk" element={<CmdkDemo />} />
           <Route path="/omnibar-links" element={<OmnibarLinksDemo />} />
           <Route path="/slide-search" element={<SlideSearchDemo />} />
           <Route path="/host-toggle" element={<HostToggleDemo />} />

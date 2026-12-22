@@ -48,7 +48,6 @@
     "@eslint/js": "^9.39.2",
     "@rdub/eslint-config": "^0.0.3",
     "@types/react": "^18.3.27",
-    "cmdk": "^1.1.1",
     "eslint": "^9.39.2",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.26",
@@ -60,13 +59,7 @@
     "typescript-eslint": "^8.50.1"
   },
   "peerDependencies": {
-    "cmdk": ">=1.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
-  },
-  "peerDependenciesMeta": {
-    "cmdk": {
-      "optional": true
-    }
   }
 }

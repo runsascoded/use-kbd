@@ -122,9 +122,6 @@ export { SearchTrigger, SearchIcon } from './SearchTrigger'
 export type { SearchTriggerProps } from './SearchTrigger'
 export { Omnibar } from './Omnibar'
 export { Highlight, ResultSnippet, contextMatch, SNIPPET_FIELDS } from './OmnibarResultContent'
-// Opt-in cmdk-backed palette, side-by-side with <Omnibar />. Requires the
-// optional peer dep `cmdk`. See specs/cmdk-delegation.md.
-export { OmnibarCmdk } from './OmnibarCmdk'
 export { SequenceModal } from './SequenceModal'
 export { ShortcutsModal } from './ShortcutsModal'
 export {

@@ -505,7 +505,7 @@ Command palette for searching and executing actions:
 />
 ```
 
-Give an action an `href` to enable ⌘Enter on macOS, Ctrl+Enter elsewhere, ⌘/Ctrl-click, and middle-click to open it in a new tab. Plain Enter or click runs its `handler`, or navigates to `href` when no handler is supplied. The selected link shows a new-tab hint. Both `<Omnibar>` and `<OmnibarCmdk>` support this, including remote endpoint links.
+Give an action an `href` to enable ⌘Enter on macOS, Ctrl+Enter elsewhere, ⌘/Ctrl-click, and middle-click to open it in a new tab. Plain Enter or click runs its `handler`, or navigates to `href` when no handler is supplied. The selected link shows a new-tab hint. This includes remote endpoint links.
 
 | Gesture (macOS) | Link action |
 | --- | --- |
@@ -561,7 +561,7 @@ useAction('control:net-of-credits', {
 
 `priority` (default 0) is added to the match score. Short-label matches score roughly 10–60, so 1–5 breaks ties between similar matches, while 100+ ranks an action above every unboosted match.
 
-Each result's `matches` lists every matched field (`{ field, text, ranges, score }`, best first). `snippet(text, ranges, { radius, ellipsis })` cuts a window around the best range and re-bases the ranges onto it, and `<Highlight text ranges />` renders them. To customize a row while keeping the default input, list, and keyboard handling, pass `renderResult` (and `renderRemoteResult` for endpoint results) to `<Omnibar>` or `<OmnibarCmdk>`:
+Each result's `matches` lists every matched field (`{ field, text, ranges, score }`, best first). `snippet(text, ranges, { radius, ellipsis })` cuts a window around the best range and re-bases the ranges onto it, and `<Highlight text ranges />` renders them. To customize a row while keeping the default input, list, and keyboard handling, pass `renderResult` (and `renderRemoteResult` for endpoint results) to `<Omnibar>`:
 
 ```tsx
 <Omnibar

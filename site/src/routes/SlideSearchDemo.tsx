@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Highlight, Omnibar, OmnibarCmdk, useActions, useHotkeysContext } from 'use-kbd'
+import { Highlight, Omnibar, useActions, useHotkeysContext } from 'use-kbd'
 import type { ActionConfig } from 'use-kbd'
 import { CONTROLS, SLIDES, slideLabel } from './slideSearchData'
 
@@ -8,8 +8,8 @@ import { CONTROLS, SLIDES, slideLabel } from './slideSearchData'
  * by substrings / word prefixes, and the omnibar shows a snippet explaining the
  * match. Slide controls rank above slide jumps (`priority: 1`).
  *
- * `?renderer=cmdk` uses `<OmnibarCmdk />`; `?renderer=custom` keeps the default
- * chrome but replaces each row via `renderResult`.
+ * `?renderer=custom` keeps the default chrome but replaces each row via
+ * `renderResult`.
  */
 export function SlideSearchDemo() {
   const ctx = useHotkeysContext()
@@ -47,8 +47,7 @@ export function SlideSearchDemo() {
       </p>
       <p>
         <a href="/slide-search">Default palette</a>{' · '}
-        <a href="/slide-search?renderer=custom">Custom rows (<code>renderResult</code>)</a>{' · '}
-        <a href="/slide-search?renderer=cmdk">cmdk palette</a>
+        <a href="/slide-search?renderer=custom">Custom rows (<code>renderResult</code>)</a>
       </p>
       <button onClick={ctx.openOmnibar}>Search slides</button>
       <section data-testid="slide" style={{ border: '1px solid var(--border-color, #8884)', borderRadius: 8, padding: 16, marginTop: 16 }}>
@@ -56,23 +55,21 @@ export function SlideSearchDemo() {
         <p>{slide.body}</p>
         {slide.id === 'gcs-bill' && <p>Showing: <span data-testid="bill-mode">{netOfCredits ? 'net of credits' : 'gross'}</span></p>}
       </section>
-      {renderer === 'cmdk'
-        ? <OmnibarCmdk />
-        : renderer === 'custom'
-          ? (
-            <Omnibar
-              renderResult={(result, { selected }) => {
-                const best = result.matches[0]
-                return (
-                  <span data-testid="custom-row" data-selected={selected}>
-                    <Highlight text={result.action.label} ranges={result.labelMatches} />
-                    {best && <span className="kbd-omnibar-result-category">{` (${best.field})`}</span>}
-                  </span>
-                )
-              }}
-            />
-          )
-          : <Omnibar />}
+      {renderer === 'custom'
+        ? (
+          <Omnibar
+            renderResult={(result, { selected }) => {
+              const best = result.matches[0]
+              return (
+                <span data-testid="custom-row" data-selected={selected}>
+                  <Highlight text={result.action.label} ranges={result.labelMatches} />
+                  {best && <span className="kbd-omnibar-result-category">{` (${best.field})`}</span>}
+                </span>
+              )
+            }}
+          />
+        )
+        : <Omnibar />}
     </div>
   )
 }

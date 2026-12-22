@@ -1,6 +1,6 @@
 # Delegate omnibar internals to `cmdk` (speculative)
 
-**Status**: shipped side-by-side on `main` as the opt-in `<OmnibarCmdk />`, including the inline form factor. Full delegation (replacing the original `<Omnibar />` renderer) remains gated on consumer dogfooding; see the decision and packaging sections below.
+**Status**: removed in 0.14 (2026-12-22). `<OmnibarCmdk />` shipped side-by-side on `main` as an opt-in, in GitHub dist builds only: npm 0.13.0 predates it by a day. No consumer adopted it, so it was deleted rather than delegated to. See [the removal](#decision-remove-in-014-2026-12-22) at the end.
 
 ## Motivation
 
@@ -191,3 +191,24 @@ Chosen path: ship `<OmnibarCmdk />` as an **opt-in export** alongside the hand-r
 ### Explicit goal: delegate fully, eventually (gated)
 
 The intended end-state **is** full delegation (→ replace `<Omnibar />`'s internals with cmdk and delete the hand-rolled input/list/keyboard-nav/item-rendering). What gets removed is a *widget renderer*, not a system — the registry, endpoints, ParamEntry, hotkey engine, and all modals stay. This is **gated on a consumer dogfood**, not committed now, because of Caveat 1 (consumers styling into `.kbd-omnibar` internals break; needs adapter coverage or a major bump).
+
+## Decision: remove in 0.14 (2026-12-22)
+
+**It was also breaking consumers.** `dist/index.js` imported `cmdk` at top level, via the `OmnibarCmdk` export, but `cmdk` was declared only as a peer, optional since 2026-09-16. pnpm doesn't install optional peers, so an app without `cmdk` got a blank page under Vite dev (`Could not resolve "cmdk" imported by "use-kbd"`) and a failed production build. hbt hit this on dist `86e9ec4f`. disky and 380nwk had pinned older dists, where `cmdk` was a required peer, so pnpm auto-installed it and they bundled it. A subpath export (`use-kbd/cmdk`) would have fixed the import, but given the rest of this section, removal was simpler.
+
+The side-by-side bet reached its decision without the dogfood it was waiting for:
+- **No consumer adopted it.** Three months after shipping, nothing under `~/c` imports `OmnibarCmdk`, and its inline form factor has no users either.
+- **The failure mode happened anyway.** Modifier-Enter new-tab gestures, link rows, and match context each had to be built and tested twice, once per renderer.
+- **Full delegation still buys no features.** It's parity at best, and it would break consumers whose CSS targets `<Omnibar />`'s internal DOM (Caveat 1).
+
+Removed:
+- `src/OmnibarCmdk.tsx` and its export.
+- The optional `cmdk` peer and dev dependency, and the `cmdk` external in `tsup.config.ts`.
+- The `[cmdk-*]` / `.kbd-omnibar-list` styles.
+- The `/cmdk` demo and the `?renderer=cmdk` variants of `/slide-search` and `/omnibar-links`.
+- The `cmdk Omnibar (spike)` e2e block. The renderer-parametrized suites (`match-context`, `omnibar-links`, `omnibar-dispositions`) now run once, against `<Omnibar />`.
+
+`OmnibarResultRow` stays, since `<Omnibar />` uses it. The headless `useOmnibar` hook and `renderResult` / `renderRemoteResult` remain the way to build a custom or inline palette.
+
+No npm release ever exported `OmnibarCmdk` (0.13.0 predates it by a day), so removing it breaks only code importing it from a GitHub dist build, and none does. Verified with a minimal Vite app that doesn't install `cmdk`: dist `86e9ec4f` fails `vite build` and renders a blank page under `vite`; this build passes both.
+

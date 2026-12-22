@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Omnibar, OmnibarCmdk, useAction, useActions, useHotkeysContext, useOmnibar, useOmnibarEndpoint } from 'use-kbd'
+import { Omnibar, useAction, useActions, useHotkeysContext, useOmnibar, useOmnibarEndpoint } from 'use-kbd'
 
 function HeadlessLinksProbe() {
   const [events, setEvents] = useState<object[]>([])
@@ -81,14 +81,10 @@ export function OmnibarLinksDemo() {
     <div style={{ padding: 24, maxWidth: 760 }}>
       <h1>Omnibar links</h1>
       <p>Enter runs a command or follows its link. ⌘Enter opens a background tab; ⌘⇧Enter opens a tab and switches to it; ⇧Enter opens a new window. Use Ctrl instead of ⌘ off macOS. Link clicks support the same modifiers, and middle-click opens a tab.</p>
-      <p>
-        <a href="/omnibar-links">Default palette</a>{' · '}
-        <a href="/omnibar-links?renderer=cmdk">cmdk palette</a>
-      </p>
       <button onClick={ctx.openOmnibar}>Open palette</button>
       <button onClick={() => setDestination('updated')}>Update destination</button>
       <pre data-testid="link-events">{JSON.stringify(events)}</pre>
-      {renderer === 'headless' ? <HeadlessLinksProbe /> : renderer === 'cmdk' ? <OmnibarCmdk /> : <Omnibar />}
+      {renderer === 'headless' ? <HeadlessLinksProbe /> : <Omnibar />}
     </div>
   )
 }

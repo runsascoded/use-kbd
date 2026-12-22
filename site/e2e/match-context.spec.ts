@@ -112,27 +112,25 @@ const openSearch = async (page: Page, path: string, query: string) => {
   await page.locator('.kbd-omnibar-input').fill(query)
 }
 
-for (const path of ['/slide-search', '/slide-search?renderer=cmdk']) {
-  test.describe(`Omnibar match context rows (${path})`, () => {
-    test('highlights label matches and shows a snippet for body matches', async ({ page }) => {
-      await openSearch(page, path, 'credits')
-      const rows = page.locator('.kbd-omnibar-result')
-      await expect(rows.locator('.kbd-omnibar-result-label')).toHaveText(['3. GCS bill: net of credits', '3. GCS bill'])
-      await expect(rows.nth(0).locator('.kbd-omnibar-result-label mark')).toHaveText(['credits'])
-      await expect(rows.nth(0).locator('.kbd-omnibar-result-snippet')).toHaveCount(0)
-      await expect(rows.nth(1).locator('.kbd-omnibar-result-label mark')).toHaveCount(0)
-      await expect(rows.nth(1).locator('.kbd-omnibar-result-snippet')).toHaveText('…to $58k gross, but the bill net of credits was $41k after the committed-use…')
-      await expect(rows.nth(1).locator('.kbd-omnibar-result-snippet mark')).toHaveText(['credits'])
-    })
-
-    test('executing a body-matched slide jumps to it', async ({ page }) => {
-      await openSearch(page, path, 'coldline')
-      await expect(page.locator('.kbd-omnibar-result .kbd-omnibar-result-label')).toHaveText(['4. Lifecycle rules'])
-      await page.keyboard.press('Enter')
-      await expect(page.getByTestId('slide').locator('h2')).toHaveText('4. Lifecycle rules')
-    })
+test.describe('Omnibar match context rows', () => {
+  test('highlights label matches and shows a snippet for body matches', async ({ page }) => {
+    await openSearch(page, '/slide-search', 'credits')
+    const rows = page.locator('.kbd-omnibar-result')
+    await expect(rows.locator('.kbd-omnibar-result-label')).toHaveText(['3. GCS bill: net of credits', '3. GCS bill'])
+    await expect(rows.nth(0).locator('.kbd-omnibar-result-label mark')).toHaveText(['credits'])
+    await expect(rows.nth(0).locator('.kbd-omnibar-result-snippet')).toHaveCount(0)
+    await expect(rows.nth(1).locator('.kbd-omnibar-result-label mark')).toHaveCount(0)
+    await expect(rows.nth(1).locator('.kbd-omnibar-result-snippet')).toHaveText('…to $58k gross, but the bill net of credits was $41k after the committed-use…')
+    await expect(rows.nth(1).locator('.kbd-omnibar-result-snippet mark')).toHaveText(['credits'])
   })
-}
+
+  test('executing a body-matched slide jumps to it', async ({ page }) => {
+    await openSearch(page, '/slide-search', 'coldline')
+    await expect(page.locator('.kbd-omnibar-result .kbd-omnibar-result-label')).toHaveText(['4. Lifecycle rules'])
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('slide').locator('h2')).toHaveText('4. Lifecycle rules')
+  })
+})
 
 test.describe('Omnibar renderResult', () => {
   test('replaces row content, keeping the default chrome and keyboard handling', async ({ page }) => {
