@@ -279,6 +279,16 @@ export function isSequence(hotkeyStr: string): boolean {
  * Parse a single combination string (e.g., "ctrl+k") to KeyCombination.
  * Supports uppercase letters as shorthand for shift+letter (e.g., "J" → shift+j)
  */
+/**
+ * Split a combination string on its `+` separators. A `+` that ends the string
+ * is the `+` key itself: `"+"` → `["+"]`, `"ctrl++"` → `["ctrl", "+"]`.
+ */
+function splitCombination(str: string): string[] {
+  if (str === '+') return ['+']
+  if (str.endsWith('++')) return [...str.slice(0, -2).split('+'), '+']
+  return str.split('+')
+}
+
 function parseSingleCombination(str: string): KeyCombination {
   // Single uppercase letter (A-Z) is shorthand for shift+<lowercase>
   if (str.length === 1 && /^[A-Z]$/.test(str)) {
@@ -288,7 +298,7 @@ function parseSingleCombination(str: string): KeyCombination {
     }
   }
 
-  const parts = str.toLowerCase().split('+')
+  const parts = splitCombination(str.toLowerCase())
   const rawKey = parts[parts.length - 1]
   // Normalize key to handle aliases (e.g., "left" → "arrowleft")
   const key = normalizeKey(rawKey)
@@ -350,7 +360,7 @@ function parseSeqElem(str: string): SeqElem {
     }
   }
 
-  const parts = str.toLowerCase().split('+')
+  const parts = splitCombination(str.toLowerCase())
   const rawKey = parts[parts.length - 1]
   // Normalize key to handle aliases (e.g., "left" → "arrowleft")
   const key = normalizeKey(rawKey)
