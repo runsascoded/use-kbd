@@ -30,7 +30,9 @@ const urlThemeParam = {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // URL param can force theme (for screenshots)
-  const [urlTheme] = useUrlState('theme', urlThemeParam)
+  const [urlTheme] = useUrlState('theme', urlThemeParam, {
+    describe: { label: 'Theme', description: 'Color scheme override, for screenshots', values: { light: 'Light', dark: 'Dark' } },
+  })
 
   const [theme, setThemeState] = useState<Theme>(() => {
     if (typeof window === 'undefined') return 'system'

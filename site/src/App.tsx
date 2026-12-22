@@ -20,6 +20,7 @@ import { CmdkDemo } from './routes/CmdkDemo'
 import { OmnibarLinksDemo } from './routes/OmnibarLinksDemo'
 import { SlideSearchDemo } from './routes/SlideSearchDemo'
 import { HostToggleDemo } from './routes/HostToggleDemo'
+import { UrlParamsDemo } from './routes/UrlParamsDemo'
 
 function AppNav() {
   const location = useLocation()
@@ -122,6 +123,7 @@ function AppContent() {
           <Route path="/omnibar-links" element={<OmnibarLinksDemo />} />
           <Route path="/slide-search" element={<SlideSearchDemo />} />
           <Route path="/host-toggle" element={<HostToggleDemo />} />
+          <Route path="/url-params" element={<UrlParamsDemo />} />
         </Routes>
       </main>
       {location.pathname !== '/omnibar-links' && location.pathname !== '/slide-search' && <Omnibar />}

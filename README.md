@@ -132,6 +132,8 @@ function Dashboard() {
 [kbd.rbw.sh]: https://kbd.rbw.sh
 [slide search demo]: https://kbd.rbw.sh/slide-search
 [host toggle demo]: https://kbd.rbw.sh/host-toggle
+[URL params demo]: https://kbd.rbw.sh/url-params
+[use-prms]: https://github.com/runsascoded/use-prms
 [ctbk.dev]: https://ctbk.dev
 [ctbk-gh]: https://github.com/hudcostreets/ctbk.dev
 [ctbk-diff]: https://github.com/hudcostreets/ctbk.dev/compare/pre-use-kbd...use-kbd-demo
@@ -541,7 +543,7 @@ The general `--kbd-link` / `--kbd-link-hover` variables style prose links inside
 
 Queries are fuzzy-matched against each action's `label`, `description`, `keywords`, `group`, and id. Each field is scored by its best alignment, so a contiguous "credits" later in a field beats a scattered c…r…e…d…i…t…s near its start. Matched label characters are highlighted (`mark.kbd-omnibar-match`).
 
-For long body text (a slide's or page's content), use `searchText`. It's searched but never displayed as-is, and matched strictly: every query term must occur as a substring, never as a scattered subsequence. When a result matched somewhere other than its label, the default row adds a dimmed second line with a highlighted snippet of the matching `searchText`, `description`, or keyword:
+For long body text (a slide's or page's content), use `searchText`. It's searched but never displayed as-is, and matched strictly: every query term must occur as a substring, never as a scattered subsequence. When a result's best match isn't its label, the default row adds a dimmed second line with a highlighted snippet of the matching `searchText`, `description`, or keyword:
 
 ```tsx
 useAction(`slide:${slide.id}`, {
@@ -752,6 +754,23 @@ useHostToggle(hosts, { group: 'Environment', labels: { prod: 'production', dev: 
 - `hosts` null or undefined registers nothing, e.g. when the dev host comes from an unset env var.
 
 `useLocationHref()` and `urlLabel(href, max)` are exported for related actions (e.g. "this page on a sibling deployment").
+
+### URL parameters (with use-prms)
+
+In apps that use [use-prms], `HotkeysProvider` registers a built-in "URL parameters" action (in the built-in group, no default binding), with no wiring and no dependency: it reads use-prms' reflection handle (`globalThis[Symbol.for('use-prms.reflection')]`) when one is loaded, and registers nothing otherwise ([URL params demo]).
+
+- **The modal** lists each param the page reads: its label, `key=value`, what the value means (use-prms' `describe.values` labels), and its description. Absent params show their default, muted; a stale or malformed value shows what it normalizes to. Keys nothing reads are listed under "Unrecognized", and each row can copy its `key=value`. It follows the URL while open.
+- **The omnibar** finds params by key, label, value or value label ("rows", "v=l", "line chart"); picking one opens the modal at its row.
+- Query and hash params are both listed (hash ones only when some param uses the hash).
+- Turn it off with `<HotkeysProvider config={{ urlParams: false }}>`, or open it from your own UI with `executeAction(ACTION_URL_PARAMS)`.
+
+Describe params in use-prms to make the rows useful:
+
+```tsx
+useUrlState('p', codeParam('flows', { flows: 'f', hourly: 'h' }), {
+  describe: { label: 'Plot', description: 'Which plot the page shows', values: { f: 'NYC-wide CBD flows', h: 'Persons entering by hour' } },
+})
+```
 
 ## Low-Level Hooks <a id="hooks"></a>
 

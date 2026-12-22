@@ -11,6 +11,8 @@ export const DEFAULT_SEQUENCE_TIMEOUT = Infinity
 export const ACTION_MODAL = '__hotkeys:modal'
 export const ACTION_OMNIBAR = '__hotkeys:omnibar'
 export const ACTION_LOOKUP = '__hotkeys:lookup'
+/** "URL parameters": registered by `HotkeysProvider` when use-prms' reflection handle is loaded */
+export const ACTION_URL_PARAMS = '__hotkeys:url-params'
 
 /**
  * Default group name for built-in actions (shortcuts modal, omnibar, lookup).

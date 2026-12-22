@@ -6,6 +6,7 @@ import { OmnibarEndpointsRegistryContext, useOmnibarEndpointsRegistry } from './
 import { ACTION_MODE_PREFIX, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT } from './constants'
 import { useHotkeys } from './useHotkeys'
 import { useMode } from './useMode'
+import { UrlParamsBuiltin } from './UrlParams'
 import { findConflicts, getSequenceCompletions, searchActions } from './utils'
 import type { ActionsRegistryValue } from './ActionsRegistry'
 import type { ModesRegistryValue } from './ModesRegistry'
@@ -33,6 +34,14 @@ export interface HotkeysConfig {
 
   /** Whether to show hotkey UI on touch-only devices (default: false) */
   enableOnTouch?: boolean
+
+  /**
+   * Register a built-in "URL parameters" action (omnibar search, plus a modal
+   * explaining each param of the page's URL) when use-prms' reflection handle
+   * is loaded (default: true). No use-prms dependency: without it, nothing is
+   * registered.
+   */
+  urlParams?: boolean
 }
 
 /**
@@ -134,6 +143,7 @@ const DEFAULT_CONFIG: Required<HotkeysConfig> = {
   disableConflicts: false,  // Keep conflicting bindings active; SeqM handles disambiguation
   minViewportWidth: false,  // Don't disable based on viewport; use enableOnTouch instead
   enableOnTouch: false,
+  urlParams: true,
 }
 
 export interface HotkeysProviderProps {
@@ -559,6 +569,7 @@ export function HotkeysProvider({
                   <UserModeRegistration key={id} id={id} config={config} />
                 ))}
                 {children}
+                {config.urlParams && <UrlParamsBuiltin />}
               </SequenceStateContext.Provider>
             </HotkeysContext.Provider>
           </OmnibarEndpointsRegistryContext.Provider>

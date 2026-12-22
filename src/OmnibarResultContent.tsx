@@ -32,7 +32,8 @@ export const SNIPPET_FIELDS: MatchField[] = ['searchText', 'description', 'keywo
  * `fields`.
  */
 export function contextMatch(matches: FieldMatch[], fields: MatchField[] = SNIPPET_FIELDS): FieldMatch | undefined {
-  if (matches.some(m => m.field === 'label')) return undefined
+  // `matches` is best first: a weaker label match (e.g. scattered letters) doesn't explain the row
+  if (!matches.length || matches[0].field === 'label') return undefined
   return matches.find(m => fields.includes(m.field))
 }
 

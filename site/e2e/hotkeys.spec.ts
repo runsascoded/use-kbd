@@ -2862,7 +2862,7 @@ test.describe('Builtin Group and Sort Order', () => {
     await page.keyboard.press('Escape')
   })
 
-  test('builtin actions display in order: Show shortcuts, Command palette, Key lookup', async ({ page }) => {
+  test('builtin actions display in order: Show shortcuts, Command palette, Key lookup, URL parameters', async ({ page }) => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     await page.keyboard.press('?')
@@ -2872,7 +2872,8 @@ test.describe('Builtin Group and Sort Order', () => {
     const labels = metaGroup.locator('.kbd-action-label')
     const texts = await labels.allTextContents()
 
-    expect(texts).toEqual(['Show shortcuts', 'Command palette', 'Key lookup'])
+    // "URL parameters": the site loads use-prms, whose reflection handle registers it
+    expect(texts).toEqual(['Show shortcuts', 'Command palette', 'Key lookup', 'URL parameters'])
 
     await page.keyboard.press('Escape')
   })
