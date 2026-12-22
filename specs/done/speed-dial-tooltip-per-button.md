@@ -45,3 +45,11 @@ path's `www/e2e/speed-dial.spec.ts` (`621345b`) does this against path's rendere
 - **tk's planned `tk-tooltip`** is to include "the renderer use-kbd's `SpeedDial` takes" (`~/c/hccs/tk/specs/initial.md`).
 
 [hbt]: https://hbt.hccs.dev
+
+## Implementation
+
+- `src/SpeedDial.tsx`: the tooltip state carries a `key` (`'primary'`, `'chevron'`, `action:<key>`), and the renderer is `<TooltipRenderer key={tooltip.key} … />`. `TooltipRenderer`'s doc comment says it mounts once per hovered button.
+- **The demo site now uses a `TooltipRenderer`.** `site/src/components/SpeedDialTooltip.tsx` is a `@floating-ui/react` 0.27 tooltip (`placement: 'left'`, `offset` / `flip` / `shift`, `autoUpdate`, in a `FloatingPortal`). The site gains a `@floating-ui/react` dependency. The floating element is held in state and passed as `elements.floating`, since `ref={refs.setFloating}` trips the `react-hooks/refs` lint rule.
+- **Test:** `site/e2e/speed-dial-tooltip.spec.ts` hovers the primary button, the chevron, then each action, bottom to top. Each tooltip must show its button's label, with its vertical center on the button's (within 1px). Before the fix it failed at the chevron, 52px low (level with the primary button); with the fix it passes.
+- README: the `<SpeedDial>` section documents `TooltipRenderer` and links the site's renderer.
+

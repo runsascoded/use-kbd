@@ -49,7 +49,11 @@ export interface SpeedDialProps {
   /** Custom tooltip renderer for action buttons.
    *  Renders a positioned overlay anchored to the hovered button.
    *  Recommended placement: opposite the SD's viewport edge (typically 'left').
-   *  use-kbd manages hover detection internally. */
+   *  use-kbd manages hover detection internally. It mounts once per hovered
+   *  button: moving straight from one button into the next mounts a fresh
+   *  renderer with the new `anchor`, so a renderer may keep its first one
+   *  (as `@floating-ui/react`'s `useFloating({ elements: { reference } })`
+   *  does). */
   TooltipRenderer?: ComponentType<SpeedDialTooltipProps>
 }
 
@@ -101,7 +105,8 @@ export function SpeedDial({
   const ctx = useMaybeHotkeysContext()
   const [isSticky, setIsSticky] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
-  const [tooltip, setTooltip] = useState<{ title: string; anchor: HTMLElement } | null>(null)
+  // `key`: one renderer per button (see `TooltipRenderer`)
+  const [tooltip, setTooltip] = useState<{ key: string; title: string; anchor: HTMLElement } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -227,7 +232,7 @@ export function SpeedDial({
         onClick={handlePrimaryClick}
         aria-label={ariaLabel}
         title={TooltipRenderer ? undefined : ariaLabel}
-        onMouseEnter={TooltipRenderer ? (e) => setTooltip({ title: ariaLabel, anchor: e.currentTarget }) : undefined}
+        onMouseEnter={TooltipRenderer ? (e) => setTooltip({ key: 'primary', title: ariaLabel, anchor: e.currentTarget }) : undefined}
         onMouseLeave={TooltipRenderer ? () => setTooltip(null) : undefined}
       >
         {primaryIcon ?? <SearchIcon className="kbd-speed-dial-icon" />}
@@ -244,7 +249,7 @@ export function SpeedDial({
             aria-label={chevronTitle}
             aria-expanded={isExpanded}
             title={TooltipRenderer ? undefined : chevronTitle}
-            onMouseEnter={TooltipRenderer ? (e) => setTooltip({ title: chevronTitle, anchor: e.currentTarget }) : undefined}
+            onMouseEnter={TooltipRenderer ? (e) => setTooltip({ key: 'chevron', title: chevronTitle, anchor: e.currentTarget }) : undefined}
             onMouseLeave={TooltipRenderer ? () => setTooltip(null) : undefined}
           >
             <ChevronIcon direction={isExpanded ? 'down' : 'up'} />
@@ -256,7 +261,7 @@ export function SpeedDial({
       {isExpanded && allSecondaryActions.map(action => {
         const cls = 'kbd-speed-dial-action'
         const tipProps = TooltipRenderer ? {
-          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => setTooltip({ title: action.label, anchor: e.currentTarget }),
+          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => setTooltip({ key: `action:${action.key}`, title: action.label, anchor: e.currentTarget }),
           onMouseLeave: () => setTooltip(null),
         } : { title: action.label }
         if (action.href) {
@@ -290,7 +295,7 @@ export function SpeedDial({
 
       {/* Custom tooltip renderer (positioned overlay) */}
       {TooltipRenderer && tooltip && (
-        <TooltipRenderer title={tooltip.title} anchor={tooltip.anchor} />
+        <TooltipRenderer key={tooltip.key} title={tooltip.title} anchor={tooltip.anchor} />
       )}
     </div>
   )

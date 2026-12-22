@@ -5,6 +5,19 @@
   margin-bottom: 1.5rem;
 }
 
+.speed-dial-tooltip {
+  z-index: 10000;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-secondary);
+  box-shadow: 0 2px 8px var(--shadow);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .demo-title {
   display: flex;
   align-items: center;

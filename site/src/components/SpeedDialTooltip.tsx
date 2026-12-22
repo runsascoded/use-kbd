@@ -1,0 +1,25 @@
+import { autoUpdate, flip, FloatingPortal, offset, shift, useFloating } from '@floating-ui/react'
+import { useState } from 'react'
+import type { SpeedDialTooltipProps } from 'use-kbd'
+
+/**
+ * `SpeedDial`'s `TooltipRenderer`: a floating-ui tooltip left of the hovered
+ * button. `useFloating` keeps the first `elements.reference` it gets, so this
+ * relies on `SpeedDial` mounting a fresh renderer for each button.
+ */
+export function SpeedDialTooltip({ title, anchor }: SpeedDialTooltipProps) {
+  const [floating, setFloating] = useState<HTMLElement | null>(null)
+  const { floatingStyles } = useFloating({
+    elements: { reference: anchor, floating },
+    placement: 'left',
+    middleware: [offset(8), flip(), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  })
+  return (
+    <FloatingPortal>
+      <div ref={setFloating} style={floatingStyles} className="speed-dial-tooltip" role="tooltip">
+        {title}
+      </div>
+    </FloatingPortal>
+  )
+}

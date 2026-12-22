@@ -133,6 +133,7 @@ function Dashboard() {
 [slide search demo]: https://kbd.rbw.sh/slide-search
 [host toggle demo]: https://kbd.rbw.sh/host-toggle
 [URL params demo]: https://kbd.rbw.sh/url-params
+[`SpeedDialTooltip`]: site/src/components/SpeedDialTooltip.tsx
 [use-prms]: https://github.com/runsascoded/use-prms
 [ctbk.dev]: https://ctbk.dev
 [ctbk-gh]: https://github.com/hudcostreets/ctbk.dev
@@ -620,6 +621,8 @@ Floating action button (FAB) with expandable secondary actions. Opens the omniba
   ]}
 />
 ```
+
+Pass `TooltipRenderer` (`{ title, anchor }`) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does.
 
 ## Styling <a id="styling"></a>
 

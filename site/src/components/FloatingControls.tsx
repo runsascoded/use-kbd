@@ -4,6 +4,7 @@ import { MdBrightnessAuto, MdLightMode, MdDarkMode } from 'react-icons/md'
 import { SpeedDial } from 'use-kbd'
 import type { SpeedDialAction } from 'use-kbd'
 import { useTheme } from '../contexts/ThemeContext'
+import { SpeedDialTooltip } from './SpeedDialTooltip'
 
 const GITHUB_BASE = 'https://github.com/runsascoded/use-kbd/tree/main/site/src/routes'
 
@@ -52,5 +53,5 @@ export function FloatingControls() {
     },
   ]
 
-  return <SpeedDial actions={actions} />
+  return <SpeedDial actions={actions} TooltipRenderer={SpeedDialTooltip} />
 }
