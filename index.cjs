@@ -860,6 +860,43 @@ function snippet(text, ranges, { radius = 40, ellipsis = "\u2026" } = {}) {
   }
   return { text: prefix + text.slice(start, end) + suffix, ranges: rebased };
 }
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
+function markedSnippet(html, { tag = "mark" } = {}) {
+  let text = "";
+  const ranges = [];
+  let open = -1;
+  let last = 0;
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*>|&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g)) {
+    text += html.slice(last, m.index);
+    last = m.index + m[0].length;
+    const [raw, closing, name, entity] = m;
+    if (name !== void 0) {
+      if (name.toLowerCase() !== tag) continue;
+      if (!closing) {
+        if (open < 0) open = text.length;
+      } else if (open >= 0) {
+        if (text.length > open) ranges.push([open, text.length]);
+        open = -1;
+      }
+      continue;
+    }
+    const code = entity[0] !== "#" ? void 0 : entity[1] === "x" || entity[1] === "X" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+    text += code === void 0 ? ENTITIES[entity] ?? raw : code <= 1114111 ? String.fromCodePoint(code) : raw;
+  }
+  text += html.slice(last);
+  if (open >= 0 && text.length > open) ranges.push([open, text.length]);
+  return { text, ranges: mergeRanges(ranges) };
+}
+function termRanges(text, query) {
+  const lower = text.toLowerCase();
+  const ranges = [];
+  for (const term of new Set(query.toLowerCase().split(/\s+/).filter(Boolean))) {
+    for (let i = lower.indexOf(term); i >= 0; i = lower.indexOf(term, i + 1)) {
+      if (i === 0 || !/[\p{L}\p{N}]/u.test(lower[i - 1])) ranges.push([i, i + term.length]);
+    }
+  }
+  return mergeRanges(ranges);
+}
 function bindingHasPlaceholders(binding) {
   return binding.includes("\\d") || binding.includes("\\f");
 }
@@ -4994,7 +5031,7 @@ function useCloseOnFocusLoss(isOpen, containerRef, close, inputRef) {
   react.useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    let lastPointer = 0;
+    let lastPointer = -Infinity;
     const onPointer = () => {
       lastPointer = performance.now();
     };
@@ -5716,10 +5753,31 @@ function ResultSnippet({ matches, fields, radius }) {
   const s = snippet(match.text, match.ranges, { radius });
   return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": match.field, children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: s.text, ranges: s.ranges }) });
 }
-function ResultMain({ label, labelMatches, matches, fields }) {
+function entrySnippets(s, query) {
+  if (s === void 0) return [];
+  const list = typeof s === "string" ? [{ text: s }] : Array.isArray(s) ? s : [s];
+  return list.map((h) => ({ ...h, ranges: h.ranges ?? termRanges(h.text, query) }));
+}
+function EntrySnippet({ snippet: s, query, radius = 80 }) {
+  const [first] = entrySnippets(s, query);
+  if (!first) return null;
+  const w = snippet(first.text, first.ranges, { radius });
+  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": "snippet", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: w.text, ranges: w.ranges }) });
+}
+function ResultContext({ hits, max: max3 = 3, radius = 60 }) {
+  if (!hits.length) return null;
+  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context", children: hits.slice(0, max3).map((h, i) => {
+    const w = snippet(h.text, h.ranges ?? [], { radius });
+    return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-result-context-hit", children: [
+      h.heading && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context-heading", children: h.heading }),
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context-text", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: w.text, ranges: w.ranges }) })
+    ] }, i);
+  }) });
+}
+function ResultMain({ label, labelMatches, matches, fields, details }) {
   return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-result-main", children: [
     /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-label", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: label, ranges: labelMatches }) }),
-    /* @__PURE__ */ jsxRuntime.jsx(ResultSnippet, { matches, fields })
+    details === void 0 ? /* @__PURE__ */ jsxRuntime.jsx(ResultSnippet, { matches, fields }) : details
   ] });
 }
 var OmnibarResultRow = react.forwardRef(
@@ -5780,6 +5838,7 @@ function OmnibarNewTabHint() {
   ] });
 }
 var EMPTY_KEYMAP = {};
+var customDetails = (node) => node === null || node === void 0 || node === false ? null : /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-details", children: node });
 function SeqElemBadge({ elem }) {
   if (elem.type === "digit") {
     return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
@@ -5819,6 +5878,8 @@ function Omnibar({
   placeholder = "Type a command...",
   renderResult,
   renderRemoteResult,
+  renderDetails,
+  renderRemoteDetails,
   children,
   backdropClassName = "kbd-omnibar-backdrop",
   omnibarClassName = "kbd-omnibar",
@@ -6169,7 +6230,15 @@ function Omnibar({
                 className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
                 onExecute: (event) => execute(result.id, void 0, event),
                 children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntime.jsx(ResultMain, { label: result.action.label, labelMatches: result.labelMatches, matches: result.matches }),
+                  /* @__PURE__ */ jsxRuntime.jsx(
+                    ResultMain,
+                    {
+                      label: result.action.label,
+                      labelMatches: result.labelMatches,
+                      matches: result.matches,
+                      details: renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : void 0
+                    }
+                  ),
                   modeInfo && /* @__PURE__ */ jsxRuntime.jsx(
                     "span",
                     {
@@ -6206,6 +6275,7 @@ function Omnibar({
                 endpointResults.map((result) => {
                   const absoluteIndex = results.length + remoteIndex;
                   remoteIndex++;
+                  const details = renderRemoteDetails ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query })) : result.entry.snippet !== void 0 ? /* @__PURE__ */ jsxRuntime.jsx(EntrySnippet, { snippet: result.entry.snippet, query }) : void 0;
                   return /* @__PURE__ */ jsxRuntime.jsx(
                     OmnibarResultRow,
                     {
@@ -6214,7 +6284,16 @@ function Omnibar({
                       className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
                       onExecute: (event) => execute(result.id, void 0, event),
                       children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-                        /* @__PURE__ */ jsxRuntime.jsx(ResultMain, { label: result.entry.label, labelMatches: result.labelMatches, matches: result.matches, fields: ["keyword"] }),
+                        /* @__PURE__ */ jsxRuntime.jsx(
+                          ResultMain,
+                          {
+                            label: result.entry.label,
+                            labelMatches: result.labelMatches,
+                            matches: result.matches,
+                            fields: ["keyword"],
+                            details
+                          }
+                        ),
                         result.entry.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
                         result.entry.description && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
                       ] })
@@ -8171,6 +8250,7 @@ exports.DIGITS_PLACEHOLDER = DIGITS_PLACEHOLDER;
 exports.DIGIT_PLACEHOLDER = DIGIT_PLACEHOLDER;
 exports.Down = Down;
 exports.Enter = Enter;
+exports.EntrySnippet = EntrySnippet;
 exports.FLOAT_PLACEHOLDER = FLOAT_PLACEHOLDER;
 exports.HOST_TOGGLE_KEYWORDS = HOST_TOGGLE_KEYWORDS;
 exports.Highlight = Highlight;
@@ -8192,6 +8272,7 @@ exports.ModifierIcon = ModifierIcon;
 exports.Omnibar = Omnibar;
 exports.OmnibarEndpointsRegistryContext = OmnibarEndpointsRegistryContext;
 exports.Option = Option;
+exports.ResultContext = ResultContext;
 exports.ResultSnippet = ResultSnippet;
 exports.Right = Right;
 exports.SNIPPET_FIELDS = SNIPPET_FIELDS;
@@ -8207,6 +8288,7 @@ exports.computeSelected = computeSelected;
 exports.contextMatch = contextMatch;
 exports.countPlaceholders = countPlaceholders;
 exports.createTwoColumnRenderer = createTwoColumnRenderer;
+exports.entrySnippets = entrySnippets;
 exports.extractCaptures = extractCaptures;
 exports.findConflicts = findConflicts;
 exports.formatBinding = formatBinding;
@@ -8232,6 +8314,7 @@ exports.isPlaceholderSentinel = isPlaceholderSentinel;
 exports.isSequence = isSequence;
 exports.isShiftedSymbol = isShiftedSymbol;
 exports.keySeqToHotkeySequence = keySeqToHotkeySequence;
+exports.markedSnippet = markedSnippet;
 exports.normalizeKey = normalizeKey;
 exports.otherHostUrl = otherHostUrl;
 exports.parseHotkeyString = parseHotkeyString;
@@ -8241,6 +8324,7 @@ exports.searchActions = searchActions;
 exports.snippet = snippet;
 exports.strictMatch = strictMatch;
 exports.subscribeLocation = subscribeLocation;
+exports.termRanges = termRanges;
 exports.urlLabel = urlLabel;
 exports.useAction = useAction;
 exports.useActionPair = useActionPair;

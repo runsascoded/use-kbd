@@ -887,6 +887,43 @@
   white-space: nowrap;
 }
 
+/* An endpoint entry's snippet: up to 2 lines */
+.kbd-omnibar-result-snippet[data-field="snippet"] {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A custom `renderDetails` line, and `<ResultContext>`'s hits */
+.kbd-omnibar-result-details,
+.kbd-omnibar-result-context {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: var(--kbd-text-secondary);
+  min-width: 0;
+}
+
+.kbd-omnibar-result-context-hit {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kbd-omnibar-result-context-heading {
+  font-weight: 600;
+  color: var(--kbd-text);
+}
+
+.kbd-omnibar-result-context-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 mark.kbd-omnibar-match {
   background: var(--kbd-omnibar-match-bg, transparent);
   color: var(--kbd-omnibar-match-color, inherit);

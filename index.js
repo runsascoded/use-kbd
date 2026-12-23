@@ -858,6 +858,43 @@ function snippet(text, ranges, { radius = 40, ellipsis = "\u2026" } = {}) {
   }
   return { text: prefix + text.slice(start, end) + suffix, ranges: rebased };
 }
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
+function markedSnippet(html, { tag = "mark" } = {}) {
+  let text = "";
+  const ranges = [];
+  let open = -1;
+  let last = 0;
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*>|&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g)) {
+    text += html.slice(last, m.index);
+    last = m.index + m[0].length;
+    const [raw, closing, name, entity] = m;
+    if (name !== void 0) {
+      if (name.toLowerCase() !== tag) continue;
+      if (!closing) {
+        if (open < 0) open = text.length;
+      } else if (open >= 0) {
+        if (text.length > open) ranges.push([open, text.length]);
+        open = -1;
+      }
+      continue;
+    }
+    const code = entity[0] !== "#" ? void 0 : entity[1] === "x" || entity[1] === "X" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+    text += code === void 0 ? ENTITIES[entity] ?? raw : code <= 1114111 ? String.fromCodePoint(code) : raw;
+  }
+  text += html.slice(last);
+  if (open >= 0 && text.length > open) ranges.push([open, text.length]);
+  return { text, ranges: mergeRanges(ranges) };
+}
+function termRanges(text, query) {
+  const lower = text.toLowerCase();
+  const ranges = [];
+  for (const term of new Set(query.toLowerCase().split(/\s+/).filter(Boolean))) {
+    for (let i = lower.indexOf(term); i >= 0; i = lower.indexOf(term, i + 1)) {
+      if (i === 0 || !/[\p{L}\p{N}]/u.test(lower[i - 1])) ranges.push([i, i + term.length]);
+    }
+  }
+  return mergeRanges(ranges);
+}
 function bindingHasPlaceholders(binding) {
   return binding.includes("\\d") || binding.includes("\\f");
 }
@@ -4992,7 +5029,7 @@ function useCloseOnFocusLoss(isOpen, containerRef, close, inputRef) {
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    let lastPointer = 0;
+    let lastPointer = -Infinity;
     const onPointer = () => {
       lastPointer = performance.now();
     };
@@ -5714,10 +5751,31 @@ function ResultSnippet({ matches, fields, radius }) {
   const s = snippet(match.text, match.ranges, { radius });
   return /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": match.field, children: /* @__PURE__ */ jsx(Highlight, { text: s.text, ranges: s.ranges }) });
 }
-function ResultMain({ label, labelMatches, matches, fields }) {
+function entrySnippets(s, query) {
+  if (s === void 0) return [];
+  const list = typeof s === "string" ? [{ text: s }] : Array.isArray(s) ? s : [s];
+  return list.map((h) => ({ ...h, ranges: h.ranges ?? termRanges(h.text, query) }));
+}
+function EntrySnippet({ snippet: s, query, radius = 80 }) {
+  const [first] = entrySnippets(s, query);
+  if (!first) return null;
+  const w = snippet(first.text, first.ranges, { radius });
+  return /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": "snippet", children: /* @__PURE__ */ jsx(Highlight, { text: w.text, ranges: w.ranges }) });
+}
+function ResultContext({ hits, max: max3 = 3, radius = 60 }) {
+  if (!hits.length) return null;
+  return /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-context", children: hits.slice(0, max3).map((h, i) => {
+    const w = snippet(h.text, h.ranges ?? [], { radius });
+    return /* @__PURE__ */ jsxs("span", { className: "kbd-omnibar-result-context-hit", children: [
+      h.heading && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-context-heading", children: h.heading }),
+      /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-context-text", children: /* @__PURE__ */ jsx(Highlight, { text: w.text, ranges: w.ranges }) })
+    ] }, i);
+  }) });
+}
+function ResultMain({ label, labelMatches, matches, fields, details }) {
   return /* @__PURE__ */ jsxs("span", { className: "kbd-omnibar-result-main", children: [
     /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-label", children: /* @__PURE__ */ jsx(Highlight, { text: label, ranges: labelMatches }) }),
-    /* @__PURE__ */ jsx(ResultSnippet, { matches, fields })
+    details === void 0 ? /* @__PURE__ */ jsx(ResultSnippet, { matches, fields }) : details
   ] });
 }
 var OmnibarResultRow = forwardRef(
@@ -5778,6 +5836,7 @@ function OmnibarNewTabHint() {
   ] });
 }
 var EMPTY_KEYMAP = {};
+var customDetails = (node) => node === null || node === void 0 || node === false ? null : /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-details", children: node });
 function SeqElemBadge({ elem }) {
   if (elem.type === "digit") {
     return /* @__PURE__ */ jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
@@ -5817,6 +5876,8 @@ function Omnibar({
   placeholder = "Type a command...",
   renderResult,
   renderRemoteResult,
+  renderDetails,
+  renderRemoteDetails,
   children,
   backdropClassName = "kbd-omnibar-backdrop",
   omnibarClassName = "kbd-omnibar",
@@ -6167,7 +6228,15 @@ function Omnibar({
                 className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
                 onExecute: (event) => execute(result.id, void 0, event),
                 children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-                  /* @__PURE__ */ jsx(ResultMain, { label: result.action.label, labelMatches: result.labelMatches, matches: result.matches }),
+                  /* @__PURE__ */ jsx(
+                    ResultMain,
+                    {
+                      label: result.action.label,
+                      labelMatches: result.labelMatches,
+                      matches: result.matches,
+                      details: renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : void 0
+                    }
+                  ),
                   modeInfo && /* @__PURE__ */ jsx(
                     "span",
                     {
@@ -6204,6 +6273,7 @@ function Omnibar({
                 endpointResults.map((result) => {
                   const absoluteIndex = results.length + remoteIndex;
                   remoteIndex++;
+                  const details = renderRemoteDetails ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query })) : result.entry.snippet !== void 0 ? /* @__PURE__ */ jsx(EntrySnippet, { snippet: result.entry.snippet, query }) : void 0;
                   return /* @__PURE__ */ jsx(
                     OmnibarResultRow,
                     {
@@ -6212,7 +6282,16 @@ function Omnibar({
                       className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
                       onExecute: (event) => execute(result.id, void 0, event),
                       children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-                        /* @__PURE__ */ jsx(ResultMain, { label: result.entry.label, labelMatches: result.labelMatches, matches: result.matches, fields: ["keyword"] }),
+                        /* @__PURE__ */ jsx(
+                          ResultMain,
+                          {
+                            label: result.entry.label,
+                            labelMatches: result.labelMatches,
+                            matches: result.matches,
+                            fields: ["keyword"],
+                            details
+                          }
+                        ),
                         result.entry.group && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
                         result.entry.description && /* @__PURE__ */ jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
                       ] })
@@ -8150,6 +8229,6 @@ function ShortcutsModal({
   ] }) }) });
 }
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, ActionsRegistryContext, Alt, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Down, Enter, FLOAT_PLACEHOLDER, HOST_TOGGLE_KEYWORDS, Highlight, HostToggle, HotkeysProvider, Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key, KeybindingEditor, Left, LookupModal, MobileFAB, ModeIndicator, ModesRegistryContext, ModifierIcon, Omnibar, OmnibarEndpointsRegistryContext, Option, ResultSnippet, Right, SNIPPET_FIELDS, SearchIcon2 as SearchIcon, SearchTrigger, SequenceModal, Shift, ShortcutsModal, SpeedDial, Up, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, ActionsRegistryContext, Alt, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Down, Enter, EntrySnippet, FLOAT_PLACEHOLDER, HOST_TOGGLE_KEYWORDS, Highlight, HostToggle, HotkeysProvider, Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key, KeybindingEditor, Left, LookupModal, MobileFAB, ModeIndicator, ModesRegistryContext, ModifierIcon, Omnibar, OmnibarEndpointsRegistryContext, Option, ResultContext, ResultSnippet, Right, SNIPPET_FIELDS, SearchIcon2 as SearchIcon, SearchTrigger, SequenceModal, Shift, ShortcutsModal, SpeedDial, Up, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, entrySnippets, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

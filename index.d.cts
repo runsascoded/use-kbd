@@ -335,13 +335,28 @@ interface OmnibarEntryBase {
     id: string;
     /** Display label */
     label: string;
-    /** Optional description (shown below label) */
+    /** Optional description (shown right of the label) */
     description?: string;
+    /**
+     * Where the query hit, with context, e.g. from a full-text or vector search. The default row shows the first one
+     * on a second line, highlighted (see `markedSnippet` for engines' `<mark>` excerpts). Several, e.g. one per
+     * matching section, are for `renderRemoteDetails` (`<ResultContext>`).
+     */
+    snippet?: OmnibarEntrySnippet;
     /** Group name for organizing results */
     group?: string;
     /** Additional search keywords */
     keywords?: string[];
 }
+/** A passage of an endpoint entry's text, e.g. a search engine's excerpt */
+interface OmnibarSnippet {
+    text: string;
+    /** Matched ranges in `text`, `[start, end)`. Omitted: the query's words are highlighted (`termRanges`). */
+    ranges?: Array<[number, number]>;
+    /** Where the passage is from, e.g. its section heading */
+    heading?: string;
+}
+type OmnibarEntrySnippet = string | OmnibarSnippet | OmnibarSnippet[];
 /**
  * Omnibar entry that navigates to a URL when selected
  */
@@ -1217,6 +1232,17 @@ interface OmnibarProps {
     renderResult?: (result: ActionSearchResult, state: OmnibarResultRenderState) => ReactNode;
     /** Like `renderResult`, for endpoint (remote) results. */
     renderRemoteResult?: (result: RemoteOmnibarResult, state: OmnibarResultRenderState) => ReactNode;
+    /**
+     * Replace only a local result's details line (under its label), keeping the rest of the default row. Default: a
+     * snippet of the field that matched, when it wasn't the label (`<ResultSnippet>`). Return `null` for no line.
+     */
+    renderDetails?: (result: ActionSearchResult, state: OmnibarResultRenderState) => ReactNode;
+    /**
+     * Like `renderDetails`, for endpoint results. Default: the entry's first `snippet` (`<EntrySnippet>`), else a
+     * snippet of a matching keyword. E.g. `<ResultContext hits={entrySnippets(r.entry.snippet, query)} />` for every
+     * matching section.
+     */
+    renderRemoteDetails?: (result: RemoteOmnibarResult, state: OmnibarResultRenderState) => ReactNode;
     /** Custom render function, replacing the whole UI (see `useOmnibar` for a fully headless API) */
     children?: (props: OmnibarRenderProps) => ReactNode;
     /** CSS class for the backdrop */
@@ -1308,7 +1334,7 @@ interface OmnibarRenderProps {
  * />
  * ```
  */
-declare function Omnibar({ actions: actionsProp, handlers: handlersProp, keymap: keymapProp, defaultBinding, isOpen: isOpenProp, onOpen: onOpenProp, onClose: onCloseProp, onExecute: onExecuteProp, onExecuteRemote: onExecuteRemoteProp, maxResults, placeholder, renderResult, renderRemoteResult, children, backdropClassName, omnibarClassName, inline, }: OmnibarProps): react_jsx_runtime.JSX.Element | null;
+declare function Omnibar({ actions: actionsProp, handlers: handlersProp, keymap: keymapProp, defaultBinding, isOpen: isOpenProp, onOpen: onOpenProp, onClose: onCloseProp, onExecute: onExecuteProp, onExecuteRemote: onExecuteRemoteProp, maxResults, placeholder, renderResult, renderRemoteResult, renderDetails, renderRemoteDetails, children, backdropClassName, omnibarClassName, inline, }: OmnibarProps): react_jsx_runtime.JSX.Element | null;
 
 /**
  * Check if a key is a shifted symbol (requires Shift on US keyboard).
@@ -1508,6 +1534,19 @@ interface Snippet {
  * marking truncated ends; `ranges` are re-based onto the returned text.
  */
 declare function snippet(text: string, ranges: Array<[number, number]>, { radius, ellipsis }?: SnippetOptions): Snippet;
+/**
+ * Turn an excerpt with highlight tags into plain text plus match ranges, e.g. Pagefind's `excerpt`
+ * (`…the <mark>fox</mark> jumps…`) or Algolia's `_snippetResult` (`tag: 'em'` by default there). Other tags are
+ * dropped and HTML entities decoded. Nothing is parsed as HTML, so an excerpt can't inject markup.
+ */
+declare function markedSnippet(html: string, { tag }?: {
+    tag?: string;
+}): Snippet;
+/**
+ * Where `query`'s words start words of `text` (case-insensitive), e.g. to highlight a vector-search hit, which comes
+ * without highlights: `termRanges('Rotate API keys', 'key rot')` → `[[0, 3], [11, 14]]`.
+ */
+declare function termRanges(text: string, query: string): Array<[number, number]>;
 /**
  * Check if a binding string contains digit placeholders (\d or \d+)
  */
@@ -2790,6 +2829,38 @@ declare function ResultSnippet({ matches, fields, radius }: {
     fields?: MatchField[];
     radius?: number;
 }): react_jsx_runtime.JSX.Element | null;
+/**
+ * An endpoint entry's `snippet` as a list, each with ranges: its own, or else where the query's words start words
+ * (`termRanges`).
+ */
+declare function entrySnippets(s: OmnibarEntrySnippet | undefined, query: string): Array<OmnibarSnippet & {
+    ranges: Array<[number, number]>;
+}>;
+/**
+ * An endpoint result's default details line: the first of its entry's `snippet`s, cut to a window around the match
+ * and highlighted (up to 2 lines).
+ */
+declare function EntrySnippet({ snippet: s, query, radius }: {
+    snippet: OmnibarEntrySnippet | undefined;
+    query: string;
+    radius?: number;
+}): react_jsx_runtime.JSX.Element | null;
+interface ResultContextHit {
+    text: string;
+    ranges?: Array<[number, number]>;
+    heading?: ReactNode;
+}
+/**
+ * Several hits, each a highlighted window under an optional heading, e.g. the sections of a page that matched (an
+ * entry's `snippet` list, via `entrySnippets`). For `renderRemoteDetails` / `renderDetails`, or a preview pane.
+ */
+declare function ResultContext({ hits, max, radius }: {
+    hits: ResultContextHit[];
+    /** Most hits to show (default 3) */
+    max?: number;
+    /** Characters of context each side of a hit's match (default 60) */
+    radius?: number;
+}): react_jsx_runtime.JSX.Element | null;
 
 /**
  * Modal that appears during multi-key sequence input (e.g., `g t` for "go to table").
@@ -2865,4 +2936,4 @@ declare const DEFAULT_BUILTIN_GROUP = "Meta";
  */
 declare const ACTION_MODE_PREFIX = "__mode:";
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionDefinition, type ActionHandler, type ActionHref, type ActionPairConfig, type ActionPairEntry, type ActionPairMeta, type ActionPairShortcut, type ActionRegistry, type ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, type ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, type BindingInfo, type BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, type Direction, Down, type EndpointPagination, type EndpointPaginationInfo, type EndpointPaginationMode, type EndpointQueryResult, type EndpointResponse, type EndpointSortMode, Enter, FLOAT_PLACEHOLDER, type FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, type HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, type KeyCombination, type KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, type KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type MatchField, MobileFAB, type MobileFABProps, type ModeConfig, type ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, type ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, type ModifierName, type ModifierType, type Modifiers, type MoveTarget, Omnibar, type OmnibarActionEntry, type OmnibarEndpointAsyncConfig, type OmnibarEndpointConfig, type OmnibarEndpointConfigBase, type OmnibarEndpointSyncConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, type OmnibarEntry, type OmnibarEntryBase, type OmnibarExecutionEvent, type OmnibarLinkEntry, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, Option, type PendingAction, type RecordHotkeyOptions, type RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, type RegisteredMode, type RemoteOmnibarResult, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, type SeqElem, type SeqElemState, type SeqMatchState, type SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, type UserModeConfig, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionDefinition, type ActionHandler, type ActionHref, type ActionPairConfig, type ActionPairEntry, type ActionPairMeta, type ActionPairShortcut, type ActionRegistry, type ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, type ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, type BindingInfo, type BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, type Direction, Down, type EndpointPagination, type EndpointPaginationInfo, type EndpointPaginationMode, type EndpointQueryResult, type EndpointResponse, type EndpointSortMode, Enter, EntrySnippet, FLOAT_PLACEHOLDER, type FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, type HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, type KeyCombination, type KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, type KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type MatchField, MobileFAB, type MobileFABProps, type ModeConfig, type ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, type ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, type ModifierName, type ModifierType, type Modifiers, type MoveTarget, Omnibar, type OmnibarActionEntry, type OmnibarEndpointAsyncConfig, type OmnibarEndpointConfig, type OmnibarEndpointConfigBase, type OmnibarEndpointSyncConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, type OmnibarEntry, type OmnibarEntryBase, type OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarLinkEntry, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSnippet, Option, type PendingAction, type RecordHotkeyOptions, type RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, type RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, type SeqElem, type SeqElemState, type SeqMatchState, type SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, type UserModeConfig, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, entrySnippets, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
