@@ -17,7 +17,7 @@ export function useCloseOnFocusLoss(
   useEffect(() => {
     if (!isOpen) return
     let active = true
-    let lastPointer = 0
+    let lastPointer = -Infinity // not 0: `performance.now()` counts from page load
     const onPointer = () => { lastPointer = performance.now() }
     const onFocusOut = (e: FocusEvent) => {
       if (e.relatedTarget || performance.now() - lastPointer < 500) return
