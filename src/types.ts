@@ -353,13 +353,30 @@ export interface OmnibarEntryBase {
   id: string
   /** Display label */
   label: string
-  /** Optional description (shown below label) */
+  /** Optional description (shown right of the label) */
   description?: string
+  /**
+   * Where the query hit, with context, e.g. from a full-text or vector search. The default row shows the first one
+   * on a second line, highlighted (see `markedSnippet` for engines' `<mark>` excerpts). Several, e.g. one per
+   * matching section, are for `renderRemoteDetails` (`<ResultContext>`).
+   */
+  snippet?: OmnibarEntrySnippet
   /** Group name for organizing results */
   group?: string
   /** Additional search keywords */
   keywords?: string[]
 }
+
+/** A passage of an endpoint entry's text, e.g. a search engine's excerpt */
+export interface OmnibarSnippet {
+  text: string
+  /** Matched ranges in `text`, `[start, end)`. Omitted: the query's words are highlighted (`termRanges`). */
+  ranges?: Array<[number, number]>
+  /** Where the passage is from, e.g. its section heading */
+  heading?: string
+}
+
+export type OmnibarEntrySnippet = string | OmnibarSnippet | OmnibarSnippet[]
 
 /**
  * Omnibar entry that navigates to a URL when selected

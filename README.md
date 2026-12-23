@@ -134,6 +134,7 @@ function Dashboard() {
 [host toggle demo]: https://kbd.rbw.sh/host-toggle
 [URL params demo]: https://kbd.rbw.sh/url-params
 [search box demo]: https://kbd.rbw.sh/search-box
+[details demo]: https://kbd.rbw.sh/search-box?details=context
 [cmdk demo]: https://kbd.rbw.sh/cmdk
 [`CmdkPalette.tsx`]: site/src/components/CmdkPalette.tsx
 [kbar]: https://github.com/timc1/kbar
@@ -606,6 +607,39 @@ Each result's `matches` lists every matched field (`{ field, text, ranges, score
 ```
 
 The [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`) shows `searchText`, `priority` and `renderResult`; `site/e2e/match-context.spec.ts` covers matching, `matches`, `snippet`, `priority`, and both the default and `renderResult` rows. For a fully custom palette, use the headless `useOmnibar` hook (example in its doc comment), which returns `results` (with `matches`), the selection, and `execute` / `close`.
+
+#### Result details: snippets <a id="result-details"></a>
+
+Each row's second line shows where the query hit. For a local action, that's a snippet of the field that matched (above). Endpoint entries can carry a `snippet` from whatever searched them: a full-text index, a server, a vector search. Then the endpoint can return pages whose titles don't contain the query, and users see why they matched:
+
+```tsx
+useOmnibarEndpoint('docs', {
+  fetch: async (query, signal) => ({
+    entries: (await searchDocs(query, signal)).map(page => ({
+      id: page.url,
+      label: page.title,
+      href: page.url,
+      // An engine's `<mark>`ed excerpts → text + highlight ranges, one per matching section
+      snippet: page.sections.map(s => ({ heading: s.heading, ...markedSnippet(s.excerpt) })),
+    })),
+  }),
+  sort: 'none', // keep the engine's ranking
+})
+```
+
+- `snippet` is a string, `{ text, ranges?, heading? }`, or a list of them. Without `ranges`, the query's words are highlighted (`termRanges(text, query)`), e.g. for vector-search hits.
+- `markedSnippet(html, { tag })` turns an engine's excerpt into `{ text, ranges }`: Pagefind's `excerpt` (`<mark>`), Algolia's `_snippetResult` (`tag: 'em'`). It decodes entities and drops other tags, without parsing HTML.
+- By default a row shows its entry's first snippet, cut to a window around the match, up to 2 lines.
+- `renderDetails` (local actions) and `renderRemoteDetails` (endpoint entries) replace just that line, keeping the rest of the row. Compose `<EntrySnippet>`, `<ResultSnippet>` (a local match) or `<ResultContext>` (several hits under headings), or return `null` for no line:
+
+```tsx
+<Omnibar
+  renderRemoteDetails={(r, { query }) => <ResultContext hits={entrySnippets(r.entry.snippet, query)} />}
+  renderDetails={r => r.bindings.length ? `Shortcut: ${r.bindings.map(formatBinding).join(', ')}` : null}
+/>
+```
+
+The [search box demo] searches a stand-in docs index ("api keys"); [`?details=context`][details demo] shows the two hooks above. `site/e2e/result-details.spec.ts` covers both, plus `markedSnippet`, `termRanges` and `entrySnippets`.
 
 #### Search box and custom palettes <a id="custom-palettes"></a>
 

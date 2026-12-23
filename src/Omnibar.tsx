@@ -11,10 +11,14 @@ import type { SeqElem, OmnibarEntry } from './types'
 import type { ActionRegistry, ActionSearchResult, HotkeySequence, SequenceCompletion } from './types'
 import { combinationsMatch, eventToCombination, type HandlerMap, type HotkeyMap } from './useHotkeys'
 import { resolveHref, type OmnibarExecutionEvent } from './omnibarNavigation'
-import { ResultMain } from './OmnibarResultContent'
+import { EntrySnippet, ResultMain } from './OmnibarResultContent'
 import { OmnibarNewTabHint, OmnibarResultRow } from './OmnibarResultRow'
 
 const EMPTY_KEYMAP: HotkeyMap = {}
+
+/** A `renderDetails` result in its line (none for `null`/`false`) */
+const customDetails = (node: ReactNode) =>
+  node === null || node === undefined || node === false ? null : <span className="kbd-omnibar-result-details">{node}</span>
 
 export interface OmnibarProps {
   /**
@@ -73,6 +77,17 @@ export interface OmnibarProps {
   renderResult?: (result: ActionSearchResult, state: OmnibarResultRenderState) => ReactNode
   /** Like `renderResult`, for endpoint (remote) results. */
   renderRemoteResult?: (result: RemoteOmnibarResult, state: OmnibarResultRenderState) => ReactNode
+  /**
+   * Replace only a local result's details line (under its label), keeping the rest of the default row. Default: a
+   * snippet of the field that matched, when it wasn't the label (`<ResultSnippet>`). Return `null` for no line.
+   */
+  renderDetails?: (result: ActionSearchResult, state: OmnibarResultRenderState) => ReactNode
+  /**
+   * Like `renderDetails`, for endpoint results. Default: the entry's first `snippet` (`<EntrySnippet>`), else a
+   * snippet of a matching keyword. E.g. `<ResultContext hits={entrySnippets(r.entry.snippet, query)} />` for every
+   * matching section.
+   */
+  renderRemoteDetails?: (result: RemoteOmnibarResult, state: OmnibarResultRenderState) => ReactNode
   /** Custom render function, replacing the whole UI (see `useOmnibar` for a fully headless API) */
   children?: (props: OmnibarRenderProps) => ReactNode
   /** CSS class for the backdrop */
@@ -224,6 +239,8 @@ export function Omnibar({
   placeholder = 'Type a command...',
   renderResult,
   renderRemoteResult,
+  renderDetails,
+  renderRemoteDetails,
   children,
   backdropClassName = 'kbd-omnibar-backdrop',
   omnibarClassName = 'kbd-omnibar',
@@ -671,7 +688,12 @@ export function Omnibar({
                   onExecute={event => execute(result.id, undefined, event)}
                 >
                   {renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : <>
-                    <ResultMain label={result.action.label} labelMatches={result.labelMatches} matches={result.matches} />
+                    <ResultMain
+                      label={result.action.label}
+                      labelMatches={result.labelMatches}
+                      matches={result.matches}
+                      details={renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : undefined}
+                    />
                     {modeInfo && (
                       <span
                         className="kbd-mode-badge"
@@ -721,6 +743,10 @@ export function Omnibar({
                     {endpointResults.map((result) => {
                       const absoluteIndex = results.length + remoteIndex
                       remoteIndex++
+                      // Custom details, else the entry's snippet, else (undefined) a matching keyword's
+                      const details = renderRemoteDetails
+                        ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query }))
+                        : result.entry.snippet !== undefined ? <EntrySnippet snippet={result.entry.snippet} query={query} /> : undefined
                       return (
                         <OmnibarResultRow
                           key={result.id}
@@ -730,7 +756,13 @@ export function Omnibar({
                           onExecute={event => execute(result.id, undefined, event)}
                         >
                           {renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : <>
-                            <ResultMain label={result.entry.label} labelMatches={result.labelMatches} matches={result.matches} fields={['keyword']} />
+                            <ResultMain
+                              label={result.entry.label}
+                              labelMatches={result.labelMatches}
+                              matches={result.matches}
+                              fields={['keyword']}
+                              details={details}
+                            />
                             {result.entry.group && (
                               <span className="kbd-omnibar-result-category">
                                 {result.entry.group}

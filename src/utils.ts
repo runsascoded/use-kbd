@@ -1239,6 +1239,55 @@ export function snippet(
   return { text: prefix + text.slice(start, end) + suffix, ranges: rebased }
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' }
+
+/**
+ * Turn an excerpt with highlight tags into plain text plus match ranges, e.g. Pagefind's `excerpt`
+ * (`…the <mark>fox</mark> jumps…`) or Algolia's `_snippetResult` (`tag: 'em'` by default there). Other tags are
+ * dropped and HTML entities decoded. Nothing is parsed as HTML, so an excerpt can't inject markup.
+ */
+export function markedSnippet(html: string, { tag = 'mark' }: { tag?: string } = {}): Snippet {
+  let text = ''
+  const ranges: Array<[number, number]> = []
+  let open = -1
+  let last = 0
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*>|&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g)) {
+    text += html.slice(last, m.index)
+    last = m.index + m[0].length
+    const [raw, closing, name, entity] = m
+    if (name !== undefined) {
+      if (name.toLowerCase() !== tag) continue
+      if (!closing) {
+        if (open < 0) open = text.length
+      } else if (open >= 0) {
+        if (text.length > open) ranges.push([open, text.length])
+        open = -1
+      }
+      continue
+    }
+    const code = entity[0] !== '#' ? undefined : entity[1] === 'x' || entity[1] === 'X' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10)
+    text += code === undefined ? ENTITIES[entity] ?? raw : code <= 0x10ffff ? String.fromCodePoint(code) : raw
+  }
+  text += html.slice(last)
+  if (open >= 0 && text.length > open) ranges.push([open, text.length])
+  return { text, ranges: mergeRanges(ranges) }
+}
+
+/**
+ * Where `query`'s words start words of `text` (case-insensitive), e.g. to highlight a vector-search hit, which comes
+ * without highlights: `termRanges('Rotate API keys', 'key rot')` → `[[0, 3], [11, 14]]`.
+ */
+export function termRanges(text: string, query: string): Array<[number, number]> {
+  const lower = text.toLowerCase()
+  const ranges: Array<[number, number]> = []
+  for (const term of new Set(query.toLowerCase().split(/\s+/).filter(Boolean))) {
+    for (let i = lower.indexOf(term); i >= 0; i = lower.indexOf(term, i + 1)) {
+      if (i === 0 || !/[\p{L}\p{N}]/u.test(lower[i - 1])) ranges.push([i, i + term.length])
+    }
+  }
+  return mergeRanges(ranges)
+}
+
 /**
  * Check if a binding string contains digit placeholders (\d or \d+)
  */

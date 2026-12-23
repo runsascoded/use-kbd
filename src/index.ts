@@ -28,6 +28,8 @@ export type {
   OmnibarEndpointSyncConfig,
   OmnibarEntry,
   OmnibarEntryBase,
+  OmnibarEntrySnippet,
+  OmnibarSnippet,
   OmnibarLinkEntry,
   RecordHotkeyOptions,
   RecordHotkeyResult,
@@ -121,7 +123,8 @@ export type { SpeedDialAction, SpeedDialProps, SpeedDialTooltipProps } from './S
 export { SearchTrigger, SearchIcon } from './SearchTrigger'
 export type { SearchTriggerProps } from './SearchTrigger'
 export { Omnibar } from './Omnibar'
-export { Highlight, ResultSnippet, contextMatch, SNIPPET_FIELDS } from './OmnibarResultContent'
+export { Highlight, ResultSnippet, EntrySnippet, ResultContext, contextMatch, entrySnippets, SNIPPET_FIELDS } from './OmnibarResultContent'
+export type { ResultContextHit } from './OmnibarResultContent'
 export { SequenceModal } from './SequenceModal'
 export { ShortcutsModal } from './ShortcutsModal'
 export {
@@ -159,6 +162,8 @@ export {
   fuzzyMatch,
   strictMatch,
   snippet,
+  markedSnippet,
+  termRanges,
   getActionBindings,
   getConflictsArray,
   getSequenceCompletions,

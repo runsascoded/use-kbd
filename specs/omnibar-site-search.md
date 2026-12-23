@@ -19,7 +19,7 @@ Each row has a **details** area under its label: the context that helps a user j
 | Level | What the app writes | Covers |
 |---|---|---|
 | Data | `snippet` / `description` on entries | Default details, no rendering code |
-| Details | `renderDetails={(result, state) => …}` on `<Omnibar>` | Just the details area, for local and remote rows. The label, group, bindings, link arrow and selection stay built in |
+| Details | `renderDetails` / `renderRemoteDetails` on `<Omnibar>`: `(result, state) => …` | Just the details area, of local / endpoint rows. The label, group, bindings, link arrow and selection stay built in |
 | Preview pane | `renderPreview={(selected) => …}` | A side pane for the selected result (larger context, several hits, metadata), like Raycast's or Alfred's. Off by default; stacks under the list at narrow widths |
 | Row | `renderResult` / `renderRemoteResult` (exist) | The whole row |
 | Palette | `children` render prop / `useOmnibar` (exist) | Everything, e.g. the cmdk example |
@@ -68,12 +68,17 @@ Add a `/site-search` route: a `createSearchIndex` over the README's sections (JS
 
 ## Phasing
 
-1. Details levels (data, `renderDetails`, `<ResultSnippet>` / `<ResultContext>`) and the helpers (`markedSnippet`, `termRanges`).
+1. **Done:** the details levels and helpers. As built:
+   - `OmnibarEntryBase.snippet?: string | OmnibarSnippet | OmnibarSnippet[]`, where `OmnibarSnippet` is `{ text, ranges?, heading? }`. A list is for several matching sections; the default row shows the first one.
+   - Two props, `renderDetails` (local) and `renderRemoteDetails` (endpoint), mirroring `renderResult` / `renderRemoteResult` rather than one prop over a union of result types. Returning `null` leaves no line.
+   - `<EntrySnippet>` (an entry's first snippet, windowed, 2 lines) joins the existing `<ResultSnippet>` (a local field match). `<ResultContext hits>` shows several hits under headings, and `entrySnippets(snippet, query)` normalizes an entry's snippets for it.
+   - `markedSnippet(html, { tag })` and `termRanges(text, query)`.
+   - Demo: `/search-box` searches a stand-in full-text docs index whose `<mark>` excerpts go through `markedSnippet`, and `?details=context` uses both hooks. `site/e2e/result-details.spec.ts` covers it.
 2. `renderPreview` and `<ResultPreview>`.
 3. `use-kbd/search`: `createSearchIndex` and `usePageTextEndpoint`, with the demo.
 4. README recipes (Pagefind, Algolia, vector).
 
 ## Decided
 
-- Show both `description` and `snippet` when an entry has both (description first). Apps choose otherwise via `renderDetails`.
+- Show both `description` and `snippet` when an entry has both. The description stays where endpoint rows already show it, a short tag right of the label; the snippet is the details line under it. Apps choose otherwise via `renderRemoteDetails`.
 - The client-side index ships as the optional, dependency-free `use-kbd/search` subpath (see 3).
