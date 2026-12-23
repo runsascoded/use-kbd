@@ -4178,12 +4178,28 @@ function useOmnibar(options) {
     return info;
   }, [endpointStates, endpointsRegistry]);
   const totalResults = results.length + remoteResults.length;
+  const selected = react.useMemo(() => {
+    if (selectedIndex < results.length) {
+      const result2 = results[selectedIndex];
+      return result2 ? { type: "local", result: result2 } : null;
+    }
+    const result = remoteResults[selectedIndex - results.length];
+    return result ? { type: "remote", result } : null;
+  }, [results, remoteResults, selectedIndex]);
   const completions = react.useMemo(() => {
     return getSequenceCompletions(pendingKeys, keymap, actions, isEnabled);
   }, [pendingKeys, keymap, actions, isEnabled]);
+  const selectedIdRef = react.useRef(null);
+  const selectedQueryRef = react.useRef(query);
   react.useEffect(() => {
-    setSelectedIndex(0);
-  }, [results, remoteResults]);
+    const id = selectedQueryRef.current === query ? selectedIdRef.current : null;
+    selectedQueryRef.current = query;
+    const i = id === null ? -1 : [...results, ...remoteResults].findIndex((r) => r.id === id);
+    setSelectedIndex(max2(i, 0));
+  }, [query, results, remoteResults]);
+  react.useEffect(() => {
+    selectedIdRef.current = selected?.result.id ?? null;
+  }, [selected]);
   const open = react.useCallback(() => {
     setIsOpen(true);
     setQuery("");
@@ -4318,6 +4334,7 @@ function useOmnibar(options) {
     endpointPagination,
     loadMore,
     selectedIndex,
+    selected,
     totalResults,
     selectNext,
     selectPrev,
@@ -5889,6 +5906,53 @@ function ResultMain({ label, labelMatches, matches, fields, details }) {
     details === void 0 ? /* @__PURE__ */ jsxRuntime.jsx(ResultSnippet, { matches, fields }) : details
   ] });
 }
+function SeqElemBadge({ elem }) {
+  if (elem.type === "digit") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
+  }
+  if (elem.type === "digits") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "One or more digits (0-9)", children: "##" });
+  }
+  if (elem.type === "float") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "A number (integer or decimal)", children: "#.#" });
+  }
+  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+    elem.modifiers.meta && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "meta", className: "kbd-modifier-icon" }),
+    elem.modifiers.ctrl && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "ctrl", className: "kbd-modifier-icon" }),
+    elem.modifiers.alt && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "alt", className: "kbd-modifier-icon" }),
+    elem.modifiers.shift && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "shift", className: "kbd-modifier-icon" }),
+    /* @__PURE__ */ jsxRuntime.jsx("span", { children: formatKeyForDisplay(elem.key) })
+  ] });
+}
+function BindingBadge({ binding }) {
+  const keySeq = parseKeySeq(binding);
+  return /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: keySeq.map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
+    i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
+    /* @__PURE__ */ jsxRuntime.jsx(SeqElemBadge, { elem })
+  ] }, i)) });
+}
+var previewFieldHits = (matches) => matches.filter((m) => m.field === "searchText" || m.field === "keyword").map((m) => ({ text: m.text, ranges: m.ranges, heading: m.field === "keyword" ? "Keyword" : void 0 }));
+function ResultPreview({ selected, query, max: max3 = 5, radius = 160 }) {
+  const { result } = selected;
+  const item = selected.type === "local" ? selected.result.action : selected.result.entry;
+  const href = resolveHref(item.href);
+  const descriptionMatch = result.matches.find((m) => m.field === "description");
+  const bindings = selected.type === "local" ? selected.result.bindings : [];
+  const hits = [
+    ...selected.type === "remote" ? entrySnippets(selected.result.entry.snippet, query) : [],
+    ...previewFieldHits(result.matches)
+  ];
+  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-preview-content", "data-type": selected.type, children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-preview-header", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-preview-title", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: item.label, ranges: result.labelMatches }) }),
+      item.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-preview-group", children: item.group })
+    ] }),
+    href && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview-url", children: href }),
+    item.description && /* @__PURE__ */ jsxRuntime.jsx("p", { className: "kbd-omnibar-preview-description", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: item.description, ranges: descriptionMatch?.ranges }) }),
+    bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview-bindings", children: bindings.map((b) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding: b }, b)) }),
+    /* @__PURE__ */ jsxRuntime.jsx(ResultContext, { hits, max: max3, radius })
+  ] });
+}
 var OmnibarResultRow = react.forwardRef(
   function OmnibarResultRow2({ href, onExecute, onNavigate, onClick, onAuxClick, children, ...props }, ref) {
     const handleClick = (event) => {
@@ -5948,31 +6012,6 @@ function OmnibarNewTabHint() {
 }
 var EMPTY_KEYMAP = {};
 var customDetails = (node) => node === null || node === void 0 || node === false ? null : /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-details", children: node });
-function SeqElemBadge({ elem }) {
-  if (elem.type === "digit") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
-  }
-  if (elem.type === "digits") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "One or more digits (0-9)", children: "##" });
-  }
-  if (elem.type === "float") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "A number (integer or decimal)", children: "#.#" });
-  }
-  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-    elem.modifiers.meta && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "meta", className: "kbd-modifier-icon" }),
-    elem.modifiers.ctrl && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "ctrl", className: "kbd-modifier-icon" }),
-    elem.modifiers.alt && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "alt", className: "kbd-modifier-icon" }),
-    elem.modifiers.shift && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "shift", className: "kbd-modifier-icon" }),
-    /* @__PURE__ */ jsxRuntime.jsx("span", { children: formatKeyForDisplay(elem.key) })
-  ] });
-}
-function BindingBadge({ binding }) {
-  const keySeq = parseKeySeq(binding);
-  return /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: keySeq.map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
-    i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
-    /* @__PURE__ */ jsxRuntime.jsx(SeqElemBadge, { elem })
-  ] }, i)) });
-}
 function Omnibar({
   actions: actionsProp,
   handlers: handlersProp,
@@ -5989,6 +6028,7 @@ function Omnibar({
   renderRemoteResult,
   renderDetails,
   renderRemoteDetails,
+  renderPreview,
   children,
   backdropClassName = "kbd-omnibar-backdrop",
   omnibarClassName = "kbd-omnibar",
@@ -6048,6 +6088,7 @@ function Omnibar({
     endpointPagination,
     loadMore,
     selectedIndex,
+    selected,
     totalResults,
     selectNext,
     selectPrev,
@@ -6247,6 +6288,7 @@ function Omnibar({
       endpointPagination,
       loadMore,
       selectedIndex,
+      selected,
       totalResults,
       selectNext,
       selectPrev,
@@ -6318,126 +6360,131 @@ function Omnibar({
       }
     )
   ] });
-  const body = /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-    isOpen && /* @__PURE__ */ jsxRuntime.jsx(
-      "div",
-      {
-        className: "kbd-omnibar-results",
-        ref: resultsContainerRef,
-        onMouseDown: inline ? (e) => e.preventDefault() : void 0,
-        children: totalResults === 0 && !isLoadingRemote ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-no-results", children: query ? "No matching commands" : "Start typing to search commands..." }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-          visibleResults.map((result, i) => {
-            const modeId = result.mode;
-            const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : void 0;
-            const isModeInactive = modeId && ctx?.activeMode !== modeId;
-            if (result.id.startsWith(ACTION_MODE_PREFIX)) return null;
-            return /* @__PURE__ */ jsxRuntime.jsx(
-              OmnibarResultRow,
-              {
-                href: result.action.href,
-                onNavigate: close,
-                className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
-                onExecute: (event) => execute(result.id, void 0, event),
-                children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntime.jsx(
-                    ResultMain,
-                    {
-                      label: result.action.label,
-                      labelMatches: result.labelMatches,
-                      matches: result.matches,
-                      details: renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : void 0
-                    }
-                  ),
-                  modeInfo && /* @__PURE__ */ jsxRuntime.jsx(
-                    "span",
-                    {
-                      className: "kbd-mode-badge",
-                      style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
-                      children: modeInfo.config.label
-                    }
-                  ),
-                  !modeInfo && result.action.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.action.group }),
-                  result.bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-result-bindings", children: result.bindings.slice(0, 2).map((binding) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding }, binding)) })
-                ] })
-              },
-              result.id
-            );
-          }),
-          hasMoreLocal && /* @__PURE__ */ jsxRuntime.jsx(
-            "div",
+  const keepInputFocus = inline ? (e) => e.preventDefault() : void 0;
+  const resultsList = /* @__PURE__ */ jsxRuntime.jsx(
+    "div",
+    {
+      className: "kbd-omnibar-results",
+      ref: resultsContainerRef,
+      onMouseDown: keepInputFocus,
+      children: totalResults === 0 && !isLoadingRemote ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-no-results", children: query ? "No matching commands" : "Start typing to search commands..." }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+        visibleResults.map((result, i) => {
+          const modeId = result.mode;
+          const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : void 0;
+          const isModeInactive = modeId && ctx?.activeMode !== modeId;
+          if (result.id.startsWith(ACTION_MODE_PREFIX)) return null;
+          return /* @__PURE__ */ jsxRuntime.jsx(
+            OmnibarResultRow,
             {
-              ref: localSentinelRef,
-              className: "kbd-omnibar-pagination",
-              children: /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
-                visibleResults.length,
-                " of ",
-                results.length
-              ] })
-            }
-          ),
-          (() => {
-            let remoteIndex = 0;
-            return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
-              const paginationInfo = endpointPagination.get(endpointId);
-              const showPagination = paginationInfo?.mode === "scroll" && paginationInfo.total !== void 0;
-              return /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
-                endpointResults.map((result) => {
-                  const absoluteIndex = results.length + remoteIndex;
-                  remoteIndex++;
-                  const details = renderRemoteDetails ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query })) : result.entry.snippet !== void 0 ? /* @__PURE__ */ jsxRuntime.jsx(EntrySnippet, { snippet: result.entry.snippet, query }) : void 0;
-                  return /* @__PURE__ */ jsxRuntime.jsx(
-                    OmnibarResultRow,
-                    {
-                      href: result.entry.href,
-                      onNavigate: close,
-                      className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
-                      onExecute: (event) => execute(result.id, void 0, event),
-                      children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-                        /* @__PURE__ */ jsxRuntime.jsx(
-                          ResultMain,
-                          {
-                            label: result.entry.label,
-                            labelMatches: result.labelMatches,
-                            matches: result.matches,
-                            fields: ["keyword"],
-                            details
-                          }
-                        ),
-                        result.entry.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
-                        result.entry.description && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
-                      ] })
-                    },
-                    result.id
-                  );
-                }),
-                paginationInfo?.mode === "scroll" && /* @__PURE__ */ jsxRuntime.jsx(
-                  "div",
+              href: result.action.href,
+              onNavigate: close,
+              className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
+              onExecute: (event) => execute(result.id, void 0, event),
+              children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+                /* @__PURE__ */ jsxRuntime.jsx(
+                  ResultMain,
                   {
-                    className: "kbd-omnibar-pagination",
-                    ref: (el) => sentinelRefs.current.set(endpointId, el),
-                    "data-endpoint-id": endpointId,
-                    children: paginationInfo.isLoading ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-loading", children: "Loading more..." }) : showPagination ? /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
-                      paginationInfo.loaded,
-                      " of ",
-                      paginationInfo.total
-                    ] }) : paginationInfo.hasMore ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-more", children: "Scroll for more..." }) : null
+                    label: result.action.label,
+                    labelMatches: result.labelMatches,
+                    matches: result.matches,
+                    details: renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : void 0
                   }
-                )
-              ] }, endpointId);
-            });
-          })(),
-          isLoadingRemote && remoteResults.length === 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-loading", children: "Searching..." })
-        ] })
-      }
-    ),
-    isOpen && !pendingParamAction && (selectedIndex < results.length ? results[selectedIndex]?.action.href : remoteResults[selectedIndex - results.length]?.entry.href) && /* @__PURE__ */ jsxRuntime.jsx(OmnibarNewTabHint, {})
+                ),
+                modeInfo && /* @__PURE__ */ jsxRuntime.jsx(
+                  "span",
+                  {
+                    className: "kbd-mode-badge",
+                    style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
+                    children: modeInfo.config.label
+                  }
+                ),
+                !modeInfo && result.action.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.action.group }),
+                result.bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-result-bindings", children: result.bindings.slice(0, 2).map((binding) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding }, binding)) })
+              ] })
+            },
+            result.id
+          );
+        }),
+        hasMoreLocal && /* @__PURE__ */ jsxRuntime.jsx(
+          "div",
+          {
+            ref: localSentinelRef,
+            className: "kbd-omnibar-pagination",
+            children: /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
+              visibleResults.length,
+              " of ",
+              results.length
+            ] })
+          }
+        ),
+        (() => {
+          let remoteIndex = 0;
+          return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
+            const paginationInfo = endpointPagination.get(endpointId);
+            const showPagination = paginationInfo?.mode === "scroll" && paginationInfo.total !== void 0;
+            return /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
+              endpointResults.map((result) => {
+                const absoluteIndex = results.length + remoteIndex;
+                remoteIndex++;
+                const details = renderRemoteDetails ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query })) : result.entry.snippet !== void 0 ? /* @__PURE__ */ jsxRuntime.jsx(EntrySnippet, { snippet: result.entry.snippet, query }) : void 0;
+                return /* @__PURE__ */ jsxRuntime.jsx(
+                  OmnibarResultRow,
+                  {
+                    href: result.entry.href,
+                    onNavigate: close,
+                    className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
+                    onExecute: (event) => execute(result.id, void 0, event),
+                    children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntime.jsx(
+                        ResultMain,
+                        {
+                          label: result.entry.label,
+                          labelMatches: result.labelMatches,
+                          matches: result.matches,
+                          fields: ["keyword"],
+                          details
+                        }
+                      ),
+                      result.entry.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
+                      result.entry.description && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
+                    ] })
+                  },
+                  result.id
+                );
+              }),
+              paginationInfo?.mode === "scroll" && /* @__PURE__ */ jsxRuntime.jsx(
+                "div",
+                {
+                  className: "kbd-omnibar-pagination",
+                  ref: (el) => sentinelRefs.current.set(endpointId, el),
+                  "data-endpoint-id": endpointId,
+                  children: paginationInfo.isLoading ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-loading", children: "Loading more..." }) : showPagination ? /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
+                    paginationInfo.loaded,
+                    " of ",
+                    paginationInfo.total
+                  ] }) : paginationInfo.hasMore ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-more", children: "Scroll for more..." }) : null
+                }
+              )
+            ] }, endpointId);
+          });
+        })(),
+        isLoadingRemote && remoteResults.length === 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-loading", children: "Searching..." })
+      ] })
+    }
+  );
+  const body = /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+    isOpen && (renderPreview ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-body", children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-panes", children: [
+      resultsList,
+      totalResults > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview", role: "region", "aria-label": "Preview", onMouseDown: keepInputFocus, children: selected && renderPreview(selected, { query }) })
+    ] }) }) : resultsList),
+    isOpen && !pendingParamAction && (selected?.type === "local" ? selected.result.action.href : selected?.result.entry.href) && /* @__PURE__ */ jsxRuntime.jsx(OmnibarNewTabHint, {})
   ] });
   if (inline) {
     return /* @__PURE__ */ jsxRuntime.jsxs(
       "div",
       {
         ref: containerRef,
-        className: `${omnibarClassName} kbd-omnibar-inline`,
+        className: `${omnibarClassName} kbd-omnibar-inline${renderPreview ? " kbd-omnibar-with-preview" : ""}`,
         "data-open": isOpen || void 0,
         role: "search",
         onBlur: handleInlineBlur,
@@ -6448,7 +6495,7 @@ function Omnibar({
       }
     );
   }
-  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: containerRef, className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: containerRef, className: `${omnibarClassName}${renderPreview ? " kbd-omnibar-with-preview" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
     header,
     body
   ] }) });
@@ -8356,6 +8403,7 @@ exports.ArrowsDouble = ArrowsDouble;
 exports.ArrowsDpad = ArrowsDpad;
 exports.ArrowsMove = ArrowsMove;
 exports.Backspace = Backspace;
+exports.BindingBadge = BindingBadge;
 exports.Command = Command;
 exports.Ctrl = Ctrl;
 exports.DEFAULT_BUILTIN_GROUP = DEFAULT_BUILTIN_GROUP;
@@ -8387,6 +8435,7 @@ exports.Omnibar = Omnibar;
 exports.OmnibarEndpointsRegistryContext = OmnibarEndpointsRegistryContext;
 exports.Option = Option;
 exports.ResultContext = ResultContext;
+exports.ResultPreview = ResultPreview;
 exports.ResultSnippet = ResultSnippet;
 exports.Right = Right;
 exports.SNIPPET_FIELDS = SNIPPET_FIELDS;
