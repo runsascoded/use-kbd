@@ -23,9 +23,10 @@ import { UrlParamsDemo } from './routes/UrlParamsDemo'
 import { SearchBoxDemo } from './routes/SearchBoxDemo'
 import { CmdkDemo } from './routes/CmdkDemo'
 import { LibraryActionsDemo } from './routes/LibraryActionsDemo'
+import { SiteSearchDemo } from './routes/SiteSearchDemo'
 
 // Routes that render their own palette instead of the global <Omnibar>
-const OWN_PALETTE_ROUTES = ['/omnibar-links', '/slide-search', '/search-box', '/cmdk']
+const OWN_PALETTE_ROUTES = ['/omnibar-links', '/slide-search', '/search-box', '/cmdk', '/site-search']
 
 function AppNav() {
   const location = useLocation()
@@ -131,6 +132,7 @@ function AppContent() {
           <Route path="/search-box" element={<SearchBoxDemo />} />
           <Route path="/cmdk" element={<CmdkDemo />} />
           <Route path="/library-actions" element={<LibraryActionsDemo />} />
+          <Route path="/site-search" element={<SiteSearchDemo />} />
         </Routes>
       </main>
       {!OWN_PALETTE_ROUTES.includes(location.pathname) && <Omnibar />}

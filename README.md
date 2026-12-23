@@ -137,6 +137,7 @@ function Dashboard() {
 [search box demo]: https://kbd.rbw.sh/search-box
 [details demo]: https://kbd.rbw.sh/search-box?details=context
 [preview demo]: https://kbd.rbw.sh/search-box?preview
+[site search demo]: https://kbd.rbw.sh/site-search
 [cmdk demo]: https://kbd.rbw.sh/cmdk
 [`CmdkPalette.tsx`]: site/src/components/CmdkPalette.tsx
 [kbar]: https://github.com/timc1/kbar
@@ -667,6 +668,29 @@ The [search box demo] searches a stand-in docs index ("api keys"); [`?details=co
 - Custom palettes get the same selection as `selected` (from `useOmnibar`, or `<Omnibar>`'s render props).
 
 A new query selects its first result; results arriving for the same query (an endpoint answering, another page loading) keep the selection where it is. [`?preview`][preview demo] adds the pane to the search box demo; `site/e2e/result-preview.spec.ts` covers it.
+
+#### Site search: `use-kbd/search` <a id="site-search"></a>
+
+An optional entry point, `use-kbd/search`, searches a site's text in the browser. It has no dependencies, and apps that don't import it don't download it. Each function returns an endpoint config for `useOmnibarEndpoint` (or documents for one):
+
+```tsx
+import { createSearchIndex, markdownSections, pageTextEndpoint } from 'use-kbd/search'
+import guide from './guide.md?raw'
+
+// Every section of a Markdown doc, linking to its heading
+useOmnibarEndpoint('guide', useMemo(() => createSearchIndex(markdownSections(guide, { url: '/guide' }), { group: 'Guide' }), []))
+
+// The current page's text: picking a hit scrolls to it and highlights it. `root` (default: `document.body`) is an
+// element, held in state by a callback ref (`<main ref={setMain}>`), or a selector.
+const [main, setMain] = useState<HTMLElement | null>(null)
+useOmnibarEndpoint('page', useMemo(() => pageTextEndpoint({ root: main }), [main]))
+```
+
+- **`createSearchIndex(docs, options?)`** indexes `{ id, title, url, text, description?, group? }` documents. A document matches when every word of the query starts a word of its title or text ("arrow gro" finds "Arrow Groups"), or when the query abbreviates its title ("ag"). Rarer words weigh more, and title hits more than text hits; the endpoint keeps that order (`sort: 'none'`). Results carry their best passages (blank-line-separated) as `snippet`s, so rows and `<ResultPreview>` show where the words hit. `index.search(query)` returns the ranked hits directly. It suits a docs site's sections, or a few thousand short documents; for more, or for static sites, use an engine with a chunked index (e.g. Pagefind) from an async endpoint.
+- **`markdownSections(md, { url, group? })`** splits Markdown into one document per heading, as plain text, with `url#anchor` URLs: an explicit `<a id>` in the heading, else GitHub's anchor (so a README's sections link to its headings on GitHub). Each one's `description` is its parent headings. Run it on a `?raw` import, or at build time (writing JSON) for large docs.
+- **`pageTextEndpoint({ root?, ignore?, … })`** searches the page's rendered text at query time (no index to keep current): each paragraph, list item, cell or heading containing the query's words is a result, labeled by the heading above it, in page order (group "On this page"). Picking one scrolls to it and highlights the words (the CSS Custom Highlight API's `::highlight(kbd-search-hit)`, colored by `--kbd-search-hit-bg`) until the next click or key press. The omnibar's own text is skipped, as is anything under `[data-kbd-search-ignore]`.
+
+The [site search demo] searches use-kbd's README this way, plus its own page, with a preview pane. `site/e2e/site-search.spec.ts` covers it.
 
 #### Search box and custom palettes <a id="custom-palettes"></a>
 
