@@ -1,5 +1,7 @@
 # Omnibar as site search: snippets, search-engine recipes, current-page text
 
+Status: done (all four phases; see Phasing for what was built).
+
 ## Goal
 
 Let an app's ⌘K box (modal or `<Omnibar inline>`) find text anywhere on the site, not just actions, and show each hit with surrounding context (a snippet with the match highlighted), so users can judge relevance before choosing.
@@ -87,7 +89,11 @@ Add a `/site-search` route: a `createSearchIndex` over the README's sections (JS
    - `markdownSections(md, { url, group })`: one document per heading, as plain text (link text, code kept, tags and link definitions dropped, table pipes as spaces), anchored by an explicit `<a id>` or GitHub's slug (numbered when repeated), with parent headings (below `#`) as `description`. The demo imports the README with `?raw` and splits it at runtime rather than building JSON; for that, the site's MDX plugin now handles only `.mdx` and Vite's dev server may serve `../README.md`.
    - `pageTextEndpoint({ root, ignore, … })`: walks text nodes under `root` at query time, grouping them by nearest block element (paragraph, list item, cell, heading, …), skipping the omnibar, scripts and `[data-kbd-search-ignore]`, and blocks that aren't rendered. Each block with every query word is an entry, labeled by the heading above it, in page order. Picking one scrolls its first hit to the center and highlights the hits with `CSS.highlights` (`::highlight(kbd-search-hit)`, `--kbd-search-hit-bg`), or selects the first where that API is missing, until the next click or key press. No DOM mutation, so React-owned text nodes are untouched.
    - Demo: `/site-search`, a modal palette with a preview pane over the README (hits link to GitHub anchors) and the page itself. e2e: `site/e2e/site-search.spec.ts` (exact `markdownSections` and `createSearchIndex` output on fixtures; the demo's README rows match the index's hits for the real README; picking a page hit scrolls and highlights it; the palette's own text isn't searched).
-4. README recipes (Pagefind, Algolia, vector).
+4. **Done:** README recipes, "Search engines: Pagefind, Algolia, vector search". As built:
+   - Pagefind: one entry per page (`data().meta.title`, `url`), its `sub_results` as snippets under their headings via `markedSnippet`, scroll-paginated over `search().results`; per-section entries (`flatMap`, `href: s.url`) as a one-line variant. The bundle exists only after `npx pagefind --site dist`, so under a dev server the import fails and the endpoint has no results (a failing endpoint contributes nothing).
+   - Algolia: `liteClient` from `algoliasearch/lite`, `search({ requests: [{ indexName, query, hitsPerPage, page, attributesToSnippet }] })`, snippets from `_snippetResult.content.value` (`<em>`), more pages while `page + 1 < nbPages`.
+   - Vector: a server returning chunks' text and URLs; rows highlight the query's words (`termRanges`); `minQueryLength: 3`.
+   - API details checked against Pagefind's and Algolia's docs; the three snippets typecheck (`--strict`) against use-kbd's types, with Algolia's client stubbed.
 
 ## Decided
 

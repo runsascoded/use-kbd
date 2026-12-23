@@ -142,6 +142,7 @@ function Dashboard() {
 [`CmdkPalette.tsx`]: site/src/components/CmdkPalette.tsx
 [kbar]: https://github.com/timc1/kbar
 [cmdk]: https://github.com/dip/cmdk
+[Algolia]: https://www.algolia.com
 [shadcn-command]: https://ui.shadcn.com/docs/components/radix/command
 [react-hotkeys-hook]: https://github.com/JohannesKlauss/react-hotkeys-hook
 [tinykeys]: https://github.com/jamiebuilds/tinykeys
@@ -691,6 +692,92 @@ useOmnibarEndpoint('page', useMemo(() => pageTextEndpoint({ root: main }), [main
 - **`pageTextEndpoint({ root?, ignore?, … })`** searches the page's rendered text at query time (no index to keep current): each paragraph, list item, cell or heading containing the query's words is a result, labeled by the heading above it, in page order (group "On this page"). Picking one scrolls to it and highlights the words (the CSS Custom Highlight API's `::highlight(kbd-search-hit)`, colored by `--kbd-search-hit-bg`) until the next click or key press. The omnibar's own text is skipped, as is anything under `[data-kbd-search-ignore]`.
 
 The [site search demo] searches use-kbd's README this way, plus its own page, with a preview pane. `site/e2e/site-search.spec.ts` covers it.
+
+#### Search engines: Pagefind, Algolia, vector search <a id="search-engines"></a>
+
+For larger sites, an async endpoint calls a search engine and maps its results to entries; the rows and preview pane work the same. Keep the engine's ranking with `sort: 'none'`; queries are already debounced.
+
+**[Pagefind]** indexes a static site's built HTML into a bundle loaded in chunks, on demand. Run it after your build (`npx pagefind --site dist`, which writes `dist/pagefind/`); there's no bundle under a dev server, so the endpoint finds nothing there (`vite build && npx pagefind --site dist && vite preview` to try it). One entry per page, with its matching sections (split at headings with `id`s) as snippets:
+
+```tsx
+const PAGEFIND = '/pagefind/pagefind.js'
+interface Pagefind {
+  search(query: string): Promise<{ results: Array<{ data(): Promise<PagefindPage> }> }>
+}
+interface PagefindPage {
+  url: string
+  meta: { title: string }
+  sub_results: Array<{ title: string; url: string; excerpt: string }>
+}
+
+useOmnibarEndpoint('pagefind', useMemo(() => ({
+  fetch: async (query, _signal, { offset, limit }) => {
+    const pagefind: Pagefind = await import(/* @vite-ignore */ PAGEFIND)
+    const { results } = await pagefind.search(query)
+    const pages = await Promise.all(results.slice(offset, offset + limit).map(r => r.data()))
+    return {
+      entries: pages.map(page => ({
+        id: page.url,
+        label: page.meta.title,
+        href: page.url,
+        snippet: page.sub_results.map(s => ({ heading: s.title, ...markedSnippet(s.excerpt) })),
+      })),
+      total: results.length,
+    }
+  },
+  group: 'Docs',
+  sort: 'none',
+  pagination: 'scroll',
+  pageSize: 8,
+}), []))
+```
+
+For one entry per section instead, linking to its anchor, `flatMap` the `sub_results` (`href: s.url`).
+
+**[Algolia]**, with its search-only client; its snippets mark hits with `<em>`:
+
+```tsx
+import { liteClient } from 'algoliasearch/lite'
+
+const algolia = liteClient(APP_ID, SEARCH_ONLY_API_KEY)
+interface Hit { objectID: string; title: string; url: string; _snippetResult?: { content?: { value: string } } }
+
+useOmnibarEndpoint('algolia', useMemo(() => ({
+  fetch: async (query, _signal, { offset, limit }) => {
+    const { results } = await algolia.search({
+      requests: [{ indexName: 'docs', query, hitsPerPage: limit, page: offset / limit, attributesToSnippet: ['content:30'] }],
+    })
+    const { hits, page, nbPages } = results[0] as { hits: Hit[]; page: number; nbPages: number }
+    return {
+      entries: hits.map(h => ({
+        id: h.objectID,
+        label: h.title,
+        href: h.url,
+        snippet: h._snippetResult?.content && markedSnippet(h._snippetResult.content.value, { tag: 'em' }),
+      })),
+      hasMore: page + 1 < nbPages,
+    }
+  },
+  group: 'Docs',
+  sort: 'none',
+  pagination: 'scroll',
+}), []))
+```
+
+**Vector (semantic) search**, from your server: it returns the matching chunks' text, with no highlights, so rows highlight the query's words (`termRanges`). Wait for a few characters, since short queries embed poorly:
+
+```tsx
+useOmnibarEndpoint('semantic', useMemo(() => ({
+  fetch: async (query, signal) => {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal })
+    const chunks: Array<{ title: string; url: string; text: string }> = await res.json()
+    return { entries: chunks.map((c, i) => ({ id: `${c.url}#${i}`, label: c.title, href: c.url, snippet: c.text })) }
+  },
+  group: 'Related',
+  minQueryLength: 3,
+  sort: 'none',
+}), []))
+```
 
 #### Search box and custom palettes <a id="custom-palettes"></a>
 
