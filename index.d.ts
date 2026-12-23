@@ -178,6 +178,8 @@ interface ActionDefinition {
     description?: string;
     /** Group for organizing in shortcuts modal (e.g., "Metrics", "Time Range") */
     group?: string;
+    /** The library that registered this action (absent: the app); see `ActionConfig.owner` */
+    owner?: string;
     /** Mode ID this action belongs to (only active when mode is active) */
     mode?: string;
     /** Additional search keywords */
@@ -1434,6 +1436,12 @@ interface KeyConflict {
     type: 'duplicate' | 'prefix';
 }
 /**
+ * Whether two bindings can't both work as bound: the same key, patterns that
+ * can match the same input (`\d d` and `5 d`), or one a prefix of the other
+ * (`g` and `g t`). The pairwise test `findConflicts` applies across a keymap.
+ */
+declare function bindingsCollide(a: string, b: string): boolean;
+/**
  * Find conflicts in a keymap.
  * Detects:
  * - Duplicate: multiple actions bound to the exact same key/sequence
@@ -1615,8 +1623,17 @@ interface ActionConfig {
     label: string;
     /** Longer description (shown in tooltips, omnibar) */
     description?: string;
-    /** Group name for organizing in modal */
+    /** Group name for organizing in modal (default: `owner`, else the id's prefix) */
     group?: string;
+    /**
+     * The library that registers this action, e.g. `'file-tree'` (absent: the
+     * app). A library's default bindings give way to the app's: one that collides
+     * with an app action's binding, or any binding a user set, in the same mode
+     * scope, is dropped. Without a `HotkeysProvider`, owned actions register
+     * nothing, where the app's throw, so a library can use use-kbd without
+     * requiring it of apps.
+     */
+    owner?: string;
     /** Mode ID this action belongs to (only active when mode is active) */
     mode?: string;
     /** Default key bindings (user can override) */
@@ -1707,10 +1724,17 @@ interface RegisteredAction {
     registeredAt: number;
 }
 interface ActionsRegistryValue {
-    /** Register an action. Called by useAction on mount. */
+    /**
+     * Register an action. Called by useAction on mount. Registrations of one id
+     * (a component mounted twice) stack: the latest one is listed and shown, and
+     * the latest enabled one runs.
+     */
     register: (id: string, config: ActionConfig) => void;
-    /** Unregister an action. Called by useAction on unmount. */
-    unregister: (id: string) => void;
+    /**
+     * Unregister an action. Called by useAction on unmount. Pass the object given
+     * to `register` to remove just that registration; without it, the latest goes.
+     */
+    unregister: (id: string, config?: ActionConfig) => void;
     /** Execute an action by ID, optionally with captured digit values */
     execute: (id: string, captures?: number[], event?: KeyboardEvent) => void;
     /** Check if an action is enabled (defaults to true if not set or not found) */
@@ -1719,8 +1743,9 @@ interface ActionsRegistryValue {
      * Update an action's live enabled state without re-registering it (so toggling
      * `enabled` never bumps the registry version / re-renders consumers). Read back
      * by `isActionEnabled`, which the keydown path consults before consuming a key.
+     * `config` picks the registration, as in `unregister`.
      */
-    setActionEnabled: (id: string, enabled: boolean) => void;
+    setActionEnabled: (id: string, enabled: boolean, config?: ActionConfig) => void;
     /** Stable API subset (register/unregister/setActionEnabled) for pure registrants */
     api: ActionsRegistryApi;
     /** Currently registered actions */
@@ -1781,12 +1806,23 @@ declare const ActionsRegistryContext: react.Context<ActionsRegistryValue | null>
  */
 interface ActionsRegistryApi {
     register: (id: string, config: ActionConfig) => void;
-    unregister: (id: string) => void;
-    setActionEnabled: (id: string, enabled: boolean) => void;
+    unregister: (id: string, config?: ActionConfig) => void;
+    setActionEnabled: (id: string, enabled: boolean, config?: ActionConfig) => void;
 }
+/**
+ * An app's changes to an action registered elsewhere (usually by a library):
+ * these fields replace the registrant's. `defaultBindings` replaces its default
+ * bindings (`[]`: none), so users' changes apply on top of it, and resetting
+ * returns to it.
+ */
+type ActionPatch = Pick<ActionConfig, 'label' | 'description' | 'group' | 'defaultBindings' | 'keywords' | 'priority' | 'hideFromModal' | 'sortOrder' | 'mode' | 'protected'>;
+/** Actions' patches by id; `false` drops the action (no bindings, not listed or searchable) */
+type ActionPatches = Record<string, ActionPatch | false>;
 interface UseActionsRegistryOptions {
     /** localStorage key for persisting user overrides */
     storageKey?: string;
+    /** App-level changes to registered actions, by id (see {@link ActionPatch}) */
+    actions?: ActionPatches;
 }
 /**
  * Hook to create an actions registry.
@@ -1840,6 +1876,13 @@ interface HotkeysConfig {
      * registered.
      */
     urlParams?: boolean;
+    /**
+     * Changes to actions registered elsewhere, usually by libraries, by action id:
+     * e.g. `{ 'file-tree:next-page': { defaultBindings: ['n'], group: 'Tree' } }`.
+     * Fields replace the registrant's; `defaultBindings` replaces its defaults
+     * (users' changes still apply on top); `false` drops the action.
+     */
+    actions?: ActionPatches;
 }
 /**
  * Context value for hotkeys.
@@ -1994,6 +2037,8 @@ declare function useMaybeSequenceState(): SequenceStateValue | null;
 interface ArrowGroupConfig {
     label: string;
     group?: string;
+    /** The library registering these actions (see `ActionConfig.owner`) */
+    owner?: string;
     mode?: string;
     description?: string;
     defaultModifiers: ModifierName[];
@@ -2041,6 +2086,8 @@ interface ActionPairEntry {
 interface ActionPairConfig {
     label: string;
     group?: string;
+    /** The library registering these actions (see `ActionConfig.owner`) */
+    owner?: string;
     mode?: string;
     description?: string;
     actions: [ActionPairEntry, ActionPairEntry];
@@ -2235,6 +2282,8 @@ interface ActionTripletEntry {
 interface ActionTripletConfig {
     label: string;
     group?: string;
+    /** The library registering these actions (see `ActionConfig.owner`) */
+    owner?: string;
     mode?: string;
     description?: string;
     actions: [ActionTripletEntry, ActionTripletEntry, ActionTripletEntry];
@@ -2936,4 +2985,4 @@ declare const DEFAULT_BUILTIN_GROUP = "Meta";
  */
 declare const ACTION_MODE_PREFIX = "__mode:";
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionDefinition, type ActionHandler, type ActionHref, type ActionPairConfig, type ActionPairEntry, type ActionPairMeta, type ActionPairShortcut, type ActionRegistry, type ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, type ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, type BindingInfo, type BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, type Direction, Down, type EndpointPagination, type EndpointPaginationInfo, type EndpointPaginationMode, type EndpointQueryResult, type EndpointResponse, type EndpointSortMode, Enter, EntrySnippet, FLOAT_PLACEHOLDER, type FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, type HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, type KeyCombination, type KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, type KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type MatchField, MobileFAB, type MobileFABProps, type ModeConfig, type ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, type ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, type ModifierName, type ModifierType, type Modifiers, type MoveTarget, Omnibar, type OmnibarActionEntry, type OmnibarEndpointAsyncConfig, type OmnibarEndpointConfig, type OmnibarEndpointConfigBase, type OmnibarEndpointSyncConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, type OmnibarEntry, type OmnibarEntryBase, type OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarLinkEntry, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSnippet, Option, type PendingAction, type RecordHotkeyOptions, type RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, type RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, type SeqElem, type SeqElemState, type SeqMatchState, type SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, type UserModeConfig, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, entrySnippets, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionDefinition, type ActionHandler, type ActionHref, type ActionPairConfig, type ActionPairEntry, type ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, type ActionRegistry, type ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, type ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, type BindingInfo, type BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, type Direction, Down, type EndpointPagination, type EndpointPaginationInfo, type EndpointPaginationMode, type EndpointQueryResult, type EndpointResponse, type EndpointSortMode, Enter, EntrySnippet, FLOAT_PLACEHOLDER, type FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, type HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, type KeyCombination, type KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, type KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type MatchField, MobileFAB, type MobileFABProps, type ModeConfig, type ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, type ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, type ModifierName, type ModifierType, type Modifiers, type MoveTarget, Omnibar, type OmnibarActionEntry, type OmnibarEndpointAsyncConfig, type OmnibarEndpointConfig, type OmnibarEndpointConfigBase, type OmnibarEndpointSyncConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, type OmnibarEntry, type OmnibarEntryBase, type OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarLinkEntry, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSnippet, Option, type PendingAction, type RecordHotkeyOptions, type RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, type RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, type SeqElem, type SeqElemState, type SeqMatchState, type SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, type UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, entrySnippets, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };

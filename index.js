@@ -495,6 +495,12 @@ function keySeqsCouldConflict(a, b) {
   }
   return true;
 }
+function bindingsCollide(a, b) {
+  if (a === b) return true;
+  const aSeq = parseKeySeq(a);
+  const bSeq = parseKeySeq(b);
+  return keySeqsCouldConflict(aSeq, bSeq) || keySeqIsPrefix(aSeq, bSeq) || keySeqIsPrefix(bSeq, aSeq) || isPrefix(parseHotkeyString(a), parseHotkeyString(b)) || isPrefix(parseHotkeyString(b), parseHotkeyString(a));
+}
 function findConflicts(keymap, getEffectiveMode) {
   const conflicts = /* @__PURE__ */ new Map();
   const entries = Object.entries(keymap).map(([key, actionOrActions]) => ({
@@ -1022,13 +1028,45 @@ function executionKeyEvent(event) {
 
 // src/ActionsRegistry.ts
 var EXPORT_VERSION = "0.8.0";
+var registrationEnabled = (r) => (r.enabled ?? r.config.enabled) !== false;
 var ActionsRegistryContext = createContext(null);
 var ActionsRegistryApiContext = createContext(null);
+var ownerName = (owner) => owner === void 0 ? "the app" : owner;
 function useActionsRegistry(options = {}) {
   const { storageKey } = options;
   const actionsRef = useRef(/* @__PURE__ */ new Map());
+  const registrationsRef = useRef(/* @__PURE__ */ new Map());
   const [actionsVersion, setActionsVersion] = useState(0);
-  const enabledRef = useRef(/* @__PURE__ */ new Map());
+  const patchesRef = useRef(options.actions);
+  patchesRef.current = options.actions;
+  const patchesKey = JSON.stringify(options.actions ?? {});
+  const patched = (id, source) => {
+    const patch = patchesRef.current?.[id];
+    if (patch === false) return false;
+    if (!patch) return source;
+    const config = Object.defineProperties({}, Object.getOwnPropertyDescriptors(source));
+    return Object.assign(config, patch);
+  };
+  const syncAction = (id) => {
+    const registrations = registrationsRef.current.get(id);
+    if (registrations?.length && patchesRef.current?.[id] !== false) {
+      actionsRef.current.set(id, registrations[registrations.length - 1]);
+    } else {
+      actionsRef.current.delete(id);
+    }
+  };
+  const appliedPatchesKeyRef = useRef(patchesKey);
+  if (appliedPatchesKeyRef.current !== patchesKey) {
+    appliedPatchesKeyRef.current = patchesKey;
+    for (const [id, registrations] of registrationsRef.current) {
+      for (const r of registrations) {
+        const config = patched(id, r.source);
+        r.config = config === false ? r.source : config;
+      }
+      syncAction(id);
+    }
+  }
+  const warnedIdsRef = useRef(/* @__PURE__ */ new Set());
   const [overrides, setOverrides] = useState(() => {
     if (!storageKey || typeof window === "undefined") return {};
     try {
@@ -1219,30 +1257,53 @@ function useActionsRegistry(options = {}) {
   }, [storageKey]);
   const register = useCallback((id, config) => {
     dbg.registry("register: %s (bindings: %o, group: %s)", id, config.defaultBindings, config.group);
-    actionsRef.current.set(id, {
-      config,
-      registeredAt: Date.now()
-    });
+    const registrations = [
+      ...registrationsRef.current.get(id) ?? [],
+      { config: patched(id, config) || config, source: config, registeredAt: Date.now() }
+    ];
+    registrationsRef.current.set(id, registrations);
+    syncAction(id);
+    const owners = [...new Set(registrations.map((r) => r.source.owner))];
+    if (owners.length > 1 && !warnedIdsRef.current.has(id)) {
+      warnedIdsRef.current.add(id);
+      console.warn(`[use-kbd] action "${id}" is registered by ${owners.map(ownerName).join(" and ")}; give one of them another id`);
+    }
     setActionsVersion((v) => v + 1);
   }, []);
-  const unregister = useCallback((id) => {
+  const findRegistration = (id, config) => {
+    const registrations = registrationsRef.current.get(id);
+    if (!registrations) return void 0;
+    return config ? registrations.find((r) => r.source === config) : registrations[registrations.length - 1];
+  };
+  const unregister = useCallback((id, config) => {
     dbg.registry("unregister: %s", id);
-    actionsRef.current.delete(id);
-    enabledRef.current.delete(id);
+    const registration = findRegistration(id, config);
+    if (!registration) return;
+    const rest = registrationsRef.current.get(id).filter((r) => r !== registration);
+    if (rest.length) registrationsRef.current.set(id, rest);
+    else registrationsRef.current.delete(id);
+    syncAction(id);
     setActionsVersion((v) => v + 1);
   }, []);
+  const runnable = (id) => {
+    if (!actionsRef.current.has(id)) return void 0;
+    const registrations = registrationsRef.current.get(id) ?? [];
+    for (let i = registrations.length - 1; i >= 0; i--) {
+      if (registrationEnabled(registrations[i])) return registrations[i];
+    }
+    return void 0;
+  };
   const isActionEnabled = useCallback((id) => {
-    const live = enabledRef.current.get(id);
-    if (live !== void 0) return live;
-    const action = actionsRef.current.get(id);
-    return action?.config.enabled !== false;
+    if (!actionsRef.current.has(id)) return true;
+    return runnable(id) !== void 0;
   }, []);
-  const setActionEnabled = useCallback((id, enabled) => {
-    enabledRef.current.set(id, enabled);
+  const setActionEnabled = useCallback((id, enabled, config) => {
+    const registration = findRegistration(id, config);
+    if (registration) registration.enabled = enabled;
   }, []);
   const execute = useCallback((id, captures, event) => {
-    const action = actionsRef.current.get(id);
-    if (action && isActionEnabled(id)) {
+    const action = runnable(id);
+    if (action) {
       dbg.registry("execute: %s (captures: %o)", id, captures);
       if (action.config.handler) action.config.handler(event, captures);
       else {
@@ -1250,7 +1311,7 @@ function useActionsRegistry(options = {}) {
         if (href) window.location.assign(href);
       }
     }
-  }, [isActionEnabled]);
+  }, []);
   const keymap = useMemo(() => {
     const map = {};
     const addToKey = (key, actionId) => {
@@ -1264,24 +1325,32 @@ function useActionsRegistry(options = {}) {
         map[key] = actionId;
       }
     };
+    const strong = [];
+    const libraryDefaults = [];
     for (const [id, { config }] of actionsRef.current) {
+      const removedForAction = removedDefaults[id] ?? [];
       for (const binding of config.defaultBindings ?? []) {
-        const removedForAction = removedDefaults[id] ?? [];
         if (removedForAction.includes(binding)) continue;
-        addToKey(binding, id);
+        (config.owner === void 0 ? strong : libraryDefaults).push({ key: binding, id });
       }
     }
     for (const [key, actionOrActions] of Object.entries(overrides)) {
-      if (actionOrActions === "") ; else {
-        const actions2 = Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions];
-        for (const actionId of actions2) {
-          addToKey(key, actionId);
-        }
+      if (actionOrActions === "") continue;
+      for (const id of Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions]) {
+        strong.push({ key, id });
       }
     }
+    const yielded = libraryDefaults.filter(({ key, id }) => strong.some(
+      (other) => other.id !== id && getEffectiveMode(other.id) === getEffectiveMode(id) && bindingsCollide(key, other.key)
+    ));
+    if (yielded.length) dbg.registry("library defaults yielding to app/user bindings: %o", yielded);
+    const isDefault = (b) => actionsRef.current.get(b.id)?.config.defaultBindings?.includes(b.key) ?? false;
+    for (const b of strong.filter(isDefault)) addToKey(b.key, b.id);
+    for (const b of libraryDefaults) if (!yielded.includes(b)) addToKey(b.key, b.id);
+    for (const b of strong.filter((b2) => !isDefault(b2))) addToKey(b.key, b.id);
     dbg.registry("keymap recomputed: %d bindings, %d actions", Object.keys(map).length, actionsRef.current.size);
     return map;
-  }, [actionsVersion, overrides, removedDefaults]);
+  }, [actionsVersion, patchesKey, overrides, removedDefaults, getEffectiveMode]);
   const actionRegistry = useMemo(() => {
     const registry = {};
     for (const [id, { config }] of actionsRef.current) {
@@ -1291,7 +1360,8 @@ function useActionsRegistry(options = {}) {
           return config.href;
         },
         description: config.description,
-        group: config.group,
+        group: config.group ?? config.owner,
+        owner: config.owner,
         mode: config.mode,
         keywords: config.keywords,
         searchText: config.searchText,
@@ -1306,7 +1376,7 @@ function useActionsRegistry(options = {}) {
       };
     }
     return registry;
-  }, [actionsVersion]);
+  }, [actionsVersion, patchesKey]);
   const getBindingsForAction = useCallback((actionId) => {
     const bindings = [];
     for (const [key, action] of Object.entries(keymap)) {
@@ -1446,7 +1516,7 @@ function useActionsRegistry(options = {}) {
   }, [updateOverrides, updateRemovedDefaults, setModeCustomizations]);
   const actions = useMemo(() => {
     return new Map(actionsRef.current);
-  }, [actionsVersion]);
+  }, [actionsVersion, patchesKey]);
   const api = useMemo(() => ({
     register,
     unregister,
@@ -2237,7 +2307,7 @@ function useHotkeys(keymap, handlers, options = {}) {
 }
 function useAction(id, config) {
   const registry = useContext(ActionsRegistryApiContext);
-  if (!registry) {
+  if (!registry && config.owner === void 0) {
     throw new Error("useAction must be used within a HotkeysProvider");
   }
   const registryRef = useRef(registry);
@@ -2246,8 +2316,10 @@ function useAction(id, config) {
   configRef.current = config;
   const enabledRef = useRef(config.enabled ?? true);
   enabledRef.current = config.enabled ?? true;
+  const registeredRef = useRef();
   useEffect(() => {
-    registryRef.current.register(id, {
+    if (!registryRef.current) return;
+    const registered = {
       ...config,
       get href() {
         return configRef.current.href;
@@ -2262,9 +2334,12 @@ function useAction(id, config) {
           }
         }
       }
-    });
+    };
+    registeredRef.current = registered;
+    const registry2 = registryRef.current;
+    registry2.register(id, registered);
     return () => {
-      registryRef.current.unregister(id);
+      registry2.unregister(id, registered);
     };
   }, [
     id,
@@ -2272,6 +2347,7 @@ function useAction(id, config) {
     config.description,
     config.searchText,
     config.group,
+    config.owner,
     config.mode,
     // Compare bindings by value
     JSON.stringify(config.defaultBindings),
@@ -2285,12 +2361,12 @@ function useAction(id, config) {
     config.sortOrder
   ]);
   useEffect(() => {
-    registryRef.current.setActionEnabled(id, config.enabled ?? true);
+    registryRef.current?.setActionEnabled(id, config.enabled ?? true, registeredRef.current);
   }, [id, config.enabled]);
 }
 function useActions(actions) {
   const registry = useContext(ActionsRegistryApiContext);
-  if (!registry) {
+  if (!registry && Object.values(actions).some((c) => c.owner === void 0)) {
     throw new Error("useActions must be used within a HotkeysProvider");
   }
   const registryRef = useRef(registry);
@@ -2301,9 +2377,13 @@ function useActions(actions) {
   for (const [id, config] of Object.entries(actions)) {
     enabledRef.current[id] = config.enabled ?? true;
   }
+  const registeredRef = useRef({});
   useEffect(() => {
+    const registry2 = registryRef.current;
+    if (!registry2) return;
+    const registered = {};
     for (const [id, config] of Object.entries(actions)) {
-      registryRef.current.register(id, {
+      registered[id] = {
         ...config,
         get href() {
           return configsRef.current[id]?.href;
@@ -2318,11 +2398,13 @@ function useActions(actions) {
             }
           }
         }
-      });
+      };
+      registry2.register(id, registered[id]);
     }
+    registeredRef.current = registered;
     return () => {
-      for (const id of Object.keys(actions)) {
-        registryRef.current.unregister(id);
+      for (const [id, config] of Object.entries(registered)) {
+        registry2.unregister(id, config);
       }
     };
   }, [
@@ -2334,6 +2416,7 @@ function useActions(actions) {
         c.description,
         c.searchText,
         c.group,
+        c.owner,
         c.mode,
         c.defaultBindings,
         c.keywords,
@@ -2352,7 +2435,7 @@ function useActions(actions) {
   );
   useEffect(() => {
     for (const [id, config] of Object.entries(actions)) {
-      registryRef.current.setActionEnabled(id, config.enabled ?? true);
+      registryRef.current?.setActionEnabled(id, config.enabled ?? true, registeredRef.current[id]);
     }
   }, [enabledKey]);
 }
@@ -2505,11 +2588,15 @@ function formatValue(value) {
 }
 function valueText(p) {
   if (p.state === "absent") {
-    if (p.defaultRaw !== void 0) return `default: ${p.defaultLabel ? `${p.defaultRaw} \xB7 ${p.defaultLabel}` : p.defaultRaw}`;
-    return p.value === void 0 || p.value === null ? "not set" : `default: ${formatValue(p.value)}`;
+    if (p.defaultRaw !== void 0 && p.defaultRaw !== "") return `default: ${p.defaultLabel ? `${p.defaultRaw} \xB7 ${p.defaultLabel}` : p.defaultRaw}`;
+    return p.value === void 0 || p.value === null || p.value === "" ? "not set" : `default: ${formatValue(p.value)}`;
   }
   if (p.valueLabels) return p.raw.split(",").map((v, i) => p.valueLabels[i] ?? v).join(", ");
   return p.valueLabel;
+}
+var ownerName2 = (owner) => owner == null ? "the app" : owner;
+function conflictText({ key, owners }, strategy) {
+  return `${strategy === "hash" ? "#" : "?"}${key}= is read by ${owners.map(ownerName2).join(" and ")}, which share its value`;
 }
 var descriptionNode = (d) => typeof d === "string" || typeof d === "number" || isValidElement(d) ? d : void 0;
 function CopyButton({ text }) {
@@ -2547,7 +2634,8 @@ function ParamRow({ param: p, focused }) {
       (p.state === "stale" || p.state === "malformed") && /* @__PURE__ */ jsx("span", { className: "kbd-url-param-canonical", title: "What this value normalizes to", children: p.canonical === void 0 ? "default" : assignment(p.key, p.canonical, p.multi) }),
       p.raw !== void 0 && /* @__PURE__ */ jsx(CopyButton, { text: value })
     ] }),
-    description !== void 0 && /* @__PURE__ */ jsx("div", { className: "kbd-url-param-description", children: description })
+    description !== void 0 && /* @__PURE__ */ jsx("div", { className: "kbd-url-param-description", children: description }),
+    p.conflicts?.map((c) => /* @__PURE__ */ jsx("div", { className: "kbd-url-param-conflict", children: conflictText(c, p.strategy) }, c.key))
   ] });
 }
 function UnknownRow({ param: u, focused }) {
@@ -2556,6 +2644,16 @@ function UnknownRow({ param: u, focused }) {
     /* @__PURE__ */ jsx("code", { className: "kbd-url-param-value", children: value }),
     /* @__PURE__ */ jsx(CopyButton, { text: `${u.key}=${u.raw}` })
   ] }) });
+}
+function byOwner(params) {
+  const groups = /* @__PURE__ */ new Map([[void 0, []]]);
+  for (const p of params) {
+    const group = groups.get(p.owner) ?? [];
+    group.push(p);
+    groups.set(p.owner, group);
+  }
+  const [app, ...libraries] = [...groups];
+  return [app, ...libraries.sort(([a], [b]) => a.localeCompare(b))];
 }
 function UrlParamsModal({ handle, focusKey, onClose }) {
   const { query, hash, unknown } = useReflection(handle);
@@ -2567,20 +2665,21 @@ function UrlParamsModal({ handle, focusKey, onClose }) {
   const onBackdrop = useCallback((e) => {
     if (e.target === e.currentTarget) onClose();
   }, [onClose]);
+  const rows = (params) => params.map((p) => /* @__PURE__ */ jsx(ParamRow, { param: p, focused: p.key === focusKey }, p.key));
   const groups = [
-    ["Parameters", query.map((p) => /* @__PURE__ */ jsx(ParamRow, { param: p, focused: p.key === focusKey }, p.key))],
-    ["Hash parameters", hash.map((p) => /* @__PURE__ */ jsx(ParamRow, { param: p, focused: p.key === focusKey }, p.key))],
+    ...byOwner(query).map(([owner, params]) => [owner === void 0 ? "Parameters" : `${owner} parameters`, rows(params)]),
+    ...byOwner(hash).map(([owner, params]) => [owner === void 0 ? "Hash parameters" : `${owner} hash parameters`, rows(params)]),
     ["Unrecognized", unknown.map((u) => /* @__PURE__ */ jsx(UnknownRow, { param: u, focused: u.key === focusKey }, `${u.strategy}:${u.key}`))]
   ];
-  const shown = groups.filter(([, rows]) => rows.length);
+  const shown = groups.filter(([, rows2]) => rows2.length);
   return /* @__PURE__ */ jsx("div", { className: "kbd-backdrop", onClick: onBackdrop, children: /* @__PURE__ */ jsxs("div", { ref: modalRef, className: "kbd-modal kbd-url-params", role: "dialog", "aria-modal": "true", "aria-label": "URL parameters", tabIndex: -1, children: [
     /* @__PURE__ */ jsxs("div", { className: "kbd-modal-header", children: [
       /* @__PURE__ */ jsx("h2", { className: "kbd-modal-title", children: "URL parameters" }),
       /* @__PURE__ */ jsx("button", { className: "kbd-modal-close", onClick: onClose, "aria-label": "Close", children: "\xD7" })
     ] }),
-    shown.length ? shown.map(([title, rows]) => /* @__PURE__ */ jsxs("div", { className: "kbd-group", children: [
+    shown.length ? shown.map(([title, rows2]) => /* @__PURE__ */ jsxs("div", { className: "kbd-group", children: [
       /* @__PURE__ */ jsx("h3", { className: "kbd-group-title", children: title }),
-      rows
+      rows2
     ] }, title)) : /* @__PURE__ */ jsx("p", { className: "kbd-hint", children: "This page reads no URL parameters." })
   ] }) });
 }
@@ -2595,7 +2694,7 @@ function searchReflection(query, { query: q, hash, unknown }, open) {
   for (const p of [...q, ...hash]) {
     const description = typeof p.description === "string" ? p.description : void 0;
     const valueLabels = Object.values(p.values ?? {});
-    if (!wordPrefixMatch(query, [p.key, p.label, p.raw, description, ...valueLabels])) continue;
+    if (!wordPrefixMatch(query, [p.key, p.label, p.raw, description, p.owner, ...valueLabels])) continue;
     const value = p.raw === void 0 ? p.key : assignment(p.key, p.raw, p.multi);
     const text = valueText(p);
     const label = `${p.label ? `${p.label}: ` : ""}${value}${text === void 0 ? "" : ` (${text})`}`;
@@ -2603,7 +2702,7 @@ function searchReflection(query, { query: q, hash, unknown }, open) {
       id: `${p.strategy}:${p.key}`,
       label,
       description,
-      keywords: [p.key, ...valueLabels],
+      keywords: [p.key, ...p.owner ? [p.owner] : [], ...valueLabels],
       handler: () => open(p.key)
     });
   }
@@ -2663,7 +2762,8 @@ var DEFAULT_CONFIG = {
   minViewportWidth: false,
   // Don't disable based on viewport; use enableOnTouch instead
   enableOnTouch: false,
-  urlParams: true
+  urlParams: true,
+  actions: {}
 };
 function HotkeysProvider({
   config: configProp = {},
@@ -2673,7 +2773,7 @@ function HotkeysProvider({
     ...DEFAULT_CONFIG,
     ...configProp
   }), [configProp]);
-  const registry = useActionsRegistry({ storageKey: config.storageKey });
+  const registry = useActionsRegistry({ storageKey: config.storageKey, actions: config.actions });
   const modesRegistry = useModesRegistry();
   const endpointsRegistry = useOmnibarEndpointsRegistry();
   const [isEnabled, setIsEnabled] = useState(true);
@@ -2834,8 +2934,8 @@ function HotkeysProvider({
   }, [keymap, activeMode, modesRegistry.modes, registry.actions, conflicts, config.disableConflicts]);
   const handlers = useMemo(() => {
     const map = {};
-    for (const [id, action] of registry.actions) {
-      map[id] = action.config.handler ?? ((e, captures) => registry.execute(id, captures, e));
+    for (const id of registry.actions.keys()) {
+      map[id] = (e, captures) => registry.execute(id, captures, e);
     }
     if (activeMode) {
       map["__mode:exit"] = () => {
@@ -2992,6 +3092,7 @@ function useArrowGroup(id, config) {
   const {
     label,
     group,
+    owner,
     mode,
     description,
     defaultModifiers,
@@ -3010,6 +3111,7 @@ function useArrowGroup(id, config) {
       result[`${id}-${dir}`] = {
         label: `${label} ${dir}`,
         group,
+        owner,
         mode,
         description,
         defaultBindings: allBindings,
@@ -3024,6 +3126,7 @@ function useArrowGroup(id, config) {
     id,
     label,
     group,
+    owner,
     mode,
     description,
     JSON.stringify(defaultModifiers),
@@ -3038,6 +3141,7 @@ function useActionPair(id, config) {
   const {
     label,
     group,
+    owner,
     mode,
     description,
     actions: [actionA, actionB],
@@ -3049,6 +3153,7 @@ function useActionPair(id, config) {
     const makeConfig = (entry, index) => ({
       label: entry.label ?? `${label} ${index === 0 ? "a" : "b"}`,
       group,
+      owner,
       mode,
       description,
       defaultBindings: entry.defaultBindings,
@@ -3067,6 +3172,7 @@ function useActionPair(id, config) {
     id,
     label,
     group,
+    owner,
     mode,
     description,
     JSON.stringify(keywords),
@@ -3329,6 +3435,7 @@ function useActionTriplet(id, config) {
   const {
     label,
     group,
+    owner,
     mode,
     description,
     actions: [actionA, actionB, actionC],
@@ -3340,6 +3447,7 @@ function useActionTriplet(id, config) {
     const makeConfig = (entry, index) => ({
       label: entry.label ?? `${label} ${SUFFIXES[index]}`,
       group,
+      owner,
       mode,
       description,
       defaultBindings: entry.defaultBindings,
@@ -3359,6 +3467,7 @@ function useActionTriplet(id, config) {
     id,
     label,
     group,
+    owner,
     mode,
     description,
     JSON.stringify(keywords),
@@ -6795,10 +6904,15 @@ var CONFLICT_RELATIONS = [
   ["prefix of: ", "is a prefix of"]
 ];
 function conflictLines(actionId, conflictActions, keymap, actionRegistry) {
+  const nameOf = (id) => {
+    const action = actionRegistry?.[id];
+    if (!action?.label) return void 0;
+    return action.owner ? `${action.label} \xB7 ${action.owner}` : action.label;
+  };
   const labelFor = (key) => {
     const a = keymap[key];
     const ids = Array.isArray(a) ? a : a != null ? [a] : [];
-    const labels = ids.map((id) => actionRegistry?.[id]?.label).filter((l) => !!l);
+    const labels = ids.map(nameOf).filter((l) => !!l);
     return labels.length ? ` (${labels.join(", ")})` : "";
   };
   const lines = [];
@@ -6814,7 +6928,7 @@ function conflictLines(actionId, conflictActions, keymap, actionRegistry) {
         lines.push(line);
       }
     } else if (entry !== actionId) {
-      const label = actionRegistry?.[entry]?.label;
+      const label = nameOf(entry);
       if (label && !alsoTriggers.includes(label)) alsoTriggers.push(label);
     }
   }
@@ -8229,6 +8343,6 @@ function ShortcutsModal({
   ] }) }) });
 }
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, ActionsRegistryContext, Alt, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Down, Enter, EntrySnippet, FLOAT_PLACEHOLDER, HOST_TOGGLE_KEYWORDS, Highlight, HostToggle, HotkeysProvider, Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key, KeybindingEditor, Left, LookupModal, MobileFAB, ModeIndicator, ModesRegistryContext, ModifierIcon, Omnibar, OmnibarEndpointsRegistryContext, Option, ResultContext, ResultSnippet, Right, SNIPPET_FIELDS, SearchIcon2 as SearchIcon, SearchTrigger, SequenceModal, Shift, ShortcutsModal, SpeedDial, Up, bindingHasPlaceholders, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, entrySnippets, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, ActionsRegistryContext, Alt, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Down, Enter, EntrySnippet, FLOAT_PLACEHOLDER, HOST_TOGGLE_KEYWORDS, Highlight, HostToggle, HotkeysProvider, Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key, KeybindingEditor, Left, LookupModal, MobileFAB, ModeIndicator, ModesRegistryContext, ModifierIcon, Omnibar, OmnibarEndpointsRegistryContext, Option, ResultContext, ResultSnippet, Right, SNIPPET_FIELDS, SearchIcon2 as SearchIcon, SearchTrigger, SequenceModal, Shift, ShortcutsModal, SpeedDial, Up, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, countPlaceholders, createTwoColumnRenderer, entrySnippets, extractCaptures, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isDigitPlaceholder, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

@@ -304,6 +304,13 @@
   font-size: 0.8125rem;
 }
 
+/* Another owner's param reads the same URL key */
+.kbd-url-param-conflict {
+  margin-top: 2px;
+  color: var(--kbd-warning);
+  font-size: 0.8125rem;
+}
+
 /* === Action rows === */
 .kbd-action {
   display: flex;
