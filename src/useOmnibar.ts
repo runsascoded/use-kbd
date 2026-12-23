@@ -43,6 +43,13 @@ export interface RemoteOmnibarResult {
 }
 
 /**
+ * The omnibar's selected result: a local action, or an endpoint entry (e.g. for a preview pane)
+ */
+export type OmnibarSelection =
+  | { type: 'local', result: ActionSearchResult }
+  | { type: 'remote', result: RemoteOmnibarResult }
+
+/**
  * Pagination info for an endpoint's results group
  */
 export interface EndpointPaginationInfo {
@@ -120,6 +127,8 @@ export interface UseOmnibarResult {
   loadMore: (endpointId: string) => void
   /** Currently selected result index (across local + remote) */
   selectedIndex: number
+  /** The selected result (`null` when there are none) */
+  selected: OmnibarSelection | null
   /** Total number of results (local + remote) */
   totalResults: number
   /** Select the next result */
@@ -600,15 +609,33 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
   // Total results count
   const totalResults = results.length + remoteResults.length
 
+  const selected = useMemo((): OmnibarSelection | null => {
+    if (selectedIndex < results.length) {
+      const result = results[selectedIndex]
+      return result ? { type: 'local', result } : null
+    }
+    const result = remoteResults[selectedIndex - results.length]
+    return result ? { type: 'remote', result } : null
+  }, [results, remoteResults, selectedIndex])
+
   // Sequence completions (based on pending keys from main hotkey handler, not omnibar)
   const completions = useMemo(() => {
     return getSequenceCompletions(pendingKeys, keymap, actions, isEnabled)
   }, [pendingKeys, keymap, actions, isEnabled])
 
-  // Reset selection when results change
+  // A new query selects the first result. New results for the same query (an endpoint answering, another page
+  // loading) keep the selected one, where it still is.
+  const selectedIdRef = useRef<string | null>(null)
+  const selectedQueryRef = useRef(query)
   useEffect(() => {
-    setSelectedIndex(0)
-  }, [results, remoteResults])
+    const id = selectedQueryRef.current === query ? selectedIdRef.current : null
+    selectedQueryRef.current = query
+    const i = id === null ? -1 : [...results, ...remoteResults].findIndex(r => r.id === id)
+    setSelectedIndex(max(i, 0))
+  }, [query, results, remoteResults])
+  useEffect(() => {
+    selectedIdRef.current = selected?.result.id ?? null
+  }, [selected])
 
   const open = useCallback(() => {
     setIsOpen(true)
@@ -767,6 +794,7 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
     endpointPagination,
     loadMore,
     selectedIndex,
+    selected,
     totalResults,
     selectNext,
     selectPrev,

@@ -48,7 +48,7 @@ export { countPlaceholders, extractCaptures, isDigitPlaceholder } from './types'
 
 export type { HandlerMap, HotkeyHandler, HotkeyMap, UseHotkeysOptions, UseHotkeysResult } from './useHotkeys'
 export type { UseEditableHotkeysOptions, UseEditableHotkeysResult } from './useEditableHotkeys'
-export type { EndpointPaginationInfo, RemoteOmnibarResult, UseOmnibarOptions, UseOmnibarResult } from './useOmnibar'
+export type { EndpointPaginationInfo, OmnibarSelection, RemoteOmnibarResult, UseOmnibarOptions, UseOmnibarResult } from './useOmnibar'
 export type {
   BindingInfo,
   KeybindingEditorProps,
@@ -57,7 +57,7 @@ export type {
 export type { ActionPairShortcut, ActionShortcut, ActionTripletShortcut, ArrowGroupShortcut, GroupRenderer, GroupRendererProps, ShortcutEntry, ShortcutGroup, ShortcutsModalProps, ShortcutsModalRenderProps, TooltipComponent, TooltipProps } from './ShortcutsModal'
 export type { TwoColumnConfig, TwoColumnRow } from './TwoColumnRenderer'
 export { createTwoColumnRenderer } from './TwoColumnRenderer'
-export type { OmnibarProps, OmnibarRenderProps, OmnibarResultRenderState } from './Omnibar'
+export type { OmnibarPreviewState, OmnibarProps, OmnibarRenderProps, OmnibarResultRenderState } from './Omnibar'
 
 // HotkeysProvider (high-level integration with dynamic action registration)
 export type { HotkeysConfig, HotkeysContextValue, HotkeysProviderProps, SequenceStateValue } from './HotkeysProvider'
@@ -123,7 +123,7 @@ export type { SpeedDialAction, SpeedDialProps, SpeedDialTooltipProps } from './S
 export { SearchTrigger, SearchIcon } from './SearchTrigger'
 export type { SearchTriggerProps } from './SearchTrigger'
 export { Omnibar } from './Omnibar'
-export { Highlight, ResultSnippet, EntrySnippet, ResultContext, contextMatch, entrySnippets, SNIPPET_FIELDS } from './OmnibarResultContent'
+export { BindingBadge, Highlight, ResultSnippet, EntrySnippet, ResultContext, ResultPreview, contextMatch, entrySnippets, SNIPPET_FIELDS } from './OmnibarResultContent'
 export type { ResultContextHit } from './OmnibarResultContent'
 export { SequenceModal } from './SequenceModal'
 export { ShortcutsModal } from './ShortcutsModal'

@@ -136,6 +136,7 @@ function Dashboard() {
 [library actions demo]: https://kbd.rbw.sh/library-actions
 [search box demo]: https://kbd.rbw.sh/search-box
 [details demo]: https://kbd.rbw.sh/search-box?details=context
+[preview demo]: https://kbd.rbw.sh/search-box?preview
 [cmdk demo]: https://kbd.rbw.sh/cmdk
 [`CmdkPalette.tsx`]: site/src/components/CmdkPalette.tsx
 [kbar]: https://github.com/timc1/kbar
@@ -646,6 +647,27 @@ useOmnibarEndpoint('docs', {
 
 The [search box demo] searches a stand-in docs index ("api keys"); [`?details=context`][details demo] shows the two hooks above. `site/e2e/result-details.spec.ts` covers both, plus `markedSnippet`, `termRanges` and `entrySnippets`.
 
+#### Preview pane <a id="preview-pane"></a>
+
+`renderPreview` adds a pane beside the results showing the selected one, with more context than a row has room for, like Raycast's or Alfred's. It's called with the selection, local or endpoint (`{ type: 'local' | 'remote', result }`), and the query. `<ResultPreview>` is a reference implementation: the title, group, URL, description, an action's bindings, and up to 5 hits with wider context (an entry's `snippet`s under their headings, or an action's matching text and keywords):
+
+```tsx
+<Omnibar renderPreview={(selected, { query }) => <ResultPreview selected={selected} query={query} />} />
+
+// Or your own, e.g. ResultPreview plus a page's metadata
+<Omnibar renderPreview={(selected, { query }) => <>
+  <ResultPreview selected={selected} query={query} max={3} />
+  {selected.type === 'remote' && <PageMeta url={selected.result.entry.href} />}
+</>} />
+```
+
+- The pane is shown while there are results; when `renderPreview` returns `null` it stays, empty, so the list doesn't change width as the selection moves.
+- A modal palette with a preview widens to 860px (`--kbd-omnibar-preview-max-width`). Below 560px of palette width, the pane stacks under the results (a container query, so it applies to a narrow `inline` dropdown too). It's hidden on touch-only devices, where nothing moves the selection.
+- An `inline` palette's dropdown is as wide as its input (at least 320px). For room beside the results, widen `.kbd-omnibar-dropdown`, e.g. position it against your nav instead of the box: `nav { position: relative } nav .kbd-omnibar-with-preview { position: static }`.
+- Custom palettes get the same selection as `selected` (from `useOmnibar`, or `<Omnibar>`'s render props).
+
+A new query selects its first result; results arriving for the same query (an endpoint answering, another page loading) keep the selection where it is. [`?preview`][preview demo] adds the pane to the search box demo; `site/e2e/result-preview.spec.ts` covers it.
+
 #### Search box and custom palettes <a id="custom-palettes"></a>
 
 **A search box in the page.** `<Omnibar inline />` renders the palette in the page flow, e.g. in a top nav, instead of as a modal ([search box demo]). The input is always visible, and results drop down below it while it's active. ⌘K, `SpeedDial` and `SearchTrigger` focus it, and ⌘K again, Escape, running a result, or clicking elsewhere hands the keyboard back to the page. Mount it instead of the modal `<Omnibar>`, not alongside it.
@@ -657,7 +679,7 @@ The [search box demo] searches a stand-in docs index ("api keys"); [`?details=co
 </nav>
 ```
 
-**Your own palette UI, e.g. [cmdk] or shadcn's `Command`.** Pass `<Omnibar>` a render function. It keeps the use-kbd side (⌘K, ranking, endpoints, recents, running the chosen action, Escape) and hands you `query` / `setQuery`, `results`, `remoteResults`, `execute`, `close` and `inputRef`. Turn off cmdk's own filtering, since use-kbd has already ranked the results ([cmdk demo], source: [`CmdkPalette.tsx`]):
+**Your own palette UI, e.g. [cmdk] or shadcn's `Command`.** Pass `<Omnibar>` a render function. It keeps the use-kbd side (⌘K, ranking, endpoints, recents, running the chosen action, Escape) and hands you `query` / `setQuery`, `results`, `remoteResults`, `selected`, `execute`, `close` and `inputRef`. Turn off cmdk's own filtering, since use-kbd has already ranked the results ([cmdk demo], source: [`CmdkPalette.tsx`]):
 
 ```tsx
 <Omnibar>

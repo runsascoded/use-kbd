@@ -23,6 +23,16 @@
 .search-box-demo-search {
   margin-left: auto;
   width: 280px;
+
+  // With a preview pane, the dropdown spans the nav (positioned against it, not the box), so the pane fits beside
+  // the results
+  .kbd-omnibar-with-preview {
+    position: static;
+  }
+}
+
+.search-box-demo-nav {
+  position: relative;
 }
 
 .cmdk-backdrop {

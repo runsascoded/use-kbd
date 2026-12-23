@@ -29,7 +29,7 @@ Each row has a **details** area under its label: the context that helps a user j
   - `<ResultSnippet>`: one highlighted window around the best hit (the default details).
   - `<ResultContext>`: several hits with their headings, e.g. Pagefind's `sub_results` or a local result's `matches` across fields.
   - `<ResultPreview>`: a pane with the title, URL, and the best few snippets, for `renderPreview`.
-- `state` passed to `renderDetails` / `renderPreview`: `{ selected, query }`, as for `renderResult`.
+- `state` passed to `renderDetails`: `{ selected, query }`, as for `renderResult`; `renderPreview` gets the selected result and `{ query }`.
 
 ### 2. Helpers that turn engine output into `{ text, ranges }`
 
@@ -74,7 +74,12 @@ Add a `/site-search` route: a `createSearchIndex` over the README's sections (JS
    - `<EntrySnippet>` (an entry's first snippet, windowed, 2 lines) joins the existing `<ResultSnippet>` (a local field match). `<ResultContext hits>` shows several hits under headings, and `entrySnippets(snippet, query)` normalizes an entry's snippets for it.
    - `markedSnippet(html, { tag })` and `termRanges(text, query)`.
    - Demo: `/search-box` searches a stand-in full-text docs index whose `<mark>` excerpts go through `markedSnippet`, and `?details=context` uses both hooks. `site/e2e/result-details.spec.ts` covers it.
-2. `renderPreview` and `<ResultPreview>`.
+2. **Done:** `renderPreview` and `<ResultPreview>`. As built:
+   - One prop, `renderPreview(selected, { query })`, over a union `OmnibarSelection = { type: 'local' | 'remote', result }`: unlike a row's details, the pane shows whichever result is selected. `useOmnibar` and `<Omnibar>`'s render props also return `selected`, for custom palettes.
+   - The pane is shown while there are results, and stays (empty) when `renderPreview` returns `null`, so the list keeps its width as the selection moves. A modal palette with a preview widens to 860px (`--kbd-omnibar-preview-max-width`); a container query stacks the pane under the results below 560px of palette width (covering a narrow `inline` dropdown too); it's hidden on touch-only devices. An `inline` dropdown is as wide as its box, so apps widen `.kbd-omnibar-dropdown` for a side-by-side pane (the demo positions it against its nav).
+   - `<ResultPreview selected query max=5 radius=160>`: title, group, URL (`href`, resolved), description (highlighted where it matched), an action's bindings (`<BindingBadge>`, now exported), and hits: an entry's `snippet`s, then `searchText` / keyword matches.
+   - Fix found on the way: `useOmnibar` reset the selection whenever results changed, so an endpoint answering (even with nothing) after the user arrowed down jumped it back to the top. Now a new query selects the first result, and results changing for the same query keep the selected one, by id.
+   - Demo: `/search-box?preview`. e2e: `site/e2e/result-preview.spec.ts` (pane contents following the selection, layout at two widths, touch, `<ResultPreview>` markup, the selection fix).
 3. `use-kbd/search`: `createSearchIndex` and `usePageTextEndpoint`, with the demo.
 4. README recipes (Pagefind, Algolia, vector).
 
