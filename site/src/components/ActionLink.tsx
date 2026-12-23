@@ -81,7 +81,7 @@ export function ActionLink({
     const registry = registryRef.current
     if (!registry) return
 
-    registry.register(effectiveActionId, {
+    const registered = {
       label: effectiveLabel,
       href: to,
       group,
@@ -89,10 +89,11 @@ export function ActionLink({
       defaultBindings: defaultBinding ? [defaultBinding] : [],
       handler: () => handlerRef.current(),
       enabled,
-    })
+    }
+    registry.register(effectiveActionId, registered)
 
     return () => {
-      registry.unregister(effectiveActionId)
+      registry.unregister(effectiveActionId, registered)
     }
     // Re-register when enabled changes (navigation to/from this page)
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -133,6 +133,7 @@ function Dashboard() {
 [slide search demo]: https://kbd.rbw.sh/slide-search
 [host toggle demo]: https://kbd.rbw.sh/host-toggle
 [URL params demo]: https://kbd.rbw.sh/url-params
+[library actions demo]: https://kbd.rbw.sh/library-actions
 [search box demo]: https://kbd.rbw.sh/search-box
 [details demo]: https://kbd.rbw.sh/search-box?details=context
 [cmdk demo]: https://kbd.rbw.sh/cmdk
@@ -504,6 +505,10 @@ Wrap your app to enable the hotkeys system:
   disableConflicts: false,    // Disable keys with multiple actions (default: false)
   enableOnTouch: false,       // Enable hotkeys on touch devices (default: false)
   builtinGroup: 'Meta',       // Group name for built-in actions (default: 'Meta')
+  actions: {                  // Change or drop actions registered elsewhere, e.g. by libraries
+    'file-tree:next-page': { defaultBindings: ['n'], group: 'Tree' },
+    'file-tree:debug': false,
+  },
 }}>
   {children}
 </HotkeysProvider>
@@ -863,6 +868,7 @@ In apps that use [use-prms], `HotkeysProvider` registers a built-in "URL paramet
 - **The modal** lists each param the page reads: its label, `key=value`, what the value means (use-prms' `describe.values` labels), and its description. Absent params show their default, muted; a stale or malformed value shows what it normalizes to. Keys nothing reads are listed under "Unrecognized", and each row can copy its `key=value`. It follows the URL while open.
 - **The omnibar** finds params by key, label, value or value label ("rows", "v=l", "line chart"); picking one opens the modal at its row.
 - Query and hash params are both listed (hash ones only when some param uses the hash).
+- A library's params (use-prms ≥ 0.6, `owner: 'file-tree'`) list in their own group ("file-tree parameters"), and a key read by two owners says so under its row.
 - Turn it off with `<HotkeysProvider config={{ urlParams: false }}>`, or open it from your own UI with `executeAction(ACTION_URL_PARAMS)`.
 
 Describe params in use-prms to make the rows useful:
@@ -872,6 +878,25 @@ useUrlState('p', codeParam('flows', { flows: 'f', hourly: 'h' }), {
   describe: { label: 'Plot', description: 'Which plot the page shows', values: { f: 'NYC-wide CBD flows', h: 'Persons entering by hour' } },
 })
 ```
+
+### Actions from libraries <a id="library-actions"></a>
+
+A library's components can register actions too (a file tree's "next page", a treemap's "zoom out"), inside whatever app mounts them. Pass `owner` ([library actions demo]):
+
+```tsx
+useAction('file-tree:next-page', {
+  owner: 'file-tree',
+  label: 'Next page',
+  defaultBindings: ['n'],
+  handler: nextPage,
+})
+```
+
+- **Its defaults give way to the app's.** A default binding of an owned action is dropped when it collides (same key, or one a prefix of the other) with an app action's binding, or any binding a user set, in the same mode scope. A library can't take, or disable, a key the app uses. Two libraries colliding is a conflict, as two app actions are.
+- **The app can change them** with `HotkeysProvider`'s `config.actions`, by id: `defaultBindings`, `label`, `group` and other display fields replace the library's (users' own changes still apply on top), and `false` drops an action.
+- **No provider needed.** Without a `HotkeysProvider`, owned actions register nothing, so a library doesn't force use-kbd on apps. The app's own `useAction` still throws there, to catch a missing provider.
+- **Grouping.** Without a `group`, owned actions list under their owner in the shortcuts modal and omnibar. Conflict tooltips name the owner ("Next page · file-tree").
+- **Ids.** Prefix them with the library's name. One id registered by two owners logs a warning; a component mounted twice may register the same ids, and the latest enabled registration runs (set `enabled` to pick which), while unmounting one leaves the other's.
 
 ## Low-Level Hooks <a id="hooks"></a>
 

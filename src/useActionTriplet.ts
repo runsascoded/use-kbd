@@ -18,6 +18,8 @@ export interface ActionTripletEntry {
 export interface ActionTripletConfig {
   label: string
   group?: string
+  /** The library registering these actions (see `ActionConfig.owner`) */
+  owner?: string
   mode?: string
   description?: string
   actions: [ActionTripletEntry, ActionTripletEntry, ActionTripletEntry]
@@ -52,6 +54,7 @@ export function useActionTriplet(id: string, config: ActionTripletConfig): void 
   const {
     label,
     group,
+    owner,
     mode,
     description,
     actions: [actionA, actionB, actionC],
@@ -65,6 +68,7 @@ export function useActionTriplet(id: string, config: ActionTripletConfig): void 
     const makeConfig = (entry: ActionTripletEntry, index: 0 | 1 | 2): ActionConfig => ({
       label: entry.label ?? `${label} ${SUFFIXES[index]}`,
       group,
+      owner,
       mode,
       description,
       defaultBindings: entry.defaultBindings,
@@ -86,6 +90,7 @@ export function useActionTriplet(id: string, config: ActionTripletConfig): void 
     id,
     label,
     group,
+    owner,
     mode,
     description,
     JSON.stringify(keywords),

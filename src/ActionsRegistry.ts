@@ -6,6 +6,7 @@ import { EMPTY_MODE_CUSTOMIZATIONS } from './types'
 import type { ActionConfig } from './useAction'
 import type { HotkeyMap } from './useHotkeys'
 import { resolveHref } from './omnibarNavigation'
+import { bindingsCollide } from './utils'
 
 /** Current version for export format */
 const EXPORT_VERSION = '0.8.0'
@@ -15,11 +16,28 @@ export interface RegisteredAction {
   registeredAt: number
 }
 
+/** One `register` call; several can share an id (e.g. a component mounted twice). */
+interface Registration extends RegisteredAction {
+  /** The object passed to `register`, which identifies this registration */
+  source: ActionConfig
+  /** Live enabled state set by `setActionEnabled` (else `config.enabled`) */
+  enabled?: boolean
+}
+
+const registrationEnabled = (r: Registration) => (r.enabled ?? r.config.enabled) !== false
+
 export interface ActionsRegistryValue {
-  /** Register an action. Called by useAction on mount. */
+  /**
+   * Register an action. Called by useAction on mount. Registrations of one id
+   * (a component mounted twice) stack: the latest one is listed and shown, and
+   * the latest enabled one runs.
+   */
   register: (id: string, config: ActionConfig) => void
-  /** Unregister an action. Called by useAction on unmount. */
-  unregister: (id: string) => void
+  /**
+   * Unregister an action. Called by useAction on unmount. Pass the object given
+   * to `register` to remove just that registration; without it, the latest goes.
+   */
+  unregister: (id: string, config?: ActionConfig) => void
   /** Execute an action by ID, optionally with captured digit values */
   execute: (id: string, captures?: number[], event?: KeyboardEvent) => void
   /** Check if an action is enabled (defaults to true if not set or not found) */
@@ -28,8 +46,9 @@ export interface ActionsRegistryValue {
    * Update an action's live enabled state without re-registering it (so toggling
    * `enabled` never bumps the registry version / re-renders consumers). Read back
    * by `isActionEnabled`, which the keydown path consults before consuming a key.
+   * `config` picks the registration, as in `unregister`.
    */
-  setActionEnabled: (id: string, enabled: boolean) => void
+  setActionEnabled: (id: string, enabled: boolean, config?: ActionConfig) => void
   /** Stable API subset (register/unregister/setActionEnabled) for pure registrants */
   api: ActionsRegistryApi
   /** Currently registered actions */
@@ -92,16 +111,34 @@ export const ActionsRegistryContext = createContext<ActionsRegistryValue | null>
  */
 export interface ActionsRegistryApi {
   register: (id: string, config: ActionConfig) => void
-  unregister: (id: string) => void
-  setActionEnabled: (id: string, enabled: boolean) => void
+  unregister: (id: string, config?: ActionConfig) => void
+  setActionEnabled: (id: string, enabled: boolean, config?: ActionConfig) => void
 }
 
 export const ActionsRegistryApiContext = createContext<ActionsRegistryApi | null>(null)
 
+/**
+ * An app's changes to an action registered elsewhere (usually by a library):
+ * these fields replace the registrant's. `defaultBindings` replaces its default
+ * bindings (`[]`: none), so users' changes apply on top of it, and resetting
+ * returns to it.
+ */
+export type ActionPatch = Pick<
+  ActionConfig,
+  'label' | 'description' | 'group' | 'defaultBindings' | 'keywords' | 'priority' | 'hideFromModal' | 'sortOrder' | 'mode' | 'protected'
+>
+
+/** Actions' patches by id; `false` drops the action (no bindings, not listed or searchable) */
+export type ActionPatches = Record<string, ActionPatch | false>
+
 export interface UseActionsRegistryOptions {
   /** localStorage key for persisting user overrides */
   storageKey?: string
+  /** App-level changes to registered actions, by id (see {@link ActionPatch}) */
+  actions?: ActionPatches
 }
+
+const ownerName = (owner: string | undefined) => owner === undefined ? 'the app' : owner
 
 /**
  * Hook to create an actions registry.
@@ -110,14 +147,53 @@ export interface UseActionsRegistryOptions {
 export function useActionsRegistry(options: UseActionsRegistryOptions = {}): ActionsRegistryValue {
   const { storageKey } = options
 
-  // Registered actions (mutable for perf, state for re-renders)
+  // Registered actions (mutable for perf, state for re-renders): each id's
+  // latest registration, and every registration of it, oldest first.
   const actionsRef = useRef<Map<string, RegisteredAction>>(new Map())
+  const registrationsRef = useRef<Map<string, Registration[]>>(new Map())
   const [actionsVersion, setActionsVersion] = useState(0)
 
-  // Live per-action enabled overrides, updated out-of-band (no version bump) so
-  // toggling `enabled` doesn't re-register / re-render. `isActionEnabled` reads
-  // this first, falling back to the registered config's initial `enabled`.
-  const enabledRef = useRef<Map<string, boolean>>(new Map())
+  // The app's patches. Compared by value: they're plain data, often written
+  // inline in the provider's `config`.
+  const patchesRef = useRef(options.actions)
+  patchesRef.current = options.actions
+  const patchesKey = JSON.stringify(options.actions ?? {})
+
+  /** A registration's config with the app's patch applied (`false`: dropped). */
+  const patched = (id: string, source: ActionConfig): ActionConfig | false => {
+    const patch = patchesRef.current?.[id]
+    if (patch === false) return false
+    if (!patch) return source
+    // Copy property descriptors, not values: registrants define lazy getters (`href`)
+    const config = Object.defineProperties({}, Object.getOwnPropertyDescriptors(source)) as ActionConfig
+    return Object.assign(config, patch)
+  }
+
+  /** Point `actionsRef` at `id`'s latest registration, unless none or dropped. */
+  const syncAction = (id: string) => {
+    const registrations = registrationsRef.current.get(id)
+    if (registrations?.length && patchesRef.current?.[id] !== false) {
+      actionsRef.current.set(id, registrations[registrations.length - 1])
+    } else {
+      actionsRef.current.delete(id)
+    }
+  }
+
+  // Re-apply patches when they change. Mutates refs during render, idempotently,
+  // so the memos below (keyed on `patchesKey`) see them in the same render.
+  const appliedPatchesKeyRef = useRef(patchesKey)
+  if (appliedPatchesKeyRef.current !== patchesKey) {
+    appliedPatchesKeyRef.current = patchesKey
+    for (const [id, registrations] of registrationsRef.current) {
+      for (const r of registrations) {
+        const config = patched(id, r.source)
+        r.config = config === false ? r.source : config
+      }
+      syncAction(id)
+    }
+  }
+
+  const warnedIdsRef = useRef(new Set<string>())
 
   // User overrides (persisted)
   // Format: { bindings: { key: action }, removedDefaults: { action: [keys] } }
@@ -390,34 +466,64 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
 
   const register = useCallback((id: string, config: ActionConfig) => {
     dbg.registry('register: %s (bindings: %o, group: %s)', id, config.defaultBindings, config.group)
-    actionsRef.current.set(id, {
-      config,
-      registeredAt: Date.now(),
-    })
+    const registrations = [
+      ...registrationsRef.current.get(id) ?? [],
+      { config: patched(id, config) || config, source: config, registeredAt: Date.now() },
+    ]
+    registrationsRef.current.set(id, registrations)
+    syncAction(id)
+    // One id registered by two owners: the latest registration wins, which is
+    // rarely what either meant. Mounting one owner's component twice is fine.
+    const owners = [...new Set(registrations.map(r => r.source.owner))]
+    if (owners.length > 1 && !warnedIdsRef.current.has(id)) {
+      warnedIdsRef.current.add(id)
+      console.warn(`[use-kbd] action "${id}" is registered by ${owners.map(ownerName).join(' and ')}; give one of them another id`)
+    }
     setActionsVersion(v => v + 1)
   }, [])
 
-  const unregister = useCallback((id: string) => {
+  /** The registration `config` names, else the latest; undefined if none. */
+  const findRegistration = (id: string, config?: ActionConfig): Registration | undefined => {
+    const registrations = registrationsRef.current.get(id)
+    if (!registrations) return undefined
+    return config ? registrations.find(r => r.source === config) : registrations[registrations.length - 1]
+  }
+
+  const unregister = useCallback((id: string, config?: ActionConfig) => {
     dbg.registry('unregister: %s', id)
-    actionsRef.current.delete(id)
-    enabledRef.current.delete(id)
+    const registration = findRegistration(id, config)
+    if (!registration) return
+    const rest = registrationsRef.current.get(id)!.filter(r => r !== registration)
+    if (rest.length) registrationsRef.current.set(id, rest)
+    else registrationsRef.current.delete(id)
+    syncAction(id)
     setActionsVersion(v => v + 1)
   }, [])
+
+  /** The latest enabled registration of `id`, which runs when it executes. */
+  const runnable = (id: string): Registration | undefined => {
+    if (!actionsRef.current.has(id)) return undefined
+    const registrations = registrationsRef.current.get(id) ?? []
+    for (let i = registrations.length - 1; i >= 0; i--) {
+      if (registrationEnabled(registrations[i])) return registrations[i]
+    }
+    return undefined
+  }
 
   const isActionEnabled = useCallback((id: string) => {
-    const live = enabledRef.current.get(id)
-    if (live !== undefined) return live
-    const action = actionsRef.current.get(id)
-    return action?.config.enabled !== false
+    // Unregistered ids count as enabled (see the interface docs)
+    if (!actionsRef.current.has(id)) return true
+    return runnable(id) !== undefined
   }, [])
 
-  const setActionEnabled = useCallback((id: string, enabled: boolean) => {
-    enabledRef.current.set(id, enabled)
+  const setActionEnabled = useCallback((id: string, enabled: boolean, config?: ActionConfig) => {
+    const registration = findRegistration(id, config)
+    if (registration) registration.enabled = enabled
   }, [])
 
   const execute = useCallback((id: string, captures?: number[], event?: KeyboardEvent) => {
-    const action = actionsRef.current.get(id)
-    if (action && isActionEnabled(id)) {
+    const action = runnable(id)
+    if (action) {
       dbg.registry('execute: %s (captures: %o)', id, captures)
       if (action.config.handler) action.config.handler(event, captures)
       else {
@@ -425,7 +531,7 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
         if (href) window.location.assign(href)
       }
     }
-  }, [isActionEnabled])
+  }, [])
 
   // Compute keymap from registered actions + overrides
   const keymap = useMemo(() => {
@@ -445,35 +551,44 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
       }
     }
 
-    // First, add all default bindings from registered actions
-    // (but skip if explicitly removed for this action)
+    // Every binding: registrants' defaults (unless a user removed them), then
+    // users' own. A library's defaults are kept apart, as they can yield.
+    const strong: { key: string; id: string }[] = []
+    const libraryDefaults: { key: string; id: string }[] = []
     for (const [id, { config }] of actionsRef.current) {
+      const removedForAction = removedDefaults[id] ?? []
       for (const binding of config.defaultBindings ?? []) {
-        // Check if this default was explicitly removed for this action
-        const removedForAction = removedDefaults[id] ?? []
         if (removedForAction.includes(binding)) continue
-
-        addToKey(binding, id)
+        ;(config.owner === undefined ? strong : libraryDefaults).push({ key: binding, id })
       }
     }
-
-    // Then apply user overrides (merge with defaults to create conflicts)
     for (const [key, actionOrActions] of Object.entries(overrides)) {
-      if (actionOrActions === '') {
-        // Legacy empty marker - skip
-      } else {
-        // Add the override binding (may merge with existing default)
-        const actions = Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions]
-        for (const actionId of actions) {
-          addToKey(key, actionId)
-        }
+      if (actionOrActions === '') continue  // Legacy empty marker
+      for (const id of Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions]) {
+        strong.push({ key, id })
       }
     }
+
+    // A library's default binding gives way to an app action's binding, or any
+    // binding a user set, that collides with it in the same mode scope.
+    const yielded = libraryDefaults.filter(({ key, id }) => strong.some(other =>
+      other.id !== id &&
+      getEffectiveMode(other.id) === getEffectiveMode(id) &&
+      bindingsCollide(key, other.key)
+    ))
+    if (yielded.length) dbg.registry('library defaults yielding to app/user bindings: %o', yielded)
+
+    // Defaults first, as before (the first enabled action on a key runs)
+    const isDefault = (b: { key: string; id: string }) =>
+      actionsRef.current.get(b.id)?.config.defaultBindings?.includes(b.key) ?? false
+    for (const b of strong.filter(isDefault)) addToKey(b.key, b.id)
+    for (const b of libraryDefaults) if (!yielded.includes(b)) addToKey(b.key, b.id)
+    for (const b of strong.filter(b => !isDefault(b))) addToKey(b.key, b.id)
 
     dbg.registry('keymap recomputed: %d bindings, %d actions', Object.keys(map).length, actionsRef.current.size)
     return map
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionsVersion, overrides, removedDefaults])
+  }, [actionsVersion, patchesKey, overrides, removedDefaults, getEffectiveMode])
 
   // Build action registry for omnibar
   const actionRegistry = useMemo(() => {
@@ -483,7 +598,8 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
         label: config.label,
         get href() { return config.href },
         description: config.description,
-        group: config.group,
+        group: config.group ?? config.owner,
+        owner: config.owner,
         mode: config.mode,
         keywords: config.keywords,
         searchText: config.searchText,
@@ -499,7 +615,7 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
     }
     return registry
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionsVersion])
+  }, [actionsVersion, patchesKey])
 
   const getBindingsForAction = useCallback((actionId: string) => {
     const bindings: string[] = []
@@ -674,7 +790,7 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
   const actions = useMemo(() => {
     return new Map(actionsRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionsVersion])
+  }, [actionsVersion, patchesKey])
 
   // Stable API subset for pure registrants (never changes identity after mount).
   const api = useMemo<ActionsRegistryApi>(() => ({

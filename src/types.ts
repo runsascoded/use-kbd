@@ -180,6 +180,8 @@ export interface ActionDefinition {
   description?: string
   /** Group for organizing in shortcuts modal (e.g., "Metrics", "Time Range") */
   group?: string
+  /** The library that registered this action (absent: the app); see `ActionConfig.owner` */
+  owner?: string
   /** Mode ID this action belongs to (only active when mode is active) */
   mode?: string
   /** Additional search keywords */

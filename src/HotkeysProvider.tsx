@@ -8,7 +8,7 @@ import { useHotkeys } from './useHotkeys'
 import { useMode } from './useMode'
 import { UrlParamsBuiltin } from './UrlParams'
 import { findConflicts, getSequenceCompletions, searchActions } from './utils'
-import type { ActionsRegistryValue } from './ActionsRegistry'
+import type { ActionPatches, ActionsRegistryValue } from './ActionsRegistry'
 import type { ModesRegistryValue } from './ModesRegistry'
 import type { OmnibarEndpointsRegistryValue } from './OmnibarEndpointsRegistry'
 import type { HotkeySequence, RegisteredMode, UserModeConfig } from './types'
@@ -42,6 +42,14 @@ export interface HotkeysConfig {
    * registered.
    */
   urlParams?: boolean
+
+  /**
+   * Changes to actions registered elsewhere, usually by libraries, by action id:
+   * e.g. `{ 'file-tree:next-page': { defaultBindings: ['n'], group: 'Tree' } }`.
+   * Fields replace the registrant's; `defaultBindings` replaces its defaults
+   * (users' changes still apply on top); `false` drops the action.
+   */
+  actions?: ActionPatches
 }
 
 /**
@@ -150,6 +158,7 @@ const DEFAULT_CONFIG: Required<HotkeysConfig> = {
   minViewportWidth: false,  // Don't disable based on viewport; use enableOnTouch instead
   enableOnTouch: false,
   urlParams: true,
+  actions: {},
 }
 
 export interface HotkeysProviderProps {
@@ -199,7 +208,7 @@ export function HotkeysProvider({
   }), [configProp])
 
   // Create the actions registry
-  const registry = useActionsRegistry({ storageKey: config.storageKey })
+  const registry = useActionsRegistry({ storageKey: config.storageKey, actions: config.actions })
 
   // Create the modes registry
   const modesRegistry = useModesRegistry()
@@ -439,8 +448,9 @@ export function HotkeysProvider({
   const handlers = useMemo(() => {
     const map: Record<string, (e: KeyboardEvent, captures?: number[]) => void> = {}
 
-    for (const [id, action] of registry.actions) {
-      map[id] = action.config.handler ?? ((e, captures) => registry.execute(id, captures, e))
+    // Through `execute`, which runs the latest enabled registration of the id
+    for (const id of registry.actions.keys()) {
+      map[id] = (e, captures) => registry.execute(id, captures, e)
     }
 
     // Add mode exit handler

@@ -30,8 +30,17 @@ export interface ActionConfig {
   label: string
   /** Longer description (shown in tooltips, omnibar) */
   description?: string
-  /** Group name for organizing in modal */
+  /** Group name for organizing in modal (default: `owner`, else the id's prefix) */
   group?: string
+  /**
+   * The library that registers this action, e.g. `'file-tree'` (absent: the
+   * app). A library's default bindings give way to the app's: one that collides
+   * with an app action's binding, or any binding a user set, in the same mode
+   * scope, is dropped. Without a `HotkeysProvider`, owned actions register
+   * nothing, where the app's throw, so a library can use use-kbd without
+   * requiring it of apps.
+   */
+  owner?: string
   /** Mode ID this action belongs to (only active when mode is active) */
   mode?: string
   /** Default key bindings (user can override) */
@@ -102,7 +111,7 @@ export function useAction(id: string, config: ActionConfig): void {
   // Consume the stable API context (not the full registry): registering an
   // action must not re-render every other useAction/useActions caller.
   const registry = useContext(ActionsRegistryApiContext)
-  if (!registry) {
+  if (!registry && config.owner === undefined) {
     throw new Error('useAction must be used within a HotkeysProvider')
   }
 
@@ -118,8 +127,13 @@ export function useAction(id: string, config: ActionConfig): void {
   const enabledRef = useRef(config.enabled ?? true)
   enabledRef.current = config.enabled ?? true
 
+  // The object registered, which names this registration to the registry (other
+  // mounted components may register the same id)
+  const registeredRef = useRef<ActionConfig>()
+
   useEffect(() => {
-    registryRef.current.register(id, {
+    if (!registryRef.current) return
+    const registered: ActionConfig = {
       ...config,
       get href() { return configRef.current.href },
       handler: (e, captures) => {
@@ -132,10 +146,13 @@ export function useAction(id: string, config: ActionConfig): void {
           }
         }
       },
-    })
+    }
+    registeredRef.current = registered
+    const registry = registryRef.current
+    registry.register(id, registered)
 
     return () => {
-      registryRef.current.unregister(id)
+      registry.unregister(id, registered)
     }
   }, [
     id,
@@ -143,6 +160,7 @@ export function useAction(id: string, config: ActionConfig): void {
     config.description,
     config.searchText,
     config.group,
+    config.owner,
     config.mode,
     // Compare bindings by value
     JSON.stringify(config.defaultBindings),
@@ -160,7 +178,7 @@ export function useAction(id: string, config: ActionConfig): void {
   // (which would bump the registry version and re-render every consumer). The
   // keydown path reads this via `isActionEnabled` before consuming a key.
   useEffect(() => {
-    registryRef.current.setActionEnabled(id, config.enabled ?? true)
+    registryRef.current?.setActionEnabled(id, config.enabled ?? true, registeredRef.current)
   }, [id, config.enabled])
 }
 
@@ -182,7 +200,7 @@ export function useActions(actions: Record<string, ActionConfig>): void {
   // Consume the stable API context (see useAction): registering must not
   // re-render every other useAction/useActions caller on the registry version.
   const registry = useContext(ActionsRegistryApiContext)
-  if (!registry) {
+  if (!registry && Object.values(actions).some(c => c.owner === undefined)) {
     throw new Error('useActions must be used within a HotkeysProvider')
   }
 
@@ -199,9 +217,15 @@ export function useActions(actions: Record<string, ActionConfig>): void {
     enabledRef.current[id] = config.enabled ?? true
   }
 
+  // The objects registered, by id (see useAction)
+  const registeredRef = useRef<Record<string, ActionConfig>>({})
+
   useEffect(() => {
+    const registry = registryRef.current
+    if (!registry) return
+    const registered: Record<string, ActionConfig> = {}
     for (const [id, config] of Object.entries(actions)) {
-      registryRef.current.register(id, {
+      registered[id] = {
         ...config,
         get href() { return configsRef.current[id]?.href },
         handler: (e, captures) => {
@@ -214,12 +238,14 @@ export function useActions(actions: Record<string, ActionConfig>): void {
             }
           }
         },
-      })
+      }
+      registry.register(id, registered[id])
     }
+    registeredRef.current = registered
 
     return () => {
-      for (const id of Object.keys(actions)) {
-        registryRef.current.unregister(id)
+      for (const [id, config] of Object.entries(registered)) {
+        registry.unregister(id, config)
       }
     }
   }, [
@@ -231,6 +257,7 @@ export function useActions(actions: Record<string, ActionConfig>): void {
         c.description,
         c.searchText,
         c.group,
+        c.owner,
         c.mode,
         c.defaultBindings,
         c.keywords,
@@ -251,7 +278,7 @@ export function useActions(actions: Record<string, ActionConfig>): void {
   )
   useEffect(() => {
     for (const [id, config] of Object.entries(actions)) {
-      registryRef.current.setActionEnabled(id, config.enabled ?? true)
+      registryRef.current?.setActionEnabled(id, config.enabled ?? true, registeredRef.current[id])
     }
     // actions read through a stable key; deliberately keyed on enabledKey only
     // eslint-disable-next-line react-hooks/exhaustive-deps

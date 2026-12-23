@@ -728,12 +728,18 @@ function conflictLines(
   actionId: string,
   conflictActions: string[],
   keymap: HotkeyMap,
-  actionRegistry: Record<string, { label?: string } | undefined> | undefined,
+  actionRegistry: Record<string, { label?: string; owner?: string } | undefined> | undefined,
 ): string[] {
+  // An action's label, and the library it's from (if any)
+  const nameOf = (id: string): string | undefined => {
+    const action = actionRegistry?.[id]
+    if (!action?.label) return undefined
+    return action.owner ? `${action.label} · ${action.owner}` : action.label
+  }
   const labelFor = (key: string): string => {
     const a = keymap[key]
     const ids = Array.isArray(a) ? a : a != null ? [a] : []
-    const labels = ids.map(id => actionRegistry?.[id]?.label).filter((l): l is string => !!l)
+    const labels = ids.map(nameOf).filter((l): l is string => !!l)
     return labels.length ? ` (${labels.join(', ')})` : ''
   }
 
@@ -748,7 +754,7 @@ function conflictLines(
       if (!seen.has(line)) { seen.add(line); lines.push(line) }
     } else if (entry !== actionId) {
       // A plain action id bound to this same key.
-      const label = actionRegistry?.[entry]?.label
+      const label = nameOf(entry)
       if (label && !alsoTriggers.includes(label)) alsoTriggers.push(label)
     }
   }

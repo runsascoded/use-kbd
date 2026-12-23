@@ -15,6 +15,8 @@ const ARROW_KEYS: Record<Direction, string> = {
 export interface ArrowGroupConfig {
   label: string
   group?: string
+  /** The library registering these actions (see `ActionConfig.owner`) */
+  owner?: string
   mode?: string
   description?: string
   defaultModifiers: ModifierName[]
@@ -51,6 +53,7 @@ export function useArrowGroup(id: string, config: ArrowGroupConfig): void {
   const {
     label,
     group,
+    owner,
     mode,
     description,
     defaultModifiers,
@@ -74,6 +77,7 @@ export function useArrowGroup(id: string, config: ArrowGroupConfig): void {
       result[`${id}-${dir}`] = {
         label: `${label} ${dir}`,
         group,
+        owner,
         mode,
         description,
         defaultBindings: allBindings,
@@ -88,6 +92,7 @@ export function useArrowGroup(id: string, config: ArrowGroupConfig): void {
     id,
     label,
     group,
+    owner,
     mode,
     description,
     JSON.stringify(defaultModifiers),

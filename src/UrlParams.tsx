@@ -30,6 +30,10 @@ export interface ReflectedParam {
   defaultRaw?: string
   /** `values[defaultRaw]` */
   defaultLabel?: string
+  /** The library that registered it (use-prms ≥ 0.6; absent: the app) */
+  owner?: string
+  /** URL keys it shares with another owner's param (use-prms ≥ 0.6); `null` is the app */
+  conflicts?: { key: string; owners: (string | null)[] }[]
 }
 
 /** A URL key no param registered. */
@@ -104,11 +108,19 @@ function formatValue(value: unknown): string {
 /** What the row says about the value: its label(s), or an absent param's default. */
 function valueText(p: ReflectedParam): string | undefined {
   if (p.state === 'absent') {
-    if (p.defaultRaw !== undefined) return `default: ${p.defaultLabel ? `${p.defaultRaw} · ${p.defaultLabel}` : p.defaultRaw}`
-    return p.value === undefined || p.value === null ? 'not set' : `default: ${formatValue(p.value)}`
+    // An empty default (`stringParam('')`) reads as no value, not as "default: "
+    if (p.defaultRaw !== undefined && p.defaultRaw !== '') return `default: ${p.defaultLabel ? `${p.defaultRaw} · ${p.defaultLabel}` : p.defaultRaw}`
+    return p.value === undefined || p.value === null || p.value === '' ? 'not set' : `default: ${formatValue(p.value)}`
   }
   if (p.valueLabels) return p.raw!.split(',').map((v, i) => p.valueLabels![i] ?? v).join(', ')
   return p.valueLabel
+}
+
+const ownerName = (owner: string | null | undefined) => owner == null ? 'the app' : owner
+
+/** "?q= is read by the app and file-tree, which share its value" */
+function conflictText({ key, owners }: { key: string; owners: (string | null)[] }, strategy: Strategy): string {
+  return `${strategy === 'hash' ? '#' : '?'}${key}= is read by ${owners.map(ownerName).join(' and ')}, which share its value`
 }
 
 const descriptionNode = (d: unknown): ReactNode =>
@@ -152,6 +164,9 @@ function ParamRow({ param: p, focused }: { param: ReflectedParam; focused: boole
         {p.raw !== undefined && <CopyButton text={value} />}
       </div>
       {description !== undefined && <div className="kbd-url-param-description">{description}</div>}
+      {p.conflicts?.map(c => (
+        <div key={c.key} className="kbd-url-param-conflict">{conflictText(c, p.strategy)}</div>
+      ))}
     </div>
   )
 }
@@ -166,6 +181,18 @@ function UnknownRow({ param: u, focused }: { param: UnknownParam; focused: boole
       </div>
     </div>
   )
+}
+
+/** Params split by owner: the app's first, then each library's, by name (order kept within each). */
+function byOwner(params: ReflectedParam[]): [string | undefined, ReflectedParam[]][] {
+  const groups = new Map<string | undefined, ReflectedParam[]>([[undefined, []]])
+  for (const p of params) {
+    const group = groups.get(p.owner) ?? []
+    group.push(p)
+    groups.set(p.owner, group)
+  }
+  const [app, ...libraries] = [...groups]
+  return [app, ...libraries.sort(([a], [b]) => a!.localeCompare(b!))]
 }
 
 export interface UrlParamsModalProps {
@@ -186,9 +213,12 @@ export function UrlParamsModal({ handle, focusKey, onClose }: UrlParamsModalProp
   useEffect(() => { modalRef.current?.focus() }, [])
   useHotkeys({ escape: 'close' }, { close: onClose })
   const onBackdrop = useCallback((e: MouseEvent) => { if (e.target === e.currentTarget) onClose() }, [onClose])
+  const rows = (params: ReflectedParam[]) => params.map(p => <ParamRow key={p.key} param={p} focused={p.key === focusKey} />)
   const groups: [string, ReactNode[]][] = [
-    ['Parameters', query.map(p => <ParamRow key={p.key} param={p} focused={p.key === focusKey} />)],
-    ['Hash parameters', hash.map(p => <ParamRow key={p.key} param={p} focused={p.key === focusKey} />)],
+    ...byOwner(query).map(([owner, params]): [string, ReactNode[]] =>
+      [owner === undefined ? 'Parameters' : `${owner} parameters`, rows(params)]),
+    ...byOwner(hash).map(([owner, params]): [string, ReactNode[]] =>
+      [owner === undefined ? 'Hash parameters' : `${owner} hash parameters`, rows(params)]),
     ['Unrecognized', unknown.map(u => <UnknownRow key={`${u.strategy}:${u.key}`} param={u} focused={u.key === focusKey} />)],
   ]
   const shown = groups.filter(([, rows]) => rows.length)
@@ -228,7 +258,7 @@ function searchReflection(query: string, { query: q, hash, unknown }: Reflection
   for (const p of [...q, ...hash]) {
     const description = typeof p.description === 'string' ? p.description : undefined
     const valueLabels = Object.values(p.values ?? {})
-    if (!wordPrefixMatch(query, [p.key, p.label, p.raw, description, ...valueLabels])) continue
+    if (!wordPrefixMatch(query, [p.key, p.label, p.raw, description, p.owner, ...valueLabels])) continue
     const value = p.raw === undefined ? p.key : assignment(p.key, p.raw, p.multi)
     const text = valueText(p)
     const label = `${p.label ? `${p.label}: ` : ''}${value}${text === undefined ? '' : ` (${text})`}`
@@ -236,7 +266,7 @@ function searchReflection(query: string, { query: q, hash, unknown }: Reflection
       id: `${p.strategy}:${p.key}`,
       label,
       description,
-      keywords: [p.key, ...valueLabels],
+      keywords: [p.key, ...p.owner ? [p.owner] : [], ...valueLabels],
       handler: () => open(p.key),
     })
   }

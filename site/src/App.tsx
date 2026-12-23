@@ -22,6 +22,7 @@ import { HostToggleDemo } from './routes/HostToggleDemo'
 import { UrlParamsDemo } from './routes/UrlParamsDemo'
 import { SearchBoxDemo } from './routes/SearchBoxDemo'
 import { CmdkDemo } from './routes/CmdkDemo'
+import { LibraryActionsDemo } from './routes/LibraryActionsDemo'
 
 // Routes that render their own palette instead of the global <Omnibar>
 const OWN_PALETTE_ROUTES = ['/omnibar-links', '/slide-search', '/search-box', '/cmdk']
@@ -129,6 +130,7 @@ function AppContent() {
           <Route path="/url-params" element={<UrlParamsDemo />} />
           <Route path="/search-box" element={<SearchBoxDemo />} />
           <Route path="/cmdk" element={<CmdkDemo />} />
+          <Route path="/library-actions" element={<LibraryActionsDemo />} />
         </Routes>
       </main>
       {!OWN_PALETTE_ROUTES.includes(location.pathname) && <Omnibar />}
@@ -146,6 +148,11 @@ export default function App() {
         config={{
           storageKey: 'use-kbd-demo',
           sequenceTimeout: Infinity,
+          // The app's changes to a library's actions (the /library-actions demo's stand-in)
+          actions: {
+            'demo-lib:reset': { defaultBindings: ['shift+r'], label: 'Reset pager' },
+            'demo-lib:debug': false,
+          },
         }}
       >
         <AppContent />

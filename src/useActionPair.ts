@@ -17,6 +17,8 @@ export interface ActionPairEntry {
 export interface ActionPairConfig {
   label: string
   group?: string
+  /** The library registering these actions (see `ActionConfig.owner`) */
+  owner?: string
   mode?: string
   description?: string
   actions: [ActionPairEntry, ActionPairEntry]
@@ -48,6 +50,7 @@ export function useActionPair(id: string, config: ActionPairConfig): void {
   const {
     label,
     group,
+    owner,
     mode,
     description,
     actions: [actionA, actionB],
@@ -61,6 +64,7 @@ export function useActionPair(id: string, config: ActionPairConfig): void {
     const makeConfig = (entry: ActionPairEntry, index: 0 | 1): ActionConfig => ({
       label: entry.label ?? `${label} ${index === 0 ? 'a' : 'b'}`,
       group,
+      owner,
       mode,
       description,
       defaultBindings: entry.defaultBindings,
@@ -81,6 +85,7 @@ export function useActionPair(id: string, config: ActionPairConfig): void {
     id,
     label,
     group,
+    owner,
     mode,
     description,
     JSON.stringify(keywords),

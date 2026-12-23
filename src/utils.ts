@@ -653,6 +653,22 @@ function keySeqsCouldConflict(a: KeySeq, b: KeySeq): boolean {
 }
 
 /**
+ * Whether two bindings can't both work as bound: the same key, patterns that
+ * can match the same input (`\d d` and `5 d`), or one a prefix of the other
+ * (`g` and `g t`). The pairwise test `findConflicts` applies across a keymap.
+ */
+export function bindingsCollide(a: string, b: string): boolean {
+  if (a === b) return true
+  const aSeq = parseKeySeq(a)
+  const bSeq = parseKeySeq(b)
+  return keySeqsCouldConflict(aSeq, bSeq) ||
+    keySeqIsPrefix(aSeq, bSeq) ||
+    keySeqIsPrefix(bSeq, aSeq) ||
+    isPrefix(parseHotkeyString(a), parseHotkeyString(b)) ||
+    isPrefix(parseHotkeyString(b), parseHotkeyString(a))
+}
+
+/**
  * Find conflicts in a keymap.
  * Detects:
  * - Duplicate: multiple actions bound to the exact same key/sequence

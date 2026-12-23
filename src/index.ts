@@ -82,7 +82,7 @@ export type { RowSelectionKeyAction, UseRowSelectionKeysOptions } from './useRow
 export { useRowSelectionKeys } from './useRowSelectionKeys'
 export type { ActionTripletConfig, ActionTripletEntry } from './useActionTriplet'
 export { useActionTriplet } from './useActionTriplet'
-export type { ActionsRegistryValue, RegisteredAction } from './ActionsRegistry'
+export type { ActionPatch, ActionPatches, ActionsRegistryValue, RegisteredAction, UseActionsRegistryOptions } from './ActionsRegistry'
 export { ActionsRegistryContext, useActionsRegistry } from './ActionsRegistry'
 
 // Mode registration
@@ -154,6 +154,7 @@ export type { KeyIconProps, KeyIconType } from './KeyIcons'
 // Utilities
 export {
   bindingHasPlaceholders,
+  bindingsCollide,
   findConflicts,
   formatBinding,
   formatCombination,
