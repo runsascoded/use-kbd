@@ -2212,3 +2212,9 @@ mark.kbd-omnibar-match {
 .kbd-omnibar-result.kbd-mode-inactive.selected {
   opacity: 1;
 }
+
+/* `use-kbd/search`'s `pageTextEndpoint`: the hits of the picked result, on the page */
+::highlight(kbd-search-hit) {
+  background-color: var(--kbd-search-hit-bg, rgba(255, 200, 0, 0.45));
+  color: inherit;
+}
