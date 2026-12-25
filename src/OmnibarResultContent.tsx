@@ -35,8 +35,8 @@ export const SNIPPET_FIELDS: MatchField[] = ['searchText', 'description', 'keywo
  * visible and highlighted, is the best and holds every term.
  */
 export function contextMatch(matches: FieldMatch[], fields: MatchField[] = SNIPPET_FIELDS): FieldMatch | undefined {
-  // `matches` is best first: a weaker label match (e.g. scattered letters) doesn't explain the row, nor does one
-  // with only some of the terms (the rest are elsewhere, e.g. in the `searchText`)
+  // `matches` is best first: a weaker label match doesn't explain the row, nor does one with only some of the terms
+  // (the rest are elsewhere, e.g. in the `searchText`)
   if (!matches.length || (matches[0].field === 'label' && !matches[0].partial)) return undefined
   const candidates = matches.filter(m => fields.includes(m.field))
   return candidates.find(m => !m.partial) ?? candidates[0]

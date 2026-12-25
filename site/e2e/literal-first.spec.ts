@@ -4,8 +4,9 @@ import type { ActionRegistry, ActionSearchResult } from 'use-kbd'
 
 /**
  * Ranking tiers (`specs/done/omnibar-literal-first.md`): every term starts a word of the label (in any order), then
- * every term starts a word of some field, then subsequences. Modelled on EPC's palette: one action per page section,
- * its title as `label`, its blurb as `searchText`.
+ * every term starts a word of some field, then every term occurs inside words, then the query spells words' initials,
+ * then other subsequences. Modelled on EPC's palette: one action per page section, its title as `label`, its blurb as
+ * `searchText`.
  */
 const FULOP = 'Mayor Steven Fulop was the Featured Speaker at Coalition Annual Members Meeting'
 const LAND_BLURB = 'Carbon-negative mass timber bridges carry the trail over each street.'
@@ -28,7 +29,25 @@ test.describe('searchActions: literal words before subsequences', () => {
       [1, 'section:block-1'],
       [2, 'section:land-bridges'],
       [2, 'section:block-1-design'],
-      [3, 'news:fulop'],
+      [5, 'news:fulop'],
+    ])
+  })
+
+  test('label words, words anywhere, substrings, word initials, scattered letters', () => {
+    const registry: ActionRegistry = {
+      scattered: { label: 'Tax Itemization' },
+      initials: { label: 'The Inner Mile' },
+      substring: { label: 'Ultimate Frisbee' },
+      blurb: { label: 'Other', searchText: 'A timber deck' },
+      label: { label: 'Timber Yard' },
+    }
+    expect(ranked('tim', registry)).toEqual([[1, 'label'], [2, 'blurb'], [3, 'substring'], [4, 'initials'], [5, 'scattered']])
+    expect(searchActions('tim', registry).map(r => r.labelMatches)).toEqual([
+      [[0, 3]],
+      [],
+      [[2, 5]],
+      [[0, 1], [4, 5], [10, 11]],
+      [[0, 1], [4, 5], [7, 8]],
     ])
   })
 
@@ -49,9 +68,13 @@ test.describe('searchActions: literal words before subsequences', () => {
     ])
   })
 
-  test('abbreviations and typos still match, as subsequences', () => {
-    expect(ranked('mtb')).toEqual([[3, 'section:block-1'], [3, 'news:fulop']])
-    expect(ranked('mass timbr')).toEqual([[3, 'section:block-1'], [3, 'news:fulop']])
+  test('abbreviations and typos still match, as subsequences: word initials first', () => {
+    expect(ranked('mtb')).toEqual([[4, 'section:block-1'], [5, 'news:fulop']])
+    // The initials of "Mass Timber Bridge" (not the "b" inside "Timber"), preferring longer pieces
+    expect(result('mtb', 'section:block-1').labelMatches).toEqual([[9, 10], [14, 15], [21, 22]])
+    expect(result('matib', 'section:block-1').labelMatches).toEqual([[9, 11], [14, 16], [21, 22]])
+    // A typo: "Mass Tim… Br…" still spells word starts
+    expect(ranked('mass timbr')).toEqual([[4, 'section:block-1'], [5, 'news:fulop']])
   })
 
   test('terms split across fields: tier 2, the snippet coming from a field the label lacks', () => {
@@ -76,11 +99,20 @@ test.describe('searchActions: literal words before subsequences', () => {
     expect(contextMatch(split.matches)?.field).toBe('searchText')
   })
 
-  test('words must start a word: a substring inside one is a subsequence match', () => {
-    // "imber" is inside "Timber" (tier 3 via the label), and starts "Imbert Street" in the other row's blurb (tier 2)
+  test('words must start a word: a substring inside one ranks below', () => {
+    // "imber" is inside "Timber" (tier 3, though in the label), and starts "Imbert Street" in the other row's blurb (tier 2)
     expect(ranked('imber', { inside: { label: 'Mass Timber' }, start: { label: 'Other', searchText: 'Imbert Street' } })).toEqual([
       [2, 'start'],
       [3, 'inside'],
+    ])
+  })
+
+  test('an empty query lists every action', () => {
+    expect(ranked('')).toEqual([
+      [1, 'section:block-1'],
+      [1, 'news:fulop'],
+      [1, 'section:land-bridges'],
+      [1, 'section:block-1-design'],
     ])
   })
 
@@ -91,7 +123,7 @@ test.describe('searchActions: literal words before subsequences', () => {
       title: { label: 'Mass Timber' },
       boosted: { label: 'Mass Timber', priority: 1 },
     }
-    expect(ranked('mass timber', registry)).toEqual([[1, 'boosted'], [1, 'title'], [2, 'blurb'], [3, 'scattered']])
+    expect(ranked('mass timber', registry)).toEqual([[1, 'boosted'], [1, 'title'], [2, 'blurb'], [5, 'scattered']])
   })
 })
 

@@ -2,9 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys, HotkeyMap, HandlerMap } from './useHotkeys'
 
 const { max, min } = Math
-import { searchActions, getSequenceCompletions, fuzzyMatch, getActionBindings, hasAnyPlaceholderBindings, literalTier, queryTerms } from './utils'
-import type { WeightedMatch } from './utils'
-import type { ActionRegistry, ActionSearchResult, EndpointPaginationMode, FieldMatch, HotkeySequence, MatchField, OmnibarEntry } from './types'
+import { searchActions, getSequenceCompletions, getActionBindings, hasAnyPlaceholderBindings, rankMatch } from './utils'
+import type { ActionRegistry, ActionSearchResult, EndpointPaginationMode, FieldMatch, HotkeySequence, MatchTier, OmnibarEntry } from './types'
 import type { SequenceCompletion } from './types'
 import type { EndpointQueryResult, OmnibarEndpointsRegistryValue } from './OmnibarEndpointsRegistry'
 import { executionKeyEvent, openHref, opensNewContext, resolveHref, type OmnibarExecutionEvent } from './omnibarNavigation'
@@ -37,8 +36,8 @@ export interface RemoteOmnibarResult {
   priority: number
   /** Match score within its `tier` */
   score: number
-  /** How the query matched, as for actions (`ActionSearchResult.tier`): label words, words anywhere, subsequences */
-  tier: 1 | 2 | 3
+  /** How the query matched, as for actions (`ActionSearchResult.tier`) */
+  tier: MatchTier
   /** Matched ranges in label for highlighting */
   labelMatches: Array<[number, number]>
   /** Every field the query matched (`label`, `description`, `keyword`), best first */
@@ -531,7 +530,6 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
 
     const blocks: Array<{ priority: number; best: RemoteOmnibarResult; results: RemoteOmnibarResult[] }> = []
     const better = (a: RemoteOmnibarResult, b: RemoteOmnibarResult) => a.tier - b.tier || b.score - a.score
-    const terms = queryTerms(query)
 
     for (const [endpointId, state] of endpointStates) {
       // Skip entries for endpoints that no longer exist (were unregistered)
@@ -542,27 +540,13 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
       const processed: RemoteOmnibarResult[] = []
 
       for (const entry of state.entries) {
-        // Score the entry against the query: literal words first (tiers 1–2), else subsequences (tier 3); the
-        // best-weighted field sets the score
-        const literal = literalTier(terms, [
+        // Rank the entry against the query, as actions are (`rankMatch`); the best-weighted field sets the score
+        const rank = rankMatch(query, [
           { field: 'label', text: entry.label, weight: 3 },
           ...(entry.description ? [{ field: 'description' as const, text: entry.description, weight: 1.5 }] : []),
           ...(entry.keywords ?? []).map(text => ({ field: 'keyword' as const, text, weight: 2 })),
         ])
-        let fieldMatches: WeightedMatch[] = literal.matches
-        if (!literal.tier) {
-          const matches: WeightedMatch[] = []
-          const add = (field: MatchField, text: string, weight: number) => {
-            const m = fuzzyMatch(query, text)
-            if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight })
-          }
-          add('label', entry.label, 3)
-          if (entry.description) add('description', entry.description, 1.5)
-          for (const keyword of entry.keywords ?? []) add('keyword', keyword, 2)
-          matches.sort((a, b) => b.weighted - a.weighted)
-          // Keep only the best keyword
-          fieldMatches = matches.filter((m, i) => m.field !== 'keyword' || matches.findIndex(o => o.field === 'keyword') === i)
-        }
+        const fieldMatches = rank.matches
         const score = fieldMatches[0]?.weighted ?? 0
         const labelMatches = fieldMatches.find(m => m.field === 'label')?.ranges ?? []
 
@@ -572,7 +556,8 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
           endpointId,
           priority,
           score: score || 1,
-          tier: literal.tier ?? 3,
+          // An entry the endpoint returned but that matches none of its own fields ranks last
+          tier: rank.tier ?? 5,
           labelMatches,
           // An endpoint may match on data the entry doesn't carry; report only what it does
           matches: query ? fieldMatches.map(({ weighted: _, ...m }) => m) : [],

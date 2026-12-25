@@ -228,6 +228,12 @@ export type ModifierName = 'ctrl' | 'alt' | 'shift' | 'meta'
  */
 export type ActionRegistry = Record<string, ActionDefinition>
 
+/**
+ * How a query matched a result; results rank by tier, then score (see `rankMatch`): 1, the label's words; 2, words
+ * anywhere; 3, substrings; 4, word initials; 5, scattered letters
+ */
+export type MatchTier = 1 | 2 | 3 | 4 | 5
+
 /** A searchable field of an action or omnibar entry */
 export type MatchField = 'label' | 'description' | 'searchText' | 'keyword' | 'group' | 'id'
 
@@ -241,8 +247,8 @@ export interface FieldMatch {
   /** Match score for this field, before field weighting */
   score: number
   /**
-   * The field holds only some of the query's terms; the rest are in other fields (a literal match in ranking tier 2,
-   * e.g. "mass bridge" with "Bridge" in the label and "mass" in the `searchText`)
+   * The field holds only some of the query's terms; the rest are in other fields (a literal match in ranking tiers
+   * 2–3, e.g. "mass bridge" with "Bridge" in the label and "mass" in the `searchText`)
    */
   partial?: boolean
 }
@@ -261,16 +267,17 @@ export interface ActionSearchResult {
   score: number
   /**
    * How the query matched (results rank by tier, then score): 1, every term starts a word of the label (in any
-   * order); 2, every term starts a word of some field; 3, a subsequence (or a `searchText` substring). Unset on
-   * results that didn't come from a query (e.g. recents).
+   * order); 2, every term starts a word of some field; 3, every term occurs in some field, some inside a word; 4,
+   * the query spells the starts of words ("mtb"); 5, the query is a subsequence. Unset on results that didn't come
+   * from a query (e.g. recents).
    */
-  tier?: 1 | 2 | 3
+  tier?: MatchTier
   /** Matched ranges in label for highlighting */
   labelMatches: Array<[number, number]>
   /**
    * Every field the query matched, best (highest weighted score) first. Use
    * with `snippet()` to show why a result matched, e.g. a `searchText` hit.
-   * In tiers 1–2, only the terms' literal matches.
+   * Only the result's tier's kind of match (e.g. in tiers 1–3, the terms' literal matches).
    */
   matches: FieldMatch[]
   /** Whether this action has bindings with digit placeholders (\d or \d+) */

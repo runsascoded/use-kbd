@@ -7,6 +7,7 @@ export type {
   ActionSearchResult,
   FieldMatch,
   MatchField,
+  MatchTier,
   ActionTripletMeta,
   BindingsExport,
   EndpointPagination,
