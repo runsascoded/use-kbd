@@ -1,4 +1,4 @@
-import { w as OmnibarEndpointConfigBase, x as OmnibarEndpointSyncConfig } from './types-BE5lREm6.js';
+import { x as OmnibarEndpointConfigBase, y as OmnibarEndpointSyncConfig } from './types-CIpu540D.js';
 
 /**
  * `use-kbd/search`: client-side site search for the omnibar, with no dependencies. It's a separate entry point, so

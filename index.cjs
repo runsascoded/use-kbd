@@ -820,6 +820,150 @@ function strictMatch(query, text) {
   }
   return { matched: true, score, ranges: mergeRanges(ranges) };
 }
+var WORD_CHAR = /[\p{L}\p{N}]/u;
+function startsWord(text, i) {
+  if (i === 0 || !WORD_CHAR.test(text[i - 1])) return true;
+  return /\p{Ll}/u.test(text[i - 1]) && /\p{Lu}/u.test(text[i]);
+}
+function queryTerms(query) {
+  return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+function literalMatch(terms, text, { words: words2 = true } = {}) {
+  const lower = text.toLowerCase();
+  const found = [];
+  const at = [];
+  let score = 0;
+  const ranges = [];
+  for (const term of terms) {
+    const anywhere = !WORD_CHAR.test(term[0]);
+    let best = -1;
+    let bestScore = -Infinity;
+    for (let i = lower.indexOf(term); i !== -1; i = lower.indexOf(term, i + 1)) {
+      const wordStart = anywhere || startsWord(text, i);
+      if (words2 && !wordStart) continue;
+      ranges.push([i, i + term.length]);
+      const end = i + term.length;
+      const whole = wordStart && (end === text.length || !WORD_CHAR.test(text[end]));
+      const s = term.length * 2 + (wordStart ? term.length : 0) + (whole ? 2 : 0) - i * 1e-3;
+      if (s > bestScore) {
+        bestScore = s;
+        best = i;
+      }
+    }
+    found.push(best !== -1);
+    at.push(best);
+    if (best !== -1) score += bestScore;
+  }
+  const complete = terms.length > 0 && found.every(Boolean);
+  if (complete) {
+    const query = terms.join(" ");
+    if (terms.length > 1) {
+      let phrase = false;
+      for (let p = lower.indexOf(query); p !== -1; p = lower.indexOf(query, p + 1)) {
+        if (words2 && !startsWord(text, p)) continue;
+        phrase = true;
+        ranges.push([p, p + query.length]);
+      }
+      if (phrase) score *= 1.5;
+      else if (at.every((a, i) => i === 0 || a > at[i - 1])) score *= 1.2;
+    }
+    const trimmed = lower.trim();
+    if (trimmed === query) score += 15;
+    else if (trimmed.startsWith(query)) score += 5;
+  }
+  return { found, complete, score, ranges: mergeRanges(ranges) };
+}
+function initialsMatch(query, text) {
+  const q = query.toLowerCase().replace(/\s+/g, "");
+  const none = { matched: false, score: 0, ranges: [] };
+  if (!q || !text) return none;
+  const lower = text.toLowerCase();
+  const words2 = [];
+  for (let i = 0; i < text.length; i++) {
+    if (!WORD_CHAR.test(text[i]) || !startsWord(text, i)) continue;
+    let end = i + 1;
+    while (end < text.length && WORD_CHAR.test(text[end]) && !startsWord(text, end)) end++;
+    words2.push([i, end]);
+  }
+  const Q = q.length;
+  const W = words2.length;
+  const cell = (qi, wi) => qi * (W + 1) + wi;
+  const best = new Float64Array((Q + 1) * (W + 1)).fill(-Infinity);
+  const piece = new Uint32Array((Q + 1) * (W + 1));
+  for (let wi = 0; wi <= W; wi++) best[cell(Q, wi)] = 0;
+  for (let qi = Q - 1; qi >= 0; qi--) {
+    for (let wi = W - 1; wi >= 0; wi--) {
+      let b = best[cell(qi, wi + 1)] - (qi > 0 ? 1 : 0.1);
+      let p = 0;
+      const [start, end] = words2[wi];
+      for (let k = 1; qi + k <= Q && start + k <= end && lower[start + k - 1] === q[qi + k - 1]; k++) {
+        const s = 3 * k - 2 + best[cell(qi + k, wi + 1)];
+        if (s > b) {
+          b = s;
+          p = k;
+        }
+      }
+      best[cell(qi, wi)] = b;
+      piece[cell(qi, wi)] = p;
+    }
+  }
+  const score = best[cell(0, 0)];
+  if (score === -Infinity) return none;
+  const ranges = [];
+  for (let qi = 0, wi = 0; qi < Q; wi++) {
+    const p = piece[cell(qi, wi)];
+    if (!p) continue;
+    ranges.push([words2[wi][0], words2[wi][0] + p]);
+    qi += p;
+  }
+  return { matched: true, score, ranges };
+}
+function oneKeyword(matches) {
+  let keyword;
+  const rest = [];
+  for (const m of matches) {
+    if (m.field !== "keyword") rest.push(m);
+    else if (!keyword || (m.found ?? 0) > (keyword.found ?? 0) || (m.found ?? 0) === (keyword.found ?? 0) && m.score > keyword.score) keyword = m;
+  }
+  if (keyword) rest.push(keyword);
+  return rest.map(({ found: _, ...m }) => m).sort((a, b) => b.weighted - a.weighted);
+}
+function literalFields(terms, fields, words2) {
+  const covered = terms.map(() => false);
+  let labelComplete = false;
+  const matches = [];
+  for (const { field, text, weight } of fields) {
+    const m = literalMatch(terms, text, { words: words2 });
+    m.found.forEach((f, i) => {
+      if (f) covered[i] = true;
+    });
+    const found = m.found.filter(Boolean).length;
+    if (found === 0) continue;
+    if (field === "label" && m.complete) labelComplete = true;
+    matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight, found, ...!m.complete && { partial: true } });
+  }
+  return { labelComplete, covered: covered.every(Boolean), matches: oneKeyword(matches) };
+}
+function rankMatch(query, fields) {
+  const terms = queryTerms(query);
+  if (terms.length === 0) return { tier: 1, matches: oneKeyword(fields.map(({ field, text, weight }) => ({ field, text, ranges: [], score: 1, weighted: weight }))) };
+  const literal = fields.filter((f) => f.literal !== false);
+  const words2 = literalFields(terms, literal, true);
+  if (words2.labelComplete) return { tier: 1, matches: words2.matches };
+  if (words2.covered) return { tier: 2, matches: words2.matches };
+  const substrings = literalFields(terms, literal, false);
+  if (substrings.covered) return { tier: 3, matches: substrings.matches };
+  const subsequence = fields.filter((f) => f.subsequence !== false);
+  for (const [tier, match] of [[4, initialsMatch], [5, fuzzyMatch]]) {
+    const matches = [];
+    for (const { field, text, weight } of subsequence) {
+      const m = match(query, text);
+      if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight });
+    }
+    if (matches.length) return { tier, matches: oneKeyword(matches) };
+  }
+  return { tier: void 0, matches: [] };
+}
 function mergeRanges(ranges) {
   const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
   const merged = [];
@@ -944,27 +1088,24 @@ function searchActions(query, actions, keymap, isEnabled) {
     const effectiveQuery = queryNumbers.length > 0 && hasPlaceholders ? queryText : query;
     const isNumberOnlyQuery = queryNumbers.length > 0 && queryText === "";
     const includeForPlaceholder = isNumberOnlyQuery && hasPlaceholders;
-    const labelMatch = fuzzyMatch(effectiveQuery, action.label);
-    const matches = [];
-    const add = (field, text, m, weight) => {
-      if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight });
-    };
-    add("label", action.label, labelMatch, 3);
-    if (action.description) add("description", action.description, fuzzyMatch(effectiveQuery, action.description), 1.5);
-    if (action.searchText) add("searchText", action.searchText, strictMatch(effectiveQuery, action.searchText), 1.5);
     const groupLabel = action.actionPair?.label ?? action.actionTriplet?.label;
-    const keywords = groupLabel ? [...action.keywords ?? [], groupLabel] : action.keywords;
-    let bestKeyword = null;
-    for (const keyword of keywords ?? []) {
-      const kwMatch = fuzzyMatch(effectiveQuery, keyword);
-      if (kwMatch.matched && (!bestKeyword || kwMatch.score > bestKeyword[1].score)) bestKeyword = [keyword, kwMatch];
-    }
-    if (bestKeyword) add("keyword", bestKeyword[0], bestKeyword[1], 2);
-    if (action.group) add("group", action.group, fuzzyMatch(effectiveQuery, action.group), 1);
-    add("id", id, fuzzyMatch(effectiveQuery, id), 0.5);
+    const keywords = groupLabel ? [...action.keywords ?? [], groupLabel] : action.keywords ?? [];
+    const rank = rankMatch(effectiveQuery, [
+      { field: "label", text: action.label, weight: 3 },
+      ...action.description ? [{ field: "description", text: action.description, weight: 1.5 }] : [],
+      // Body text matches literally (tiers 1–3), never as scattered letters
+      ...action.searchText ? [{ field: "searchText", text: action.searchText, weight: 1.5, subsequence: false }] : [],
+      // A pair/triplet's group label counts as a keyword, so "Previous / Next year" finds each member
+      ...keywords.map((text) => ({ field: "keyword", text, weight: 2 })),
+      ...action.group ? [{ field: "group", text: action.group, weight: 1 }] : [],
+      // The id mostly repeats the label: it counts only as letters (tiers 4–5)
+      { field: "id", text: id, weight: 0.5, literal: false }
+    ]);
+    const { matches } = rank;
+    const tier = rank.tier ?? 5;
+    const labelMatches = matches.find((m) => m.field === "label")?.ranges ?? [];
     if (matches.length === 0 && !includeForPlaceholder) continue;
     let score = matches.reduce((sum, m) => sum + m.weighted, 0) + (action.priority ?? 0);
-    matches.sort((a, b) => b.weighted - a.weighted);
     if (queryNumbers.length > 0 && hasPlaceholders) {
       score += 5;
     }
@@ -973,9 +1114,10 @@ function searchActions(query, actions, keymap, isEnabled) {
       action,
       bindings,
       score,
-      labelMatches: labelMatch.ranges,
+      tier,
+      labelMatches,
       // An empty (number-only) query trivially "matches" every field; report none
-      matches: effectiveQuery ? matches.map(({ field, text, ranges, score: score2 }) => ({ field, text, ranges, score: score2 })) : [],
+      matches: effectiveQuery ? matches.map(({ weighted: _, ...m }) => m) : [],
       mode: action.mode
     };
     if (hasPlaceholders) {
@@ -986,7 +1128,7 @@ function searchActions(query, actions, keymap, isEnabled) {
     }
     results.push(result);
   }
-  results.sort((a, b) => b.score - a.score);
+  results.sort((a, b) => (a.tier ?? 5) - (b.tier ?? 5) || b.score - a.score);
   return results;
 }
 
@@ -4116,43 +4258,42 @@ function useOmnibar(options) {
   const remoteResults = react.useMemo(() => {
     if (!endpointsRegistry) return [];
     const blocks = [];
+    const better = (a, b) => a.tier - b.tier || b.score - a.score;
     for (const [endpointId, state] of endpointStates) {
       const endpoint = endpointsRegistry.endpoints.get(endpointId);
       if (!endpoint) continue;
       const priority = endpoint.config.priority ?? 0;
       const processed = [];
       for (const entry of state.entries) {
-        const matches = [];
-        const add = (field, text, weight) => {
-          const m = fuzzyMatch(query, text);
-          if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight });
-        };
-        add("label", entry.label, 3);
-        if (entry.description) add("description", entry.description, 1.5);
-        for (const keyword of entry.keywords ?? []) add("keyword", keyword, 2);
-        matches.sort((a, b) => b.weighted - a.weighted);
-        const fieldMatches = matches.filter((m, i) => m.field !== "keyword" || matches.findIndex((o) => o.field === "keyword") === i);
-        const score = matches[0]?.weighted ?? 0;
-        const labelMatches = matches.find((m) => m.field === "label")?.ranges ?? [];
+        const rank = rankMatch(query, [
+          { field: "label", text: entry.label, weight: 3 },
+          ...entry.description ? [{ field: "description", text: entry.description, weight: 1.5 }] : [],
+          ...(entry.keywords ?? []).map((text) => ({ field: "keyword", text, weight: 2 }))
+        ]);
+        const fieldMatches = rank.matches;
+        const score = fieldMatches[0]?.weighted ?? 0;
+        const labelMatches = fieldMatches.find((m) => m.field === "label")?.ranges ?? [];
         processed.push({
           id: `${endpointId}:${entry.id}`,
           entry,
           endpointId,
           priority,
           score: score || 1,
+          // An entry the endpoint returned but that matches none of its own fields ranks last
+          tier: rank.tier ?? 5,
           labelMatches,
           // An endpoint may match on data the entry doesn't carry; report only what it does
-          matches: query ? fieldMatches.map(({ field, text, ranges, score: score2 }) => ({ field, text, ranges, score: score2 })) : []
+          matches: query ? fieldMatches.map(({ weighted: _, ...m }) => m) : []
         });
       }
       if (processed.length === 0) continue;
       if (endpoint.config.sort !== "none") {
-        processed.sort((a, b) => b.score - a.score);
+        processed.sort(better);
       }
-      const best = processed.reduce((m, r) => Math.max(m, r.score), 0);
+      const best = processed.reduce((m, r) => better(r, m) < 0 ? r : m);
       blocks.push({ priority, best, results: processed });
     }
-    blocks.sort((a, b) => b.priority - a.priority || b.best - a.best);
+    blocks.sort((a, b) => b.priority - a.priority || better(a.best, b.best));
     return blocks.flatMap((b) => b.results);
   }, [endpointStates, endpointsRegistry, query]);
   const isLoadingRemote = react.useMemo(() => {
@@ -5870,8 +6011,9 @@ function Highlight({ text, ranges, className = "kbd-omnibar-match" }) {
 }
 var SNIPPET_FIELDS = ["searchText", "description", "keyword"];
 function contextMatch(matches, fields = SNIPPET_FIELDS) {
-  if (!matches.length || matches[0].field === "label") return void 0;
-  return matches.find((m) => fields.includes(m.field));
+  if (!matches.length || matches[0].field === "label" && !matches[0].partial) return void 0;
+  const candidates = matches.filter((m) => fields.includes(m.field));
+  return candidates.find((m) => !m.partial) ?? candidates[0];
 }
 function ResultSnippet({ matches, fields, radius }) {
   const match = contextMatch(matches, fields);

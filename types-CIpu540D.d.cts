@@ -186,7 +186,7 @@ interface ActionDefinition {
      * substring (no scattered subsequences). A matching result shows a snippet.
      */
     searchText?: string;
-    /** Omnibar ranking boost, added to the match score (see `ActionConfig.priority`) */
+    /** Omnibar ranking boost, added to the match score within its tier (see `ActionConfig.priority`) */
     priority?: number;
     /** Icon identifier (user provides rendering) */
     icon?: string;
@@ -221,6 +221,11 @@ type ModifierName = 'ctrl' | 'alt' | 'shift' | 'meta';
  * Registry of all available actions
  */
 type ActionRegistry = Record<string, ActionDefinition>;
+/**
+ * How a query matched a result; results rank by tier, then score (see `rankMatch`): 1, the label's words; 2, words
+ * anywhere; 3, substrings; 4, word initials; 5, scattered letters
+ */
+type MatchTier = 1 | 2 | 3 | 4 | 5;
 /** A searchable field of an action or omnibar entry */
 type MatchField = 'label' | 'description' | 'searchText' | 'keyword' | 'group' | 'id';
 /** Where (and how well) a query matched one field */
@@ -232,6 +237,11 @@ interface FieldMatch {
     ranges: Array<[number, number]>;
     /** Match score for this field, before field weighting */
     score: number;
+    /**
+     * The field holds only some of the query's terms; the rest are in other fields (a literal match in ranking tiers
+     * 2–3, e.g. "mass bridge" with "Bridge" in the label and "mass" in the `searchText`)
+     */
+    partial?: boolean;
 }
 /**
  * An action with its current keybinding(s) and search match info
@@ -243,13 +253,21 @@ interface ActionSearchResult {
     action: ActionDefinition;
     /** Current keybindings for this action */
     bindings: string[];
-    /** Fuzzy match score (higher = better match) */
+    /** Match score within its `tier` (higher = better match) */
     score: number;
+    /**
+     * How the query matched (results rank by tier, then score): 1, every term starts a word of the label (in any
+     * order); 2, every term starts a word of some field; 3, every term occurs in some field, some inside a word; 4,
+     * the query spells the starts of words ("mtb"); 5, the query is a subsequence. Unset on results that didn't come
+     * from a query (e.g. recents).
+     */
+    tier?: MatchTier;
     /** Matched ranges in label for highlighting */
     labelMatches: Array<[number, number]>;
     /**
      * Every field the query matched, best (highest weighted score) first. Use
      * with `snippet()` to show why a result matched, e.g. a `searchText` hit.
+     * Only the result's tier's kind of match (e.g. in tiers 1–3, the terms' literal matches).
      */
     matches: FieldMatch[];
     /** Whether this action has bindings with digit placeholders (\d or \d+) */
@@ -421,7 +439,8 @@ interface OmnibarEndpointConfigBase {
     pagination?: EndpointPaginationMode;
     /**
      * How to order this endpoint's entries: `'score'` (default) re-ranks them by
-     * the omnibar's fuzzy score; `'none'` keeps the order the endpoint returned
+     * the omnibar's match tier and score, as for actions (`searchActions`);
+     * `'none'` keeps the order the endpoint returned
      * (e.g. it already ranks server-side). Either way, entries are never filtered
      * by score, and endpoints are still ordered by `priority`.
      */
@@ -496,4 +515,4 @@ interface BindingsExport {
     modeCustomizations?: ModeCustomizations;
 }
 
-export { type ActionSearchResult as A, type BindingsExport as B, type SeqElem as C, type Direction as D, type EndpointPagination as E, type FieldMatch as F, type SeqElemState as G, type HotkeySequence as H, type SeqMatchState as I, countPlaceholders as J, type KeyCombinationDisplay as K, extractCaptures as L, type ModeCustomizations as M, isDigitPlaceholder as N, type OmnibarEndpointAsyncConfig as O, type RegisteredMode as R, type SequenceCompletion as S, type UserModeConfig as U, type OmnibarEntry as a, type EndpointPaginationMode as b, type ActionRegistry as c, type KeyCombination as d, type KeySeq as e, type ActionHref as f, type ActionPairMeta as g, type ActionTripletMeta as h, type ModeConfig as i, type ModifierName as j, type ModeState as k, type OmnibarEndpointConfig as l, type RecordHotkeyOptions as m, type RecordHotkeyResult as n, type MatchField as o, type OmnibarEntrySnippet as p, type OmnibarSnippet as q, type ActionDefinition as r, type EndpointSortMode as s, type EndpointResponse as t, type Modifiers as u, type OmnibarActionEntry as v, type OmnibarEndpointConfigBase as w, type OmnibarEndpointSyncConfig as x, type OmnibarEntryBase as y, type OmnibarLinkEntry as z };
+export { type ActionSearchResult as A, type BindingsExport as B, type OmnibarLinkEntry as C, type Direction as D, type EndpointPagination as E, type FieldMatch as F, type SeqElem as G, type HotkeySequence as H, type SeqElemState as I, type SeqMatchState as J, type KeyCombinationDisplay as K, countPlaceholders as L, type MatchTier as M, extractCaptures as N, type OmnibarEndpointAsyncConfig as O, isDigitPlaceholder as P, type RegisteredMode as R, type SequenceCompletion as S, type UserModeConfig as U, type OmnibarEntry as a, type EndpointPaginationMode as b, type ActionRegistry as c, type KeyCombination as d, type KeySeq as e, type ActionHref as f, type ActionPairMeta as g, type ActionTripletMeta as h, type ModeCustomizations as i, type ModeConfig as j, type ModifierName as k, type ModeState as l, type OmnibarEndpointConfig as m, type RecordHotkeyOptions as n, type RecordHotkeyResult as o, type MatchField as p, type OmnibarEntrySnippet as q, type OmnibarSnippet as r, type ActionDefinition as s, type EndpointSortMode as t, type EndpointResponse as u, type Modifiers as v, type OmnibarActionEntry as w, type OmnibarEndpointConfigBase as x, type OmnibarEndpointSyncConfig as y, type OmnibarEntryBase as z };
