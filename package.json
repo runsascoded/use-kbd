@@ -1,6 +1,6 @@
 {
   "name": "use-kbd",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Omnibars, editable hotkeys, search, and keyboard-navigation for React apps",
   "type": "module",
   "sideEffects": ["*.css"],
