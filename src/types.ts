@@ -192,7 +192,7 @@ export interface ActionDefinition {
    * substring (no scattered subsequences). A matching result shows a snippet.
    */
   searchText?: string
-  /** Omnibar ranking boost, added to the match score (see `ActionConfig.priority`) */
+  /** Omnibar ranking boost, added to the match score within its tier (see `ActionConfig.priority`) */
   priority?: number
   /** Icon identifier (user provides rendering) */
   icon?: string
@@ -240,6 +240,11 @@ export interface FieldMatch {
   ranges: Array<[number, number]>
   /** Match score for this field, before field weighting */
   score: number
+  /**
+   * The field holds only some of the query's terms; the rest are in other fields (a literal match in ranking tier 2,
+   * e.g. "mass bridge" with "Bridge" in the label and "mass" in the `searchText`)
+   */
+  partial?: boolean
 }
 
 /**
@@ -252,13 +257,20 @@ export interface ActionSearchResult {
   action: ActionDefinition
   /** Current keybindings for this action */
   bindings: string[]
-  /** Fuzzy match score (higher = better match) */
+  /** Match score within its `tier` (higher = better match) */
   score: number
+  /**
+   * How the query matched (results rank by tier, then score): 1, every term starts a word of the label (in any
+   * order); 2, every term starts a word of some field; 3, a subsequence (or a `searchText` substring). Unset on
+   * results that didn't come from a query (e.g. recents).
+   */
+  tier?: 1 | 2 | 3
   /** Matched ranges in label for highlighting */
   labelMatches: Array<[number, number]>
   /**
    * Every field the query matched, best (highest weighted score) first. Use
    * with `snippet()` to show why a result matched, e.g. a `searchText` hit.
+   * In tiers 1–2, only the terms' literal matches.
    */
   matches: FieldMatch[]
   /** Whether this action has bindings with digit placeholders (\d or \d+) */
@@ -452,7 +464,8 @@ export interface OmnibarEndpointConfigBase {
   pagination?: EndpointPaginationMode
   /**
    * How to order this endpoint's entries: `'score'` (default) re-ranks them by
-   * the omnibar's fuzzy score; `'none'` keeps the order the endpoint returned
+   * the omnibar's match tier and score, as for actions (`searchActions`);
+   * `'none'` keeps the order the endpoint returned
    * (e.g. it already ranks server-side). Either way, entries are never filtered
    * by score, and endpoints are still ordered by `priority`.
    */

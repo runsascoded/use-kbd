@@ -1,5 +1,7 @@
 # Omnibar: literal word matches before scattered subsequences
 
+Status: done (see "As built").
+
 From the EPC session (embankment.org's ⌘K palette, `use-kbd` dist `b329749` = `d2cab2d`), 2026-12-25.
 
 ## Problem
@@ -55,6 +57,25 @@ Tests: assert the full ordered list of result ids for each query against this fi
 - **Partial literal matches** (some terms literal, others only as a subsequence, e.g. `mass timbr`): a tier between 2 and 3, or tier 3?
 - **The `id` field** (×0.5 fuzzy today): keep it in tier 3 only? Ids like `section:vision:land-bridges` add little beyond the label.
 - **`fuzzyMatch`'s space handling:** it aligns the space in the query like any other character, which is how "wa**s t**he" matched. With tiers this matters only within tier 3; matching each term as its own subsequence may still rank better there.
+
+## As built
+
+`searchActions` ranks by `tier`, then score; results carry `tier` (`ActionSearchResult.tier`, optional since recents have none). Endpoint entries get the same tiers (`RemoteOmnibarResult.tier`): within an endpoint unless it keeps its own order (`sort: 'none'`), and between endpoints of equal `priority` by their best entry.
+
+- **"Literally" means the term starts a word**, not any substring: after a non-letter/digit, or at a camelCase boundary (`literalMatch` in `src/utils.ts`). This matches `createSearchIndex`, keeps incremental typing in tier 1 (`mass tim`), and keeps the `on` in "information" from counting as a literal match. A term starting with punctuation may occur anywhere. A substring inside a word falls to tier 3 (as a subsequence, or a `searchText` substring).
+- **Scoring within tiers 1–2:** each term's best occurrence scores `3 × length`, +2 for a whole word, minus a tiny amount by position. With every term in a field, a phrase occurrence scores ×1.5, terms in query order ×1.2, and a field that is (or starts with) the query gets +15 (+5), as `fuzzyMatch` gives labels. Fields are weighted as before (label 3, keyword 2, description and `searchText` 1.5, group 1; of several keywords only the best counts) and summed, plus `priority` and the placeholder boost. Only literal matches count in these tiers: a stray subsequence in another field adds nothing.
+- **Tier 3** is the previous matching, unchanged: `fuzzyMatch` of the whole query on label, description, keywords, group and id, `strictMatch` on `searchText`.
+- **Highlights:** in tiers 1–2, `labelMatches` and each `matches` entry mark every occurrence of the terms, with a phrase as one range. A field holding only some of the terms is marked `partial: true` (new, optional `FieldMatch.partial`).
+- **Snippets:** `contextMatch` now explains a row whose best match is a partial label match (e.g. `land carbon`: "Land" in the label, "Carbon" in the blurb), and prefers a field holding every term.
+
+Decisions on the open questions:
+
+- **`priority` stays within tiers.** A boost orders comparable matches; letting it cross tiers would bring back the bug (a boosted action's letter soup above literal hits). The docs (`ActionConfig.priority`, README) say so, and now say 1000 rather than 100+ for "above every unboosted match in its tier", since literal label scores reach a few hundred. Every large `priority` in the consumer repos (disky, ctbk, file-tree, MarinMat, 380nwk) is an endpoint's, which orders endpoint blocks and is unaffected.
+- **Partial literal matches** (`mass timbr`) are tier 3. No new tier: when one term is a typo, typically nothing qualifies for tiers 1–2, and tier 3's contiguity scoring already ranks "Mass Timber Bridge" far above the scattered row (152 vs 65).
+- **The id** counts only in tier 3, and isn't reported in tiers 1–2: it mostly repeats the label, and would double-count it.
+- **`fuzzyMatch`'s space handling** is unchanged. It now only orders tier 3, where its contiguity bonus already favors real words.
+
+Tests: `site/e2e/literal-first.spec.ts`. The fixture's orderings, as specified; the highlights; `mtb` and `mass timbr` in tier 3; terms split across fields (`mass bridge`, `land carbon`) with `contextMatch`; word starts (`imber`); `priority` within a tier but not across tiers; and two UI tests, on `/slide-search` (`credits bill`: the control's label matches out of order, which before matched nothing; the slide gets a snippet) and the endpoint `sort` probe (`st kennedy`: "Kennedy St" first in the scored endpoint, not in the `sort: 'none'` one). All 9 fail on the previous build. `match-context.spec.ts` no longer expects `id` matches on literal hits.
 
 ## Adopting it in EPC
 

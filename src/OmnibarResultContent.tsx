@@ -30,14 +30,16 @@ export function Highlight({ text, ranges, className = 'kbd-omnibar-match' }: {
 export const SNIPPET_FIELDS: MatchField[] = ['searchText', 'description', 'keyword']
 
 /**
- * The match a result row should explain: its best match, when that isn't in
- * the label (a label match is already visible, highlighted) and is in one of
- * `fields`.
+ * The match a result row should explain: its best match in one of `fields`
+ * (preferring one holding every query term), unless the label's match, already
+ * visible and highlighted, is the best and holds every term.
  */
 export function contextMatch(matches: FieldMatch[], fields: MatchField[] = SNIPPET_FIELDS): FieldMatch | undefined {
-  // `matches` is best first: a weaker label match (e.g. scattered letters) doesn't explain the row
-  if (!matches.length || matches[0].field === 'label') return undefined
-  return matches.find(m => fields.includes(m.field))
+  // `matches` is best first: a weaker label match (e.g. scattered letters) doesn't explain the row, nor does one
+  // with only some of the terms (the rest are elsewhere, e.g. in the `searchText`)
+  if (!matches.length || (matches[0].field === 'label' && !matches[0].partial)) return undefined
+  const candidates = matches.filter(m => fields.includes(m.field))
+  return candidates.find(m => !m.partial) ?? candidates[0]
 }
 
 /**

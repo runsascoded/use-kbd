@@ -581,9 +581,15 @@ The general `--kbd-link` / `--kbd-link-hover` variables style prose links inside
 
 #### Search, match context, and ranking
 
-Queries are fuzzy-matched against each action's `label`, `description`, `keywords`, `group`, and id. Each field is scored by its best alignment, so a contiguous "credits" later in a field beats a scattered c…r…e…d…i…t…s near its start. Matched label characters are highlighted (`mark.kbd-omnibar-match`).
+Queries match each action's `label`, `description`, `keywords`, `group`, and id. Results rank first by how they matched (`result.tier`), then by score:
 
-For long body text (a slide's or page's content), use `searchText`. It's searched but never displayed as-is, and matched strictly: every query term must occur as a substring, never as a scattered subsequence. When a result's best match isn't its label, the default row adds a dimmed second line with a highlighted snippet of the matching `searchText`, `description`, or keyword:
+1. **The label's words**: every query word starts a word of the label, in any order ("timber mass" finds "Mass Timber Bridge").
+2. **Words anywhere**: every query word starts a word of some field (label, `description`, `searchText`, keywords, group), e.g. "mass bridge" with "Bridge" in the label and "mass" in the text.
+3. **Scattered letters**: the query is a subsequence of a field, including the id ("mtb" finds "Mass Timber Bridge"), so abbreviations and typos still match, below every literal match. Each field is scored by its best alignment, so a contiguous "credits" later in a field beats a scattered c…r…e…d…i…t…s near its start.
+
+Within a tier, a phrase ("mass timber" as written) scores above the same words in query order, which score above words out of order, and the label weighs most. Matches are highlighted (`mark.kbd-omnibar-match`): the words themselves in tiers 1–2, the matched letters in tier 3. Endpoint entries rank the same way, unless the endpoint keeps its own order (`sort: 'none'`).
+
+For long body text (a slide's or page's content), use `searchText`. It's searched but never displayed as-is, and matched strictly: every query term must occur as a substring, never as a scattered subsequence. When a result's label doesn't explain its match (its best match is elsewhere, or the label holds only some of the words), the default row adds a dimmed second line with a highlighted snippet of the matching `searchText`, `description`, or keyword:
 
 ```tsx
 useAction(`slide:${slide.id}`, {
@@ -598,7 +604,7 @@ useAction('control:net-of-credits', {
 })
 ```
 
-`priority` (default 0) is added to the match score. Short-label matches score roughly 10–60, so 1–5 breaks ties between similar matches, while 100+ ranks an action above every unboosted match.
+`priority` (default 0) is added to the match score, within its tier: a boosted action never outranks a better kind of match (scattered letters stay below literal words). Match scores run from about 10 to a few hundred (more for longer queries, and for words matching in several fields), so 1–5 breaks ties between similar matches, while 1000 ranks an action above every unboosted match in its tier.
 
 Each result's `matches` lists every matched field (`{ field, text, ranges, score }`, best first). `snippet(text, ranges, { radius, ellipsis })` cuts a window around the best range and re-bases the ranges onto it, and `<Highlight text ranges />` renders them. To customize a row while keeping the default input, list, and keyboard handling, pass `renderResult` (and `renderRemoteResult` for endpoint results) to `<Omnibar>`:
 
@@ -614,7 +620,7 @@ Each result's `matches` lists every matched field (`{ field, text, ranges, score
 />
 ```
 
-The [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`) shows `searchText`, `priority` and `renderResult`; `site/e2e/match-context.spec.ts` covers matching, `matches`, `snippet`, `priority`, and both the default and `renderResult` rows. For a fully custom palette, use the headless `useOmnibar` hook (example in its doc comment), which returns `results` (with `matches`), the selection, and `execute` / `close`.
+The [slide search demo] (`site/src/routes/SlideSearchDemo.tsx`) shows `searchText`, `priority` and `renderResult`; `site/e2e/match-context.spec.ts` covers matching, `matches`, `snippet`, `priority`, and both the default and `renderResult` rows; `site/e2e/literal-first.spec.ts` covers the tiers. For a fully custom palette, use the headless `useOmnibar` hook (example in its doc comment), which returns `results` (with `matches`), the selection, and `execute` / `close`.
 
 #### Result details: snippets <a id="result-details"></a>
 

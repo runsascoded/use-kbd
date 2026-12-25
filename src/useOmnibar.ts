@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys, HotkeyMap, HandlerMap } from './useHotkeys'
 
 const { max, min } = Math
-import { searchActions, getSequenceCompletions, fuzzyMatch, getActionBindings, hasAnyPlaceholderBindings } from './utils'
+import { searchActions, getSequenceCompletions, fuzzyMatch, getActionBindings, hasAnyPlaceholderBindings, literalTier, queryTerms } from './utils'
+import type { WeightedMatch } from './utils'
 import type { ActionRegistry, ActionSearchResult, EndpointPaginationMode, FieldMatch, HotkeySequence, MatchField, OmnibarEntry } from './types'
 import type { SequenceCompletion } from './types'
 import type { EndpointQueryResult, OmnibarEndpointsRegistryValue } from './OmnibarEndpointsRegistry'
@@ -34,8 +35,10 @@ export interface RemoteOmnibarResult {
   endpointId: string
   /** Priority from endpoint config */
   priority: number
-  /** Fuzzy match score */
+  /** Match score within its `tier` */
   score: number
+  /** How the query matched, as for actions (`ActionSearchResult.tier`): label words, words anywhere, subsequences */
+  tier: 1 | 2 | 3
   /** Matched ranges in label for highlighting */
   labelMatches: Array<[number, number]>
   /** Every field the query matched (`label`, `description`, `keyword`), best first */
@@ -526,7 +529,9 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
   const remoteResults = useMemo(() => {
     if (!endpointsRegistry) return []
 
-    const blocks: Array<{ priority: number; best: number; results: RemoteOmnibarResult[] }> = []
+    const blocks: Array<{ priority: number; best: RemoteOmnibarResult; results: RemoteOmnibarResult[] }> = []
+    const better = (a: RemoteOmnibarResult, b: RemoteOmnibarResult) => a.tier - b.tier || b.score - a.score
+    const terms = queryTerms(query)
 
     for (const [endpointId, state] of endpointStates) {
       // Skip entries for endpoints that no longer exist (were unregistered)
@@ -537,20 +542,29 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
       const processed: RemoteOmnibarResult[] = []
 
       for (const entry of state.entries) {
-        // Score the entry against the query; the best-weighted field sets the score
-        const matches: Array<FieldMatch & { weighted: number }> = []
-        const add = (field: MatchField, text: string, weight: number) => {
-          const m = fuzzyMatch(query, text)
-          if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight })
+        // Score the entry against the query: literal words first (tiers 1–2), else subsequences (tier 3); the
+        // best-weighted field sets the score
+        const literal = literalTier(terms, [
+          { field: 'label', text: entry.label, weight: 3 },
+          ...(entry.description ? [{ field: 'description' as const, text: entry.description, weight: 1.5 }] : []),
+          ...(entry.keywords ?? []).map(text => ({ field: 'keyword' as const, text, weight: 2 })),
+        ])
+        let fieldMatches: WeightedMatch[] = literal.matches
+        if (!literal.tier) {
+          const matches: WeightedMatch[] = []
+          const add = (field: MatchField, text: string, weight: number) => {
+            const m = fuzzyMatch(query, text)
+            if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight })
+          }
+          add('label', entry.label, 3)
+          if (entry.description) add('description', entry.description, 1.5)
+          for (const keyword of entry.keywords ?? []) add('keyword', keyword, 2)
+          matches.sort((a, b) => b.weighted - a.weighted)
+          // Keep only the best keyword
+          fieldMatches = matches.filter((m, i) => m.field !== 'keyword' || matches.findIndex(o => o.field === 'keyword') === i)
         }
-        add('label', entry.label, 3)
-        if (entry.description) add('description', entry.description, 1.5)
-        for (const keyword of entry.keywords ?? []) add('keyword', keyword, 2)
-        matches.sort((a, b) => b.weighted - a.weighted)
-        // Keep only the best keyword
-        const fieldMatches = matches.filter((m, i) => m.field !== 'keyword' || matches.findIndex(o => o.field === 'keyword') === i)
-        const score = matches[0]?.weighted ?? 0
-        const labelMatches = matches.find(m => m.field === 'label')?.ranges ?? []
+        const score = fieldMatches[0]?.weighted ?? 0
+        const labelMatches = fieldMatches.find(m => m.field === 'label')?.ranges ?? []
 
         processed.push({
           id: `${endpointId}:${entry.id}`,
@@ -558,23 +572,24 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
           endpointId,
           priority,
           score: score || 1,
+          tier: literal.tier ?? 3,
           labelMatches,
           // An endpoint may match on data the entry doesn't carry; report only what it does
-          matches: query ? fieldMatches.map(({ field, text, ranges, score }) => ({ field, text, ranges, score })) : [],
+          matches: query ? fieldMatches.map(({ weighted: _, ...m }) => m) : [],
         })
       }
       if (processed.length === 0) continue
 
-      // Within an endpoint: fuzzy score (desc, stable), unless it keeps its own order
+      // Within an endpoint: tier, then score (stable), unless it keeps its own order
       if (endpoint.config.sort !== 'none') {
-        processed.sort((a, b) => b.score - a.score)
+        processed.sort(better)
       }
-      const best = processed.reduce((m, r) => Math.max(m, r.score), 0)
+      const best = processed.reduce((m, r) => (better(r, m) < 0 ? r : m))
       blocks.push({ priority, best, results: processed })
     }
 
-    // Endpoints: priority (desc), then best match (desc); ties keep registration order
-    blocks.sort((a, b) => b.priority - a.priority || b.best - a.best)
+    // Endpoints: priority (desc), then best match (tier, then score); ties keep registration order
+    blocks.sort((a, b) => b.priority - a.priority || better(a.best, b.best))
     return blocks.flatMap(b => b.results)
   }, [endpointStates, endpointsRegistry, query])
 

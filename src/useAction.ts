@@ -56,10 +56,13 @@ export interface ActionConfig {
   /** Whether action is currently enabled (default: true) */
   enabled?: boolean
   /**
-   * Omnibar ranking boost (default: 0), added to the match score. Match scores
-   * for short labels run roughly 10–60, so 1–5 breaks ties between similar
-   * matches (e.g. rank a deck's controls above its slide jumps), while 100+
-   * puts this action above every non-boosted match.
+   * Omnibar ranking boost (default: 0), added to the match score. Results rank
+   * by how the query matched first (the label's words, then words anywhere,
+   * then scattered letters; see `searchActions`), so `priority` orders results
+   * within each of those tiers. Match scores run from about 10 to a few
+   * hundred, so 1–5 breaks ties between similar matches (e.g. rank a deck's
+   * controls above its slide jumps), while 1000 puts this action above every
+   * non-boosted match in its tier.
    */
   priority?: number
   /** Hide from ShortcutsModal (still searchable in omnibar) */

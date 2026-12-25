@@ -35,7 +35,7 @@ test.describe('searchActions: searchText, matches, priority', () => {
   })
 
   test('searchText matches word prefixes', () => {
-    // The control also matches by id, and gets its priority boost
+    // The control's label holds "cred" (tier 1); the slides' text does (tier 2)
     expect(ids('cred')).toEqual(['control:net-of-credits', 'slide:keys', 'slide:gcs-bill'])
   })
 
@@ -44,13 +44,12 @@ test.describe('searchActions: searchText, matches, priority', () => {
     expect(ids('bill coldline')).toEqual([])
   })
 
-  test('matches report each matched field, best first', () => {
+  test('matches report each matched field, best first (literal matches: not the id)', () => {
     expect(fieldMatches(searchActions('credits', SLIDE_REGISTRY))).toEqual([
       {
         id: 'control:net-of-credits',
         matches: [
           { field: 'label', text: '3. GCS bill: net of credits', ranges: [[20, 27]] },
-          { field: 'id', text: 'control:net-of-credits', ranges: [[15, 22]] },
         ],
       },
       { id: 'slide:gcs-bill', matches: [{ field: 'searchText', text: BILL, ranges: [[CREDITS, CREDITS + 7]] }] },
@@ -61,7 +60,6 @@ test.describe('searchActions: searchText, matches, priority', () => {
       matches: [
         { field: 'label', text: '3. GCS bill', ranges: [[3, 6]] },
         { field: 'searchText', text: BILL, ranges: [[12, 15]] },
-        { field: 'id', text: 'slide:gcs-bill', ranges: [[6, 9]] },
       ],
     }])
   })

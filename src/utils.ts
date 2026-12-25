@@ -1181,6 +1181,121 @@ export function strictMatch(query: string, text: string): FuzzyMatchResult {
   return { matched: true, score, ranges: mergeRanges(ranges) }
 }
 
+const WORD_CHAR = /[\p{L}\p{N}]/u
+
+/** Whether `text[i]` starts a word: after a non-letter/digit, or at a camelCase boundary ("Mass" in "BigMass"). */
+function startsWord(text: string, i: number): boolean {
+  if (i === 0 || !WORD_CHAR.test(text[i - 1])) return true
+  return /\p{Ll}/u.test(text[i - 1]) && /\p{Lu}/u.test(text[i])
+}
+
+/** A query's whitespace-separated terms, lowercased. */
+export function queryTerms(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+/** Which of a query's terms occur in a field, and where. */
+export interface LiteralMatch {
+  /** Per term (in query order), whether it occurs */
+  found: boolean[]
+  /** Whether every term occurs */
+  complete: boolean
+  score: number
+  ranges: Array<[number, number]>
+}
+
+/**
+ * Literal word matching, for ranking: each term's best occurrence in `text` that starts a word (case-insensitive, in
+ * any order; a term starting with punctuation may occur anywhere), preferring whole words, then earlier ones. With
+ * every term present, a contiguous phrase occurrence scores ×1.5, terms in query order ×1.2, and text that is (or
+ * starts with) the query gets +15 (+5), as in `fuzzyMatch`. `ranges` mark every occurrence of the terms (and the
+ * phrase, as one range).
+ */
+export function literalMatch(terms: string[], text: string): LiteralMatch {
+  const lower = text.toLowerCase()
+  const found: boolean[] = []
+  const at: number[] = []
+  let score = 0
+  const ranges: Array<[number, number]> = []
+  for (const term of terms) {
+    const anywhere = !WORD_CHAR.test(term[0])
+    let best = -1
+    let bestScore = -Infinity
+    for (let i = lower.indexOf(term); i !== -1; i = lower.indexOf(term, i + 1)) {
+      if (!anywhere && !startsWord(text, i)) continue
+      ranges.push([i, i + term.length])
+      const end = i + term.length
+      const whole = end === text.length || !WORD_CHAR.test(text[end])
+      const s = term.length * 3 + (whole ? 2 : 0) - i * 0.001
+      if (s > bestScore) {
+        bestScore = s
+        best = i
+      }
+    }
+    found.push(best !== -1)
+    at.push(best)
+    if (best !== -1) score += bestScore
+  }
+  const complete = terms.length > 0 && found.every(Boolean)
+  if (complete) {
+    const query = terms.join(' ')
+    if (terms.length > 1) {
+      let phrase = false
+      for (let p = lower.indexOf(query); p !== -1; p = lower.indexOf(query, p + 1)) {
+        if (!startsWord(text, p)) continue
+        phrase = true
+        ranges.push([p, p + query.length])
+      }
+      if (phrase) score *= 1.5
+      else if (at.every((a, i) => i === 0 || a > at[i - 1])) score *= 1.2
+    }
+    const trimmed = lower.trim()
+    if (trimmed === query) score += 15
+    else if (trimmed.startsWith(query)) score += 5
+  }
+  return { found, complete, score, ranges: mergeRanges(ranges) }
+}
+
+/** A field to match, with its ranking weight */
+export interface WeightedField {
+  field: MatchField
+  text: string
+  weight: number
+}
+
+export type WeightedMatch = FieldMatch & { weighted: number }
+
+/**
+ * Literal-word ranking tiers, shared by actions and endpoint entries: tier 1 when every query term starts a word of
+ * the label (in any order), tier 2 when every term starts a word of some field, `undefined` otherwise (the caller
+ * falls back to subsequence matching, tier 3). `matches` has each field with any of the terms (of several
+ * `keyword` fields, the best one), best weighted first, marking those holding only some of the terms `partial`.
+ */
+export function literalTier(terms: string[], fields: WeightedField[]): { tier: 1 | 2 | undefined, matches: WeightedMatch[] } {
+  if (terms.length === 0) return { tier: undefined, matches: [] }
+  const covered = terms.map(() => false)
+  let labelComplete = false
+  const matches: WeightedMatch[] = []
+  let keyword: (WeightedMatch & { found: number }) | undefined
+  for (const { field, text, weight } of fields) {
+    const m = literalMatch(terms, text)
+    m.found.forEach((f, i) => { if (f) covered[i] = true })
+    const found = m.found.filter(Boolean).length
+    if (found === 0) continue
+    if (field === 'label' && m.complete) labelComplete = true
+    const match: WeightedMatch = { field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight, ...(!m.complete && { partial: true }) }
+    if (field !== 'keyword') matches.push(match)
+    else if (!keyword || found > keyword.found || (found === keyword.found && match.score > keyword.score)) keyword = { ...match, found }
+  }
+  if (keyword) {
+    const { found: _, ...match } = keyword
+    matches.push(match)
+  }
+  const tier = labelComplete ? 1 : covered.every(Boolean) ? 2 : undefined
+  matches.sort((a, b) => b.weighted - a.weighted)
+  return { tier, matches }
+}
+
 /** Sort ranges and merge overlapping / adjacent ones. */
 function mergeRanges(ranges: Array<[number, number]>): Array<[number, number]> {
   const sorted = [...ranges].sort((a, b) => a[0] - b[0])
@@ -1359,7 +1474,14 @@ export function parseQueryNumbers(query: string): { text: string; numbers: numbe
 }
 
 /**
- * Search actions by query with fuzzy matching.
+ * Search actions by query. Results rank by how they matched (`tier`), then by score:
+ * 1. every query term starts a word of the label, in any order ("timber mass" → "Mass Timber Bridge");
+ * 2. every term starts a word of some field (label, description, `searchText`, keywords, group);
+ * 3. subsequences ("mtb" → "Mass Timber Bridge"; the id counts here too), and `searchText` substrings.
+ *
+ * Within a tier, the score sums each matched field's score, weighted (label highest), plus `priority`, so `priority`
+ * never lifts a result above a better tier. Tiers 1–2 report and highlight the literal terms only.
+ *
  * Supports number-aware search: "smooth 3" matches actions with `\d+` placeholders
  * and captures the number for execution.
  *
@@ -1404,33 +1526,53 @@ export function searchActions(
     const isNumberOnlyQuery = queryNumbers.length > 0 && queryText === ''
     const includeForPlaceholder = isNumberOnlyQuery && hasPlaceholders
 
-    // Match against multiple fields
-    const labelMatch = fuzzyMatch(effectiveQuery, action.label)
-    const matches: Array<FieldMatch & { weighted: number }> = []
-    const add = (field: MatchField, text: string, m: FuzzyMatchResult, weight: number) => {
-      if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight })
-    }
-    add('label', action.label, labelMatch, 3)
-    if (action.description) add('description', action.description, fuzzyMatch(effectiveQuery, action.description), 1.5)
-    if (action.searchText) add('searchText', action.searchText, strictMatch(effectiveQuery, action.searchText), 1.5)
-    // Keywords: only the best one counts (a pair/triplet's group label counts as
-    // one, so searching "Previous / Next year" finds each member)
     const groupLabel = action.actionPair?.label ?? action.actionTriplet?.label
-    const keywords = groupLabel ? [...(action.keywords ?? []), groupLabel] : action.keywords
-    let bestKeyword: [string, FuzzyMatchResult] | null = null
-    for (const keyword of keywords ?? []) {
-      const kwMatch = fuzzyMatch(effectiveQuery, keyword)
-      if (kwMatch.matched && (!bestKeyword || kwMatch.score > bestKeyword[1].score)) bestKeyword = [keyword, kwMatch]
+    const keywords = groupLabel ? [...(action.keywords ?? []), groupLabel] : action.keywords ?? []
+
+    // Tiers 1–2: every term starts a word of the label, or of some field (literally, in any order)
+    const literal = literalTier(queryTerms(effectiveQuery), [
+      { field: 'label', text: action.label, weight: 3 },
+      ...(action.description ? [{ field: 'description' as const, text: action.description, weight: 1.5 }] : []),
+      ...(action.searchText ? [{ field: 'searchText' as const, text: action.searchText, weight: 1.5 }] : []),
+      ...keywords.map(text => ({ field: 'keyword' as const, text, weight: 2 })),
+      ...(action.group ? [{ field: 'group' as const, text: action.group, weight: 1 }] : []),
+    ])
+    let tier: 1 | 2 | 3
+    let matches: WeightedMatch[]
+    let labelMatches: Array<[number, number]>
+    if (literal.tier) {
+      tier = literal.tier
+      matches = literal.matches
+      labelMatches = matches.find(m => m.field === 'label')?.ranges ?? []
+    } else {
+      // Tier 3: subsequences (and `searchText` substrings that don't start a word)
+      tier = 3
+      const labelMatch = fuzzyMatch(effectiveQuery, action.label)
+      labelMatches = labelMatch.ranges
+      matches = []
+      const add = (field: MatchField, text: string, m: FuzzyMatchResult, weight: number) => {
+        if (m.matched) matches.push({ field, text, ranges: m.ranges, score: m.score, weighted: m.score * weight })
+      }
+      add('label', action.label, labelMatch, 3)
+      if (action.description) add('description', action.description, fuzzyMatch(effectiveQuery, action.description), 1.5)
+      if (action.searchText) add('searchText', action.searchText, strictMatch(effectiveQuery, action.searchText), 1.5)
+      // Keywords: only the best one counts (a pair/triplet's group label counts as
+      // one, so searching "Previous / Next year" finds each member)
+      let bestKeyword: [string, FuzzyMatchResult] | null = null
+      for (const keyword of keywords) {
+        const kwMatch = fuzzyMatch(effectiveQuery, keyword)
+        if (kwMatch.matched && (!bestKeyword || kwMatch.score > bestKeyword[1].score)) bestKeyword = [keyword, kwMatch]
+      }
+      if (bestKeyword) add('keyword', bestKeyword[0], bestKeyword[1], 2)
+      if (action.group) add('group', action.group, fuzzyMatch(effectiveQuery, action.group), 1)
+      add('id', id, fuzzyMatch(effectiveQuery, id), 0.5)
+      matches.sort((a, b) => b.weighted - a.weighted)
     }
-    if (bestKeyword) add('keyword', bestKeyword[0], bestKeyword[1], 2)
-    if (action.group) add('group', action.group, fuzzyMatch(effectiveQuery, action.group), 1)
-    add('id', id, fuzzyMatch(effectiveQuery, id), 0.5)
 
     if (matches.length === 0 && !includeForPlaceholder) continue
 
-    // Total score: weighted sum over matched fields (label weighted highest)
+    // Score within the tier: weighted sum over matched fields (label weighted highest), plus `priority`
     let score = matches.reduce((sum, m) => sum + m.weighted, 0) + (action.priority ?? 0)
-    matches.sort((a, b) => b.weighted - a.weighted)
 
     // Boost score for placeholder actions when query contains a number
     if (queryNumbers.length > 0 && hasPlaceholders) {
@@ -1442,9 +1584,10 @@ export function searchActions(
       action,
       bindings,
       score,
-      labelMatches: labelMatch.ranges,
+      tier,
+      labelMatches,
       // An empty (number-only) query trivially "matches" every field; report none
-      matches: effectiveQuery ? matches.map(({ field, text, ranges, score }) => ({ field, text, ranges, score })) : [],
+      matches: effectiveQuery ? matches.map(({ weighted: _, ...m }) => m) : [],
       mode: action.mode,
     }
 
@@ -1459,8 +1602,8 @@ export function searchActions(
     results.push(result)
   }
 
-  // Sort by score (descending)
-  results.sort((a, b) => b.score - a.score)
+  // Literal label words, then literal words anywhere, then subsequences; by score within each
+  results.sort((a, b) => (a.tier ?? 3) - (b.tier ?? 3) || b.score - a.score)
 
   return results
 }
