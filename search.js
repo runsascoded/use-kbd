@@ -1,25 +1,4 @@
-// src/utils.ts
-var { max} = Math;
-function mergeRanges(ranges) {
-  const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
-  const merged = [];
-  for (const [a, b] of sorted) {
-    const last = merged[merged.length - 1];
-    if (last && a <= last[1]) last[1] = max(last[1], b);
-    else merged.push([a, b]);
-  }
-  return merged;
-}
-function termRanges(text, query) {
-  const lower = text.toLowerCase();
-  const ranges = [];
-  for (const term of new Set(query.toLowerCase().split(/\s+/).filter(Boolean))) {
-    for (let i = lower.indexOf(term); i >= 0; i = lower.indexOf(term, i + 1)) {
-      if (i === 0 || !/[\p{L}\p{N}]/u.test(lower[i - 1])) ranges.push([i, i + term.length]);
-    }
-  }
-  return mergeRanges(ranges);
-}
+import { termRanges } from './chunk-QYUWLIQT.js';
 
 // src/search.ts
 var { log } = Math;
@@ -36,9 +15,9 @@ function termsIn(text, terms) {
     return false;
   }).length;
 }
-function rankPassages(passages, terms, max2) {
+function rankPassages(passages, terms, max) {
   const query = terms.join(" ");
-  return passages.map((text, i) => ({ text, i, n: termsIn(text, terms) })).filter((p) => p.n > 0).sort((a, b) => b.n - a.n || a.i - b.i).slice(0, max2).map(({ text }) => ({ text, ranges: termRanges(text, query) }));
+  return passages.map((text, i) => ({ text, i, n: termsIn(text, terms) })).filter((p) => p.n > 0).sort((a, b) => b.n - a.n || a.i - b.i).slice(0, max).map(({ text }) => ({ text, ranges: termRanges(text, query) }));
 }
 function abbreviates(query, title) {
   const q = query.replace(/\s+/g, "").toLowerCase();

@@ -1,7 +1,17 @@
 'use strict';
 
-var jsxRuntime = require('react/jsx-runtime');
 var react = require('react');
+var jsxRuntime = require('react/jsx-runtime');
+
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 
 // src/types.ts
 function extractCaptures(state) {
@@ -15,38 +25,16 @@ function isDigitPlaceholder(elem) {
 function countPlaceholders(seq) {
   return seq.filter(isDigitPlaceholder).length;
 }
-var EMPTY_MODE_CUSTOMIZATIONS = {
-  additions: {},
-  removals: {},
-  userModes: {}
-};
-function createTwoColumnRenderer(config) {
-  const { headers, getRows } = config;
-  const [labelHeader, leftHeader, rightHeader] = headers;
-  return function TwoColumnRenderer({ group, renderCell }) {
-    const bindingsMap = new Map(
-      group.shortcuts.filter((s) => s.type === "action").map((s) => [s.actionId, s.bindings])
-    );
-    const rows = getRows(group);
-    return /* @__PURE__ */ jsxRuntime.jsxs("table", { className: "kbd-table", children: [
-      /* @__PURE__ */ jsxRuntime.jsx("thead", { children: /* @__PURE__ */ jsxRuntime.jsxs("tr", { children: [
-        /* @__PURE__ */ jsxRuntime.jsx("th", { children: labelHeader }),
-        /* @__PURE__ */ jsxRuntime.jsx("th", { children: leftHeader }),
-        /* @__PURE__ */ jsxRuntime.jsx("th", { children: rightHeader })
-      ] }) }),
-      /* @__PURE__ */ jsxRuntime.jsx("tbody", { children: rows.map(({ label, leftAction, rightAction }, i) => {
-        const leftBindings = bindingsMap.get(leftAction) ?? [];
-        const rightBindings = bindingsMap.get(rightAction) ?? [];
-        if (leftBindings.length === 0 && rightBindings.length === 0) return null;
-        return /* @__PURE__ */ jsxRuntime.jsxs("tr", { children: [
-          /* @__PURE__ */ jsxRuntime.jsx("td", { children: label }),
-          /* @__PURE__ */ jsxRuntime.jsx("td", { children: leftAction ? renderCell(leftAction, leftBindings) : "-" }),
-          /* @__PURE__ */ jsxRuntime.jsx("td", { children: rightAction ? renderCell(rightAction, rightBindings) : "-" })
-        ] }, i);
-      }) })
-    ] });
-  };
-}
+var EMPTY_MODE_CUSTOMIZATIONS;
+var init_types = __esm({
+  "src/types.ts"() {
+    EMPTY_MODE_CUSTOMIZATIONS = {
+      additions: {},
+      removals: {},
+      userModes: {}
+    };
+  }
+});
 
 // src/debug.ts
 function makeDebug(namespace) {
@@ -62,47 +50,33 @@ function makeDebug(namespace) {
     }
   };
 }
-var dbg = {
-  hotkeys: makeDebug("use-kbd:hotkeys"),
-  recording: makeDebug("use-kbd:recording"),
-  registry: makeDebug("use-kbd:registry"),
-  modes: makeDebug("use-kbd:modes")
-};
+var dbg;
+var init_debug = __esm({
+  "src/debug.ts"() {
+    dbg = {
+      hotkeys: makeDebug("use-kbd:hotkeys"),
+      recording: makeDebug("use-kbd:recording"),
+      registry: makeDebug("use-kbd:registry"),
+      modes: makeDebug("use-kbd:modes")
+    };
+  }
+});
 
 // src/constants.ts
-var DEFAULT_SEQUENCE_TIMEOUT = Infinity;
-var ACTION_MODAL = "__hotkeys:modal";
-var ACTION_OMNIBAR = "__hotkeys:omnibar";
-var ACTION_LOOKUP = "__hotkeys:lookup";
-var ACTION_URL_PARAMS = "__hotkeys:url-params";
-var DEFAULT_BUILTIN_GROUP = "Meta";
-var ACTION_MODE_PREFIX = "__mode:";
+exports.DEFAULT_SEQUENCE_TIMEOUT = void 0; exports.ACTION_MODAL = void 0; exports.ACTION_OMNIBAR = void 0; exports.ACTION_LOOKUP = void 0; exports.ACTION_URL_PARAMS = void 0; exports.DEFAULT_BUILTIN_GROUP = void 0; exports.ACTION_MODE_PREFIX = void 0;
+var init_constants = __esm({
+  "src/constants.ts"() {
+    exports.DEFAULT_SEQUENCE_TIMEOUT = Infinity;
+    exports.ACTION_MODAL = "__hotkeys:modal";
+    exports.ACTION_OMNIBAR = "__hotkeys:omnibar";
+    exports.ACTION_LOOKUP = "__hotkeys:lookup";
+    exports.ACTION_URL_PARAMS = "__hotkeys:url-params";
+    exports.DEFAULT_BUILTIN_GROUP = "Meta";
+    exports.ACTION_MODE_PREFIX = "__mode:";
+  }
+});
 
 // src/utils.ts
-var { max, min } = Math;
-var SHIFTED_SYMBOLS = /* @__PURE__ */ new Set([
-  "!",
-  "@",
-  "#",
-  "$",
-  "%",
-  "^",
-  "&",
-  "*",
-  "(",
-  ")",
-  "_",
-  "+",
-  "{",
-  "}",
-  "|",
-  ":",
-  '"',
-  "<",
-  ">",
-  "?",
-  "~"
-]);
 function isShiftedSymbol(key) {
   return SHIFTED_SYMBOLS.has(key);
 }
@@ -114,19 +88,6 @@ function isMac() {
   }
   return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 }
-var KEY_ALIASES = {
-  "left": "arrowleft",
-  "right": "arrowright",
-  "up": "arrowup",
-  "down": "arrowdown",
-  "esc": "escape",
-  "del": "delete",
-  "return": "enter",
-  "ins": "insert",
-  "pgup": "pageup",
-  "pgdn": "pagedown",
-  "pgdown": "pagedown"
-};
 function normalizeKey(key) {
   const keyMap = {
     " ": "space",
@@ -188,20 +149,17 @@ function formatKeyForDisplay(key) {
   }
   return key;
 }
-var DIGIT_PLACEHOLDER = "__DIGIT__";
-var DIGITS_PLACEHOLDER = "__DIGITS__";
-var FLOAT_PLACEHOLDER = "__FLOAT__";
 function isPlaceholderSentinel(key) {
-  return key === DIGIT_PLACEHOLDER || key === DIGITS_PLACEHOLDER || key === FLOAT_PLACEHOLDER;
+  return key === exports.DIGIT_PLACEHOLDER || key === exports.DIGITS_PLACEHOLDER || key === exports.FLOAT_PLACEHOLDER;
 }
 function formatSingleCombination(combo) {
-  if (combo.key === DIGIT_PLACEHOLDER) {
+  if (combo.key === exports.DIGIT_PLACEHOLDER) {
     return { display: "#", id: "\\d" };
   }
-  if (combo.key === DIGITS_PLACEHOLDER) {
+  if (combo.key === exports.DIGITS_PLACEHOLDER) {
     return { display: "##", id: "\\d+" };
   }
-  if (combo.key === FLOAT_PLACEHOLDER) {
+  if (combo.key === exports.FLOAT_PLACEHOLDER) {
     return { display: "#.#", id: "\\f" };
   }
   const mac = isMac();
@@ -256,29 +214,6 @@ function formatBinding(binding) {
 function isModifierKey(key) {
   return ["Control", "Alt", "Shift", "Meta"].includes(key);
 }
-var SHIFTED_CHARS = /* @__PURE__ */ new Set([
-  "~",
-  "!",
-  "@",
-  "#",
-  "$",
-  "%",
-  "^",
-  "&",
-  "*",
-  "(",
-  ")",
-  "_",
-  "+",
-  "{",
-  "}",
-  "|",
-  ":",
-  '"',
-  "<",
-  ">",
-  "?"
-]);
 function isShiftedChar(key) {
   return SHIFTED_CHARS.has(key);
 }
@@ -315,7 +250,6 @@ function parseHotkeyString(hotkeyStr) {
   const parts = hotkeyStr.trim().split(/\s+/);
   return parts.map(parseSingleCombination);
 }
-var NO_MODIFIERS = { ctrl: false, alt: false, shift: false, meta: false };
 function parseSeqElem(str) {
   if (str === "\\d") {
     return { type: "digit" };
@@ -448,10 +382,10 @@ function keyMatchesPattern(pending, pattern) {
     return false;
   }
   if (pending.key === pattern.key) return true;
-  if (/^[0-9]$/.test(pending.key) && (pattern.key === DIGIT_PLACEHOLDER || pattern.key === DIGITS_PLACEHOLDER || pattern.key === FLOAT_PLACEHOLDER)) {
+  if (/^[0-9]$/.test(pending.key) && (pattern.key === exports.DIGIT_PLACEHOLDER || pattern.key === exports.DIGITS_PLACEHOLDER || pattern.key === exports.FLOAT_PLACEHOLDER)) {
     return true;
   }
-  if (pending.key === "." && pattern.key === FLOAT_PLACEHOLDER) {
+  if (pending.key === "." && pattern.key === exports.FLOAT_PLACEHOLDER) {
     return true;
   }
   return false;
@@ -730,7 +664,6 @@ function getActionBindings(keymap) {
   }
   return actionToKeys;
 }
-var WORD_BOUNDARY = /[\s\-_./:,;()[\]]/;
 function isWordStart(text, idx) {
   return idx === 0 || WORD_BOUNDARY.test(text[idx - 1]);
 }
@@ -820,7 +753,6 @@ function strictMatch(query, text) {
   }
   return { matched: true, score, ranges: mergeRanges(ranges) };
 }
-var WORD_CHAR = /[\p{L}\p{N}]/u;
 function startsWord(text, i) {
   if (i === 0 || !WORD_CHAR.test(text[i - 1])) return true;
   return /\p{Ll}/u.test(text[i - 1]) && /\p{Lu}/u.test(text[i]);
@@ -1010,7 +942,6 @@ function snippet(text, ranges, { radius = 40, ellipsis = "\u2026" } = {}) {
   }
   return { text: prefix + text.slice(start, end) + suffix, ranges: rebased };
 }
-var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
 function markedSnippet(html, { tag = "mark" } = {}) {
   let text = "";
   const ranges = [];
@@ -1131,6 +1062,78 @@ function searchActions(query, actions, keymap, isEnabled) {
   results.sort((a, b) => (a.tier ?? 5) - (b.tier ?? 5) || b.score - a.score);
   return results;
 }
+var max, min, SHIFTED_SYMBOLS, KEY_ALIASES; exports.DIGIT_PLACEHOLDER = void 0; exports.DIGITS_PLACEHOLDER = void 0; exports.FLOAT_PLACEHOLDER = void 0; var SHIFTED_CHARS, NO_MODIFIERS, WORD_BOUNDARY, WORD_CHAR, ENTITIES;
+var init_utils = __esm({
+  "src/utils.ts"() {
+    ({ max, min } = Math);
+    SHIFTED_SYMBOLS = /* @__PURE__ */ new Set([
+      "!",
+      "@",
+      "#",
+      "$",
+      "%",
+      "^",
+      "&",
+      "*",
+      "(",
+      ")",
+      "_",
+      "+",
+      "{",
+      "}",
+      "|",
+      ":",
+      '"',
+      "<",
+      ">",
+      "?",
+      "~"
+    ]);
+    KEY_ALIASES = {
+      "left": "arrowleft",
+      "right": "arrowright",
+      "up": "arrowup",
+      "down": "arrowdown",
+      "esc": "escape",
+      "del": "delete",
+      "return": "enter",
+      "ins": "insert",
+      "pgup": "pageup",
+      "pgdn": "pagedown",
+      "pgdown": "pagedown"
+    };
+    exports.DIGIT_PLACEHOLDER = "__DIGIT__";
+    exports.DIGITS_PLACEHOLDER = "__DIGITS__";
+    exports.FLOAT_PLACEHOLDER = "__FLOAT__";
+    SHIFTED_CHARS = /* @__PURE__ */ new Set([
+      "~",
+      "!",
+      "@",
+      "#",
+      "$",
+      "%",
+      "^",
+      "&",
+      "*",
+      "(",
+      ")",
+      "_",
+      "+",
+      "{",
+      "}",
+      "|",
+      ":",
+      '"',
+      "<",
+      ">",
+      "?"
+    ]);
+    NO_MODIFIERS = { ctrl: false, alt: false, shift: false, meta: false };
+    WORD_BOUNDARY = /[\s\-_./:,;()[\]]/;
+    WORD_CHAR = /[\p{L}\p{N}]/u;
+    ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
+  }
+});
 
 // src/omnibarNavigation.ts
 function resolveHref(href) {
@@ -1169,13 +1172,11 @@ function executionKeyEvent(event) {
     altKey: event?.altKey
   });
 }
-
-// src/ActionsRegistry.ts
-var EXPORT_VERSION = "0.8.0";
-var registrationEnabled = (r) => (r.enabled ?? r.config.enabled) !== false;
-var ActionsRegistryContext = react.createContext(null);
-var ActionsRegistryApiContext = react.createContext(null);
-var ownerName = (owner) => owner === void 0 ? "the app" : owner;
+var init_omnibarNavigation = __esm({
+  "src/omnibarNavigation.ts"() {
+    init_utils();
+  }
+});
 function useActionsRegistry(options = {}) {
   const { storageKey } = options;
   const actionsRef = react.useRef(/* @__PURE__ */ new Map());
@@ -1600,7 +1601,7 @@ function useActionsRegistry(options = {}) {
       const { [id]: _deleted, ...userModes } = prev.userModes;
       return { ...prev, userModes };
     });
-    const activationId = `${ACTION_MODE_PREFIX}${id}`;
+    const activationId = `${exports.ACTION_MODE_PREFIX}${id}`;
     updateOverrides((prev) => {
       const next = {};
       for (const [key, target] of Object.entries(prev)) {
@@ -1722,7 +1723,21 @@ function useActionsRegistry(options = {}) {
     updateUserMode
   ]);
 }
-var ModesRegistryContext = react.createContext(null);
+var EXPORT_VERSION, registrationEnabled; exports.ActionsRegistryContext = void 0; var ActionsRegistryApiContext, ownerName;
+var init_ActionsRegistry = __esm({
+  "src/ActionsRegistry.ts"() {
+    init_debug();
+    init_constants();
+    init_types();
+    init_omnibarNavigation();
+    init_utils();
+    EXPORT_VERSION = "0.8.0";
+    registrationEnabled = (r) => (r.enabled ?? r.config.enabled) !== false;
+    exports.ActionsRegistryContext = react.createContext(null);
+    ActionsRegistryApiContext = react.createContext(null);
+    ownerName = (owner) => owner === void 0 ? "the app" : owner;
+  }
+});
 function useModesRegistry() {
   const modesRef = react.useRef(/* @__PURE__ */ new Map());
   const [modesVersion, setModesVersion] = react.useState(0);
@@ -1795,7 +1810,13 @@ function useModesRegistry() {
     toggleMode
   ]);
 }
-var OmnibarEndpointsRegistryContext = react.createContext(null);
+exports.ModesRegistryContext = void 0;
+var init_ModesRegistry = __esm({
+  "src/ModesRegistry.ts"() {
+    init_debug();
+    exports.ModesRegistryContext = react.createContext(null);
+  }
+});
 function useOmnibarEndpointsRegistry() {
   const endpointsRef = react.useRef(/* @__PURE__ */ new Map());
   const [endpointsVersion, setEndpointsVersion] = react.useState(0);
@@ -1862,6 +1883,12 @@ function useOmnibarEndpointsRegistry() {
     queryEndpoint
   }), [register, unregister, endpoints, queryAll, queryEndpoint]);
 }
+exports.OmnibarEndpointsRegistryContext = void 0;
+var init_OmnibarEndpointsRegistry = __esm({
+  "src/OmnibarEndpointsRegistry.ts"() {
+    exports.OmnibarEndpointsRegistryContext = react.createContext(null);
+  }
+});
 function eventToCombination(e) {
   return {
     key: normalizeKey(e.key),
@@ -2042,7 +2069,7 @@ function useHotkeys(keymap, handlers, options = {}) {
     preventDefault = true,
     stopPropagation = true,
     enableOnFormTags = false,
-    sequenceTimeout = DEFAULT_SEQUENCE_TIMEOUT,
+    sequenceTimeout = exports.DEFAULT_SEQUENCE_TIMEOUT,
     onTimeout = "submit",
     onSequenceStart,
     onSequenceProgress,
@@ -2449,6 +2476,13 @@ function useHotkeys(keymap, handlers, options = {}) {
   ]);
   return { pendingKeys, isAwaitingSequence, cancelSequence, timeoutStartedAt, sequenceTimeout };
 }
+var init_useHotkeys = __esm({
+  "src/useHotkeys.ts"() {
+    init_constants();
+    init_debug();
+    init_utils();
+  }
+});
 function useAction(id, config) {
   const registry = react.useContext(ActionsRegistryApiContext);
   if (!registry && config.owner === void 0) {
@@ -2583,10 +2617,14 @@ function useActions(actions) {
     }
   }, [enabledKey]);
 }
-
-// src/useMode.ts
+var init_useAction = __esm({
+  "src/useAction.ts"() {
+    init_ActionsRegistry();
+    init_omnibarNavigation();
+  }
+});
 function useMode(id, config) {
-  const registry = react.useContext(ModesRegistryContext);
+  const registry = react.useContext(exports.ModesRegistryContext);
   if (!registry) {
     throw new Error("useMode must be used within a HotkeysProvider");
   }
@@ -2616,7 +2654,7 @@ function useMode(id, config) {
       registryRef.current.activateMode(id);
     }
   }, [id, toggle]);
-  useAction(`${ACTION_MODE_PREFIX}${id}`, {
+  useAction(`${exports.ACTION_MODE_PREFIX}${id}`, {
     label: `${config.label} mode`,
     group: "Modes",
     defaultBindings: config.defaultBindings ?? [],
@@ -2643,8 +2681,15 @@ function useMode(id, config) {
     toggle: toggleFn
   }), [id, active, config.label, config.color, activate, deactivate, toggleFn]);
 }
+var init_useMode = __esm({
+  "src/useMode.ts"() {
+    init_constants();
+    init_ModesRegistry();
+    init_useAction();
+  }
+});
 function useOmnibarEndpoint(id, config) {
-  const registry = react.useContext(OmnibarEndpointsRegistryContext);
+  const registry = react.useContext(exports.OmnibarEndpointsRegistryContext);
   if (!registry) {
     throw new Error("useOmnibarEndpoint must be used within a HotkeysProvider");
   }
@@ -2695,7 +2740,11 @@ function useOmnibarEndpoint(id, config) {
     // Note: we use refs for fetch/filter and enabled, so they don't cause re-registration
   ]);
 }
-var HANDLE_KEY = Symbol.for("use-prms.reflection");
+var init_useOmnibarEndpoint = __esm({
+  "src/useOmnibarEndpoint.ts"() {
+    init_OmnibarEndpointsRegistry();
+  }
+});
 function getReflectionHandle() {
   const handle = globalThis[HANDLE_KEY];
   return handle?.version === 1 ? handle : void 0;
@@ -2738,11 +2787,9 @@ function valueText(p) {
   if (p.valueLabels) return p.raw.split(",").map((v, i) => p.valueLabels[i] ?? v).join(", ");
   return p.valueLabel;
 }
-var ownerName2 = (owner) => owner == null ? "the app" : owner;
 function conflictText({ key, owners }, strategy) {
   return `${strategy === "hash" ? "#" : "?"}${key}= is read by ${owners.map(ownerName2).join(" and ")}, which share its value`;
 }
-var descriptionNode = (d) => typeof d === "string" || typeof d === "number" || react.isValidElement(d) ? d : void 0;
 function CopyButton({ text }) {
   const [copied, setCopied] = react.useState(false);
   react.useEffect(() => {
@@ -2827,7 +2874,6 @@ function UrlParamsModal({ handle, focusKey, onClose }) {
     ] }, title)) : /* @__PURE__ */ jsxRuntime.jsx("p", { className: "kbd-hint", children: "This page reads no URL parameters." })
   ] }) });
 }
-var words = (s) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 function wordPrefixMatch(query, texts) {
   const haystack = texts.flatMap((t) => t ? words(t) : []);
   const terms = words(query);
@@ -2866,9 +2912,9 @@ function UrlParamsRegistration({ handle }) {
   const ctx = useMaybeHotkeysContext();
   const [open, setOpen] = react.useState(null);
   const close = react.useCallback(() => setOpen(null), []);
-  useAction(ACTION_URL_PARAMS, {
+  useAction(exports.ACTION_URL_PARAMS, {
     label: "URL parameters",
-    group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
+    group: ctx?.builtinGroup ?? exports.DEFAULT_BUILTIN_GROUP,
     keywords: ["url", "params", "parameters", "query", "querystring", "link", "address"],
     sortOrder: 3,
     handler: react.useCallback(() => setOpen((prev) => prev ? null : {}), [])
@@ -2877,7 +2923,7 @@ function UrlParamsRegistration({ handle }) {
     const entries = searchReflection(query, reflect(handle), (focusKey) => setOpen({ focusKey }));
     return { entries, total: entries.length };
   }, [handle]);
-  useOmnibarEndpoint(ACTION_URL_PARAMS, react.useMemo(() => ({
+  useOmnibarEndpoint(exports.ACTION_URL_PARAMS, react.useMemo(() => ({
     group: "URL parameters",
     minQueryLength: 1,
     pageSize: 20,
@@ -2895,20 +2941,20 @@ function UrlParamsBuiltin() {
   }, [handle, isOmnibarOpen, isModalOpen]);
   return handle ? /* @__PURE__ */ jsxRuntime.jsx(UrlParamsRegistration, { handle }) : null;
 }
-var HotkeysContext = react.createContext(null);
-var SequenceStateContext = react.createContext(null);
-var DEFAULT_CONFIG = {
-  storageKey: "use-kbd",
-  builtinGroup: DEFAULT_BUILTIN_GROUP,
-  sequenceTimeout: DEFAULT_SEQUENCE_TIMEOUT,
-  disableConflicts: false,
-  // Keep conflicting bindings active; SeqM handles disambiguation
-  minViewportWidth: false,
-  // Don't disable based on viewport; use enableOnTouch instead
-  enableOnTouch: false,
-  urlParams: true,
-  actions: {}
-};
+var HANDLE_KEY, ownerName2, descriptionNode, words;
+var init_UrlParams = __esm({
+  "src/UrlParams.tsx"() {
+    init_constants();
+    init_HotkeysProvider();
+    init_useAction();
+    init_useHotkeys();
+    init_useOmnibarEndpoint();
+    HANDLE_KEY = Symbol.for("use-prms.reflection");
+    ownerName2 = (owner) => owner == null ? "the app" : owner;
+    descriptionNode = (d) => typeof d === "string" || typeof d === "number" || react.isValidElement(d) ? d : void 0;
+    words = (s) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+});
 function HotkeysProvider({
   config: configProp = {},
   children
@@ -3057,7 +3103,7 @@ function HotkeysProvider({
         const actionMode = registry.getEffectiveMode(id);
         if (!actionMode) return true;
         if (actionMode === activeMode) return true;
-        if (id.startsWith(ACTION_MODE_PREFIX)) return true;
+        if (id.startsWith(exports.ACTION_MODE_PREFIX)) return true;
         return false;
       });
       if (filtered.length === 0) continue;
@@ -3125,6 +3171,7 @@ function HotkeysProvider({
   const value = react.useMemo(() => ({
     storageKey: config.storageKey,
     builtinGroup: config.builtinGroup,
+    preload: config.preload,
     registry,
     endpointsRegistry,
     isEnabled,
@@ -3158,6 +3205,7 @@ function HotkeysProvider({
   }), [
     config.storageKey,
     config.builtinGroup,
+    config.preload,
     registry,
     endpointsRegistry,
     isEnabled,
@@ -3191,7 +3239,7 @@ function HotkeysProvider({
     sequenceTimeoutStartedAt,
     sequenceTimeout
   }), [pendingKeys, isAwaitingSequence, cancelSequence, sequenceTimeoutStartedAt, sequenceTimeout]);
-  return /* @__PURE__ */ jsxRuntime.jsx(ActionsRegistryContext.Provider, { value: registry, children: /* @__PURE__ */ jsxRuntime.jsx(ActionsRegistryApiContext.Provider, { value: registry.api, children: /* @__PURE__ */ jsxRuntime.jsx(ModesRegistryContext.Provider, { value: modesRegistry, children: /* @__PURE__ */ jsxRuntime.jsx(OmnibarEndpointsRegistryContext.Provider, { value: endpointsRegistry, children: /* @__PURE__ */ jsxRuntime.jsx(HotkeysContext.Provider, { value, children: /* @__PURE__ */ jsxRuntime.jsxs(SequenceStateContext.Provider, { value: sequenceState, children: [
+  return /* @__PURE__ */ jsxRuntime.jsx(exports.ActionsRegistryContext.Provider, { value: registry, children: /* @__PURE__ */ jsxRuntime.jsx(ActionsRegistryApiContext.Provider, { value: registry.api, children: /* @__PURE__ */ jsxRuntime.jsx(exports.ModesRegistryContext.Provider, { value: modesRegistry, children: /* @__PURE__ */ jsxRuntime.jsx(exports.OmnibarEndpointsRegistryContext.Provider, { value: endpointsRegistry, children: /* @__PURE__ */ jsxRuntime.jsx(HotkeysContext.Provider, { value, children: /* @__PURE__ */ jsxRuntime.jsxs(SequenceStateContext.Provider, { value: sequenceState, children: [
     Object.entries(registry.modeCustomizations.userModes).map(([id, config2]) => /* @__PURE__ */ jsxRuntime.jsx(UserModeRegistration, { id, config: config2 }, id)),
     children,
     config.urlParams && /* @__PURE__ */ jsxRuntime.jsx(UrlParamsBuiltin, {})
@@ -3225,419 +3273,35 @@ function useSequenceState() {
 function useMaybeSequenceState() {
   return react.useContext(SequenceStateContext);
 }
-var DIRECTIONS = ["left", "right", "up", "down"];
-var ARROW_KEYS = {
-  left: "arrowleft",
-  right: "arrowright",
-  up: "arrowup",
-  down: "arrowdown"
-};
-function useArrowGroup(id, config) {
-  const {
-    label,
-    group,
-    owner,
-    mode,
-    description,
-    defaultModifiers,
-    handlers,
-    enabled,
-    keywords,
-    extraBindings
-  } = config;
-  const actions = react.useMemo(() => {
-    const modPrefix = defaultModifiers.length > 0 ? defaultModifiers.join("+") + "+" : "";
-    const result = {};
-    for (const dir of DIRECTIONS) {
-      const arrowBinding = `${modPrefix}${ARROW_KEYS[dir]}`;
-      const extra = extraBindings?.[dir] ?? [];
-      const allBindings = [arrowBinding, ...extra];
-      result[`${id}-${dir}`] = {
-        label: `${label} ${dir}`,
-        group,
-        owner,
-        mode,
-        description,
-        defaultBindings: allBindings,
-        keywords: keywords ? [...keywords, dir] : [dir],
-        handler: handlers[dir],
-        enabled,
-        arrowGroup: { groupId: id, direction: dir }
-      };
-    }
-    return result;
-  }, [
-    id,
-    label,
-    group,
-    owner,
-    mode,
-    description,
-    JSON.stringify(defaultModifiers),
-    JSON.stringify(extraBindings),
-    JSON.stringify(keywords),
-    enabled
-    // handlers excluded — refs handle staleness in useActions
-  ]);
-  useActions(actions);
-}
-function useActionPair(id, config) {
-  const {
-    label,
-    group,
-    owner,
-    mode,
-    description,
-    actions: [actionA, actionB],
-    enabled,
-    keywords
-  } = config;
-  const actionConfigs = react.useMemo(() => {
-    const result = {};
-    const makeConfig = (entry, index) => ({
-      label: entry.label ?? `${label} ${index === 0 ? "a" : "b"}`,
-      group,
-      owner,
-      mode,
-      description,
-      defaultBindings: entry.defaultBindings,
-      keywords: [
-        ...keywords ?? [],
-        ...entry.keywords ?? []
-      ],
-      handler: entry.handler,
-      enabled: entry.enabled ?? enabled,
-      actionPair: { pairId: id, index, label }
-    });
-    result[`${id}-a`] = makeConfig(actionA, 0);
-    result[`${id}-b`] = makeConfig(actionB, 1);
-    return result;
-  }, [
-    id,
-    label,
-    group,
-    owner,
-    mode,
-    description,
-    JSON.stringify(keywords),
-    actionA.label,
-    actionB.label,
-    JSON.stringify(actionA.defaultBindings),
-    JSON.stringify(actionA.keywords),
-    actionA.enabled,
-    JSON.stringify(actionB.defaultBindings),
-    JSON.stringify(actionB.keywords),
-    actionB.enabled,
-    enabled
-    // handlers and enabled excluded — patched below to avoid stale closures
-  ]);
-  actionConfigs[`${id}-a`].handler = actionA.handler;
-  actionConfigs[`${id}-b`].handler = actionB.handler;
-  actionConfigs[`${id}-a`].enabled = actionA.enabled ?? enabled;
-  actionConfigs[`${id}-b`].enabled = actionB.enabled ?? enabled;
-  useActions(actionConfigs);
-}
-function computeSelected(state, rows, key) {
-  const selected = new Set(state.pinned);
-  const { cursor, anchor } = state;
-  if (cursor >= 0 && anchor >= 0) {
-    const lo = Math.min(cursor, anchor);
-    const hi = Math.max(cursor, anchor);
-    for (let i = lo; i <= hi; i++) {
-      const row = rows[i];
-      if (row !== void 0) selected.add(key(row));
-    }
-  }
-  return selected;
-}
-function useRowSelection(rows, key, options = {}) {
-  const {
-    initialCursor = -1,
-    onSelectionChange,
-    cursorClassName = "cursor",
-    selectedClassName = "selected",
-    commitOnRowsChange = true
-  } = options;
-  const [state, setState] = react.useState(() => ({
-    cursor: initialCursor,
-    anchor: initialCursor,
-    pinned: /* @__PURE__ */ new Set()
-  }));
-  const rowsRef = react.useRef(rows);
-  rowsRef.current = rows;
-  const keyRef = react.useRef(key);
-  keyRef.current = key;
-  const mouseHoverRef = react.useRef(-1);
-  const fingerprint = react.useMemo(
-    () => rows.map((r) => keyRef.current(r)).join("\0"),
-    [rows]
-  );
-  const lastSelectedRef = react.useRef(state.pinned);
-  const [prevFingerprint, setPrevFingerprint] = react.useState(fingerprint);
-  let effectiveState = state;
-  if (commitOnRowsChange && fingerprint !== prevFingerprint) {
-    setPrevFingerprint(fingerprint);
-    if (state.cursor >= 0 && state.anchor >= 0) {
-      effectiveState = { cursor: -1, anchor: -1, pinned: lastSelectedRef.current };
-      setState(effectiveState);
-    }
-  }
-  const selected = react.useMemo(
-    () => computeSelected(effectiveState, rows, keyRef.current),
-    [effectiveState, rows]
-  );
-  lastSelectedRef.current = selected;
-  const onChangeRef = react.useRef(onSelectionChange);
-  onChangeRef.current = onSelectionChange;
-  react.useEffect(() => {
-    onChangeRef.current?.(selected);
-  }, [selected]);
-  const select = react.useCallback((index) => {
-    setState({ cursor: index, anchor: index, pinned: /* @__PURE__ */ new Set() });
-  }, []);
-  const extendTo = react.useCallback((index) => {
-    setState((prev) => ({
-      cursor: index,
-      anchor: prev.anchor >= 0 ? prev.anchor : index,
-      pinned: prev.pinned
-    }));
-  }, []);
-  const toggle = react.useCallback((index) => {
-    setState((prev) => {
-      const rows2 = rowsRef.current;
-      const row = rows2[index];
-      if (row === void 0) return prev;
-      const k = keyRef.current(row);
-      const current = computeSelected(prev, rows2, keyRef.current);
-      if (current.has(k)) {
-        const pinned = new Set(current);
-        pinned.delete(k);
-        return { cursor: -1, anchor: -1, pinned };
-      }
-      return { cursor: index, anchor: index, pinned: new Set(current) };
-    });
-  }, []);
-  const moveCursor = react.useCallback((target, extend = false) => {
-    setState((prev) => {
-      const len = rowsRef.current.length;
-      if (len === 0) return prev;
-      const clamp = (i) => Math.max(0, Math.min(len - 1, i));
-      const resolve = (from) => target === "first" ? 0 : target === "last" ? len - 1 : clamp(from + target);
-      if (prev.cursor < 0) {
-        const mh = mouseHoverRef.current;
-        const place = target === "first" ? 0 : target === "last" ? len - 1 : mh >= 0 ? mh : 0;
-        if (extend) {
-          return { cursor: place, anchor: prev.anchor >= 0 ? prev.anchor : place, pinned: prev.pinned };
-        }
-        return { cursor: place, anchor: place, pinned: /* @__PURE__ */ new Set() };
-      }
-      const next = resolve(prev.cursor);
-      if (extend) {
-        return { cursor: next, anchor: prev.anchor >= 0 ? prev.anchor : prev.cursor, pinned: prev.pinned };
-      }
-      return { cursor: next, anchor: next, pinned: /* @__PURE__ */ new Set() };
-    });
-  }, []);
-  const selectPage = react.useCallback(() => {
-    setState(() => {
-      const k = keyRef.current;
-      return { cursor: -1, anchor: -1, pinned: new Set(rowsRef.current.map(k)) };
-    });
-  }, []);
-  const commit = react.useCallback(() => {
-    setState((prev) => ({
-      cursor: -1,
-      anchor: -1,
-      pinned: computeSelected(prev, rowsRef.current, keyRef.current)
-    }));
-  }, []);
-  const setKeys = react.useCallback((keys, on) => {
-    setState((prev) => {
-      const pinned = computeSelected(prev, rowsRef.current, keyRef.current);
-      for (const k of keys) {
-        if (on) pinned.add(k);
-        else pinned.delete(k);
-      }
-      return { cursor: -1, anchor: -1, pinned };
-    });
-  }, []);
-  const setCursor = react.useCallback((index) => {
-    setState((prev) => ({ cursor: index, anchor: index, pinned: prev.pinned }));
-  }, []);
-  const clear = react.useCallback(() => {
-    setState({ cursor: -1, anchor: -1, pinned: /* @__PURE__ */ new Set() });
-  }, []);
-  const isSelected = react.useCallback(
-    (row) => selected.has(key(row)),
-    [selected, key]
-  );
-  const selectedRows = react.useCallback(
-    () => rows.filter((row) => selected.has(key(row))),
-    [rows, selected, key]
-  );
-  const rowProps = react.useCallback((index) => {
-    const row = rows[index];
-    const on = row !== void 0 && selected.has(key(row));
-    const className = [
-      effectiveState.cursor === index ? cursorClassName : "",
-      on ? selectedClassName : ""
-    ].filter(Boolean).join(" ");
-    return {
-      className,
-      onClick: (e) => {
-        if (e.shiftKey) extendTo(index);
-        else if (e.metaKey || e.ctrlKey) toggle(index);
-        else select(index);
-      },
-      // Suppress the browser's own text-selection gesture on modified clicks
-      // (shift/meta/ctrl+mousedown otherwise extends the DOM text selection),
-      // while leaving plain clicks free to select and copy cell text.
-      onMouseDown: (e) => {
-        if (e.shiftKey || e.metaKey || e.ctrlKey) e.preventDefault();
-      },
-      onMouseEnter: () => {
-        mouseHoverRef.current = index;
-      },
-      onMouseLeave: () => {
-        mouseHoverRef.current = -1;
-      }
+var HotkeysContext, SequenceStateContext, DEFAULT_CONFIG;
+var init_HotkeysProvider = __esm({
+  "src/HotkeysProvider.tsx"() {
+    init_ActionsRegistry();
+    init_debug();
+    init_ModesRegistry();
+    init_OmnibarEndpointsRegistry();
+    init_constants();
+    init_useHotkeys();
+    init_useMode();
+    init_UrlParams();
+    init_utils();
+    HotkeysContext = react.createContext(null);
+    SequenceStateContext = react.createContext(null);
+    DEFAULT_CONFIG = {
+      storageKey: "use-kbd",
+      builtinGroup: exports.DEFAULT_BUILTIN_GROUP,
+      sequenceTimeout: exports.DEFAULT_SEQUENCE_TIMEOUT,
+      disableConflicts: false,
+      // Keep conflicting bindings active; SeqM handles disambiguation
+      minViewportWidth: false,
+      // Don't disable based on viewport; use enableOnTouch instead
+      enableOnTouch: false,
+      urlParams: true,
+      actions: {},
+      preload: "idle"
     };
-  }, [rows, selected, key, effectiveState.cursor, cursorClassName, selectedClassName, extendTo, toggle, select]);
-  return {
-    selected,
-    count: selected.size,
-    isSelected,
-    selectedRows,
-    cursor: effectiveState.cursor,
-    anchor: effectiveState.anchor,
-    rowProps,
-    select,
-    extendTo,
-    toggle,
-    moveCursor,
-    selectPage,
-    commit,
-    setKeys,
-    setCursor,
-    clear
-  };
-}
-var SPECS = {
-  "up": { label: "Row up", bindings: ["k", "arrowup"], run: (sel) => sel.moveCursor(-1) },
-  "down": { label: "Row down", bindings: ["j", "arrowdown"], run: (sel) => sel.moveCursor(1) },
-  "extend-up": { label: "Extend up", bindings: ["shift+k", "shift+arrowup"], run: (sel) => sel.moveCursor(-1, true) },
-  "extend-down": { label: "Extend down", bindings: ["shift+j", "shift+arrowdown"], run: (sel) => sel.moveCursor(1, true) },
-  "up-n": { label: "Up N rows", bindings: ["\\d+ k", "\\d+ arrowup"], numeric: true, run: (sel, n) => sel.moveCursor(-n) },
-  "down-n": { label: "Down N rows", bindings: ["\\d+ j", "\\d+ arrowdown"], numeric: true, run: (sel, n) => sel.moveCursor(n) },
-  "extend-up-n": { label: "Extend up N rows", bindings: ["\\d+ shift+k", "\\d+ shift+arrowup"], numeric: true, run: (sel, n) => sel.moveCursor(-n, true) },
-  "extend-down-n": { label: "Extend down N rows", bindings: ["\\d+ shift+j", "\\d+ shift+arrowdown"], numeric: true, run: (sel, n) => sel.moveCursor(n, true) },
-  "first": { label: "First row", bindings: ["meta+arrowup"], run: (sel) => sel.moveCursor("first") },
-  "last": { label: "Last row", bindings: ["meta+arrowdown"], run: (sel) => sel.moveCursor("last") },
-  "extend-first": { label: "Select to first", bindings: ["meta+shift+arrowup"], run: (sel) => sel.moveCursor("first", true) },
-  "extend-last": { label: "Select to last", bindings: ["meta+shift+arrowdown"], run: (sel) => sel.moveCursor("last", true) },
-  "all": { label: "Select all", bindings: ["ctrl+a"], selection: true, run: (sel) => sel.selectPage() },
-  "clear": { label: "Deselect all", bindings: ["escape"], selection: true, run: (sel) => sel.clear() }
-};
-var ORDER = Object.keys(SPECS);
-function useRowSelectionKeys(sel, options = {}) {
-  const {
-    enabled = true,
-    numeric = true,
-    idPrefix = "select",
-    group = "Selection",
-    selectionGroup = group,
-    labels,
-    bindings,
-    hideFromModal
-  } = options;
-  const bindingsKey = JSON.stringify(bindings);
-  const labelsKey = JSON.stringify(labels);
-  const actions = react.useMemo(() => {
-    const map = {};
-    for (const action of ORDER) {
-      const spec = SPECS[action];
-      if (spec.numeric && !numeric) continue;
-      const override = bindings?.[action];
-      if (override === false) continue;
-      const keys = override ?? spec.bindings;
-      const actionEnabled = action === "clear" ? enabled && sel.count > 0 : enabled;
-      map[`${idPrefix}:${action}`] = {
-        label: labels?.[action] ?? spec.label,
-        group: spec.selection ? selectionGroup : group,
-        defaultBindings: keys,
-        enabled: actionEnabled,
-        hideFromModal,
-        handler: (_e, captures) => spec.run(sel, captures?.[0] ?? 1)
-      };
-    }
-    return map;
-  }, [enabled, numeric, idPrefix, group, selectionGroup, hideFromModal, bindingsKey, labelsKey, sel]);
-  useActions(actions);
-}
-var SUFFIXES = ["a", "b", "c"];
-function useActionTriplet(id, config) {
-  const {
-    label,
-    group,
-    owner,
-    mode,
-    description,
-    actions: [actionA, actionB, actionC],
-    enabled,
-    keywords
-  } = config;
-  const actionConfigs = react.useMemo(() => {
-    const result = {};
-    const makeConfig = (entry, index) => ({
-      label: entry.label ?? `${label} ${SUFFIXES[index]}`,
-      group,
-      owner,
-      mode,
-      description,
-      defaultBindings: entry.defaultBindings,
-      keywords: [
-        ...keywords ?? [],
-        ...entry.keywords ?? []
-      ],
-      handler: entry.handler,
-      enabled: entry.enabled ?? enabled,
-      actionTriplet: { tripletId: id, index, label }
-    });
-    result[`${id}-a`] = makeConfig(actionA, 0);
-    result[`${id}-b`] = makeConfig(actionB, 1);
-    result[`${id}-c`] = makeConfig(actionC, 2);
-    return result;
-  }, [
-    id,
-    label,
-    group,
-    owner,
-    mode,
-    description,
-    JSON.stringify(keywords),
-    actionA.label,
-    actionB.label,
-    actionC.label,
-    JSON.stringify(actionA.defaultBindings),
-    JSON.stringify(actionA.keywords),
-    actionA.enabled,
-    JSON.stringify(actionB.defaultBindings),
-    JSON.stringify(actionB.keywords),
-    actionB.enabled,
-    JSON.stringify(actionC.defaultBindings),
-    JSON.stringify(actionC.keywords),
-    actionC.enabled,
-    enabled
-    // handlers and enabled excluded — patched below to avoid stale closures
-  ]);
-  actionConfigs[`${id}-a`].handler = actionA.handler;
-  actionConfigs[`${id}-b`].handler = actionB.handler;
-  actionConfigs[`${id}-c`].handler = actionC.handler;
-  actionConfigs[`${id}-a`].enabled = actionA.enabled ?? enabled;
-  actionConfigs[`${id}-b`].enabled = actionB.enabled ?? enabled;
-  actionConfigs[`${id}-c`].enabled = actionC.enabled ?? enabled;
-  useActions(actionConfigs);
-}
+  }
+});
 function useEventCallback(fn) {
   const ref = react.useRef(fn);
   ref.current = fn;
@@ -3650,7 +3314,7 @@ function useRecordHotkey(options = {}) {
     onTab: onTabProp,
     onShiftTab: onShiftTabProp,
     preventDefault = true,
-    sequenceTimeout = DEFAULT_SEQUENCE_TIMEOUT,
+    sequenceTimeout = exports.DEFAULT_SEQUENCE_TIMEOUT,
     pauseTimeout = false
   } = options;
   const onCapture = useEventCallback(onCaptureProp);
@@ -3853,20 +3517,20 @@ function useRecordHotkey(options = {}) {
           const pending = pendingKeysRef.current;
           const lastCombo = pending[pending.length - 1];
           if (hashCycleRef.current === 0) {
-            combo = { key: DIGIT_PLACEHOLDER, modifiers: { ctrl: false, alt: false, shift: false, meta: false } };
+            combo = { key: exports.DIGIT_PLACEHOLDER, modifiers: { ctrl: false, alt: false, shift: false, meta: false } };
             newSequence = [...pending, combo];
             hashCycleRef.current = 1;
             dbg.recording("hash cycle: # \u2192 single digit placeholder");
-          } else if (hashCycleRef.current === 1 && lastCombo?.key === DIGIT_PLACEHOLDER) {
-            newSequence = [...pending.slice(0, -1), { key: DIGITS_PLACEHOLDER, modifiers: { ctrl: false, alt: false, shift: false, meta: false } }];
+          } else if (hashCycleRef.current === 1 && lastCombo?.key === exports.DIGIT_PLACEHOLDER) {
+            newSequence = [...pending.slice(0, -1), { key: exports.DIGITS_PLACEHOLDER, modifiers: { ctrl: false, alt: false, shift: false, meta: false } }];
             hashCycleRef.current = 2;
             dbg.recording("hash cycle: ## \u2192 multi-digit placeholder");
-          } else if (hashCycleRef.current === 2 && lastCombo?.key === DIGITS_PLACEHOLDER) {
+          } else if (hashCycleRef.current === 2 && lastCombo?.key === exports.DIGITS_PLACEHOLDER) {
             newSequence = [...pending.slice(0, -1), { key: "#", modifiers: { ctrl: false, alt: false, shift: false, meta: false } }];
             hashCycleRef.current = 3;
             dbg.recording("hash cycle: ### \u2192 literal #");
           } else {
-            combo = { key: DIGIT_PLACEHOLDER, modifiers: { ctrl: false, alt: false, shift: false, meta: false } };
+            combo = { key: exports.DIGIT_PLACEHOLDER, modifiers: { ctrl: false, alt: false, shift: false, meta: false } };
             newSequence = [...pending, combo];
             hashCycleRef.current = 1;
             dbg.recording("hash cycle: #### \u2192 commit literal, new single digit");
@@ -3909,104 +3573,13 @@ function useRecordHotkey(options = {}) {
     sequenceTimeout
   };
 }
-function useEditableHotkeys(defaults, handlers, options = {}) {
-  const { storageKey, disableConflicts = false, ...hotkeyOptions } = options;
-  const [overrides, setOverrides] = react.useState(() => {
-    if (!storageKey || typeof window === "undefined") return {};
-    try {
-      const stored = localStorage.getItem(storageKey);
-      return stored ? JSON.parse(stored) : {};
-    } catch {
-      return {};
-    }
-  });
-  react.useEffect(() => {
-    if (!storageKey || typeof window === "undefined") return;
-    try {
-      if (Object.keys(overrides).length === 0) {
-        localStorage.removeItem(storageKey);
-      } else {
-        localStorage.setItem(storageKey, JSON.stringify(overrides));
-      }
-    } catch {
-    }
-  }, [storageKey, overrides]);
-  const keymap = react.useMemo(() => {
-    const actionToKey = {};
-    for (const [key, action] of Object.entries(defaults)) {
-      const actions = Array.isArray(action) ? action : [action];
-      for (const a of actions) {
-        actionToKey[a] = key;
-      }
-    }
-    for (const [key, action] of Object.entries(overrides)) {
-      if (action === void 0) continue;
-      const actions = Array.isArray(action) ? action : [action];
-      for (const a of actions) {
-        actionToKey[a] = key;
-      }
-    }
-    const result = {};
-    for (const [action, key] of Object.entries(actionToKey)) {
-      if (result[key]) {
-        const existing = result[key];
-        result[key] = Array.isArray(existing) ? [...existing, action] : [existing, action];
-      } else {
-        result[key] = action;
-      }
-    }
-    return result;
-  }, [defaults, overrides]);
-  const conflicts = react.useMemo(() => findConflicts(keymap), [keymap]);
-  const hasConflictsValue = conflicts.size > 0;
-  const effectiveKeymap = react.useMemo(() => {
-    if (!disableConflicts || conflicts.size === 0) {
-      return keymap;
-    }
-    const filtered = {};
-    for (const [key, action] of Object.entries(keymap)) {
-      if (!conflicts.has(key)) {
-        filtered[key] = action;
-      }
-    }
-    return filtered;
-  }, [keymap, conflicts, disableConflicts]);
-  const { pendingKeys, isAwaitingSequence, cancelSequence, timeoutStartedAt, sequenceTimeout } = useHotkeys(effectiveKeymap, handlers, hotkeyOptions);
-  const setBinding = react.useCallback((action, key) => {
-    setOverrides((prev) => {
-      const cleaned = {};
-      for (const [k, v] of Object.entries(prev)) {
-        const actions = Array.isArray(v) ? v : [v];
-        if (k === key || !actions.includes(action)) {
-          cleaned[k] = v;
-        }
-      }
-      return { ...cleaned, [key]: action };
-    });
-  }, []);
-  const setKeymap = react.useCallback((newOverrides) => {
-    setOverrides((prev) => ({ ...prev, ...newOverrides }));
-  }, []);
-  const reset = react.useCallback(() => {
-    setOverrides({});
-  }, []);
-  return {
-    keymap,
-    setBinding,
-    setKeymap,
-    reset,
-    overrides,
-    conflicts,
-    hasConflicts: hasConflictsValue,
-    pendingKeys,
-    isAwaitingSequence,
-    cancelSequence,
-    timeoutStartedAt,
-    sequenceTimeout
-  };
-}
-var { max: max2, min: min2 } = Math;
-var DEFAULT_DEBOUNCE_MS = 150;
+var init_useRecordHotkey = __esm({
+  "src/useRecordHotkey.ts"() {
+    init_constants();
+    init_debug();
+    init_utils();
+  }
+});
 function useOmnibar(options) {
   const {
     actions,
@@ -4023,10 +3596,11 @@ function useOmnibar(options) {
     debounceMs = DEFAULT_DEBOUNCE_MS,
     recentActionIds = [],
     isEnabled,
-    refreshKey
+    refreshKey,
+    initialQuery = ""
   } = options;
   const [isOpen, setIsOpen] = react.useState(false);
-  const [query, setQuery] = react.useState("");
+  const [query, setQuery] = react.useState(initialQuery);
   const [selectedIndex, setSelectedIndex] = react.useState(0);
   const [endpointStates, setEndpointStates] = react.useState(/* @__PURE__ */ new Map());
   const [pendingParamAction, setPendingParamAction] = react.useState(null);
@@ -4489,6 +4063,16 @@ function useOmnibar(options) {
     cancelParam
   };
 }
+var max2, min2, DEFAULT_DEBOUNCE_MS;
+var init_useOmnibar = __esm({
+  "src/useOmnibar.ts"() {
+    init_useHotkeys();
+    init_utils();
+    init_omnibarNavigation();
+    ({ max: max2, min: min2 } = Math);
+    DEFAULT_DEBOUNCE_MS = 150;
+  }
+});
 function useParamEntry({
   onSubmit,
   onCancel
@@ -4539,110 +4123,10 @@ function useParamEntry({
     isEnteringParam: pendingAction !== null
   };
 }
-var HISTORY_CHANGE = "kbd:historychange";
-var WINDOW_EVENTS = ["popstate", "hashchange", HISTORY_CHANGE];
-var historyPatched = false;
-function patchHistory() {
-  if (historyPatched) return;
-  historyPatched = true;
-  for (const method of ["pushState", "replaceState"]) {
-    const original = history[method];
-    history[method] = function(...args) {
-      original.apply(this, args);
-      window.dispatchEvent(new Event(HISTORY_CHANGE));
-    };
+var init_useParamEntry = __esm({
+  "src/useParamEntry.ts"() {
   }
-}
-function subscribeLocation(onChange) {
-  const notify = () => queueMicrotask(onChange);
-  const navigation = globalThis.navigation;
-  if (navigation) {
-    navigation.addEventListener("currententrychange", notify);
-    return () => navigation.removeEventListener("currententrychange", notify);
-  }
-  patchHistory();
-  for (const type of WINDOW_EVENTS) window.addEventListener(type, notify);
-  return () => {
-    for (const type of WINDOW_EVENTS) window.removeEventListener(type, notify);
-  };
-}
-var getHref = () => location.href;
-var getServerHref = () => "";
-function useLocationHref(subscribe = subscribeLocation) {
-  return react.useSyncExternalStore(subscribe, getHref, getServerHref);
-}
-
-// src/hostToggle.ts
-var LOCAL_IPV4 = /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./;
-function isLocalHost(hostname) {
-  return !hostname.includes(".") || hostname.endsWith(".localhost") || hostname === "[::1]" || LOCAL_IPV4.test(hostname);
-}
-function isDevHost(hostname, hosts) {
-  if (hostname === hosts.dev) return true;
-  const { local = isLocalHost } = hosts;
-  return typeof local === "function" ? local(hostname) : local.includes(hostname);
-}
-function otherHostUrl(href, hosts) {
-  const url = new URL(href);
-  url.hostname = isDevHost(url.hostname, hosts) ? hosts.prod : hosts.dev;
-  url.protocol = "https:";
-  url.port = "";
-  return url.toString();
-}
-function urlLabel(href, max3 = 48) {
-  const { host, pathname, search, hash } = new URL(href);
-  const s = host + (pathname === "/" ? "" : pathname) + search + hash;
-  return s.length <= max3 ? s : s.slice(0, max3 - 13) + "\u2026" + s.slice(-12);
-}
-var HOST_TOGGLE_KEYWORDS = [
-  "domain",
-  "host",
-  "environment",
-  "env",
-  "deployment",
-  "dev",
-  "development",
-  "prod",
-  "production",
-  "staging",
-  "switch",
-  "toggle"
-];
-function useHostToggle(hosts, options = {}) {
-  const {
-    id = "host:toggle",
-    group = "Pages",
-    bindings = ["g d"],
-    labels,
-    keywords = [],
-    labelMax = 54,
-    subscribe
-  } = options;
-  const href = useLocationHref(subscribe);
-  const actions = {};
-  if (hosts && href) {
-    const toProd = isDevHost(new URL(href).hostname, hosts);
-    const prefix = `This page on ${toProd ? labels?.prod ?? "prod" : labels?.dev ?? "dev"}: `;
-    actions[id] = {
-      label: prefix + urlLabel(otherHostUrl(href, hosts), labelMax - prefix.length),
-      group,
-      keywords: [...HOST_TOGGLE_KEYWORDS, hosts.prod, hosts.dev, ...keywords],
-      defaultBindings: bindings,
-      // Read at execution, in case the URL changed after the last render
-      href: () => otherHostUrl(location.href, hosts)
-    };
-  }
-  useActions(actions);
-}
-function HostToggle({ hosts, ...options }) {
-  useHostToggle(hosts, options);
-  return null;
-}
-var baseStyle = {
-  width: "1em",
-  height: "1em",
-  verticalAlign: "middle"
-};
+});
 function Up({ className, style }) {
   return /* @__PURE__ */ jsxRuntime.jsx(
     "svg",
@@ -4766,11 +4250,6 @@ function Tab({ className, style }) {
     }
   );
 }
-var compactStyle = {
-  width: "1.4em",
-  height: "1.4em",
-  verticalAlign: "middle"
-};
 function ArrowsMove({ className, style }) {
   return /* @__PURE__ */ jsxRuntime.jsxs(
     "svg",
@@ -4855,140 +4334,161 @@ function getKeyIcon(key) {
       return null;
   }
 }
-var baseStyle2 = {
-  width: "1.2em",
-  height: "1.2em",
-  marginRight: "2px",
-  verticalAlign: "middle"
-};
-var wideStyle = {
-  ...baseStyle2,
-  width: "1.4em"
-};
-var Command = react.forwardRef(
-  ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
-    "svg",
-    {
-      ref,
-      className,
-      style: { ...baseStyle2, ...style },
-      viewBox: "0 0 24 24",
-      fill: "currentColor",
-      ...props,
-      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2v4H6a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2h4v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2v-4h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v2h-4V6a2 2 0 0 0-2-2H6zm4 6h4v4h-4v-4z" })
-    }
-  )
-);
-Command.displayName = "Command";
-var Ctrl = react.forwardRef(
-  ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
-    "svg",
-    {
-      ref,
-      className,
-      style: { ...baseStyle2, ...style },
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "3",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      ...props,
-      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 15l6-6 6 6" })
-    }
-  )
-);
-Ctrl.displayName = "Ctrl";
-var Shift = react.forwardRef(
-  ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
-    "svg",
-    {
-      ref,
-      className,
-      style: { ...wideStyle, ...style },
-      viewBox: "0 0 28 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2",
-      strokeLinejoin: "round",
-      ...props,
-      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M14 3L3 14h6v7h10v-7h6L14 3z" })
-    }
-  )
-);
-Shift.displayName = "Shift";
-var Option = react.forwardRef(
-  ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
-    "svg",
-    {
-      ref,
-      className,
-      style: { ...baseStyle2, ...style },
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2.5",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      ...props,
-      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M4 6h6l8 12h6M14 6h6" })
-    }
-  )
-);
-Option.displayName = "Option";
-var Alt = react.forwardRef(
-  ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
-    "svg",
-    {
-      ref,
-      className,
-      style: { ...baseStyle2, ...style },
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2.5",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      ...props,
-      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M4 18h8M12 18l4-6M12 18l4 0M16 12l4-6h-8" })
-    }
-  )
-);
-Alt.displayName = "Alt";
+var baseStyle, compactStyle;
+var init_KeyIcons = __esm({
+  "src/KeyIcons.tsx"() {
+    baseStyle = {
+      width: "1em",
+      height: "1em",
+      verticalAlign: "middle"
+    };
+    compactStyle = {
+      width: "1.4em",
+      height: "1.4em",
+      verticalAlign: "middle"
+    };
+  }
+});
 function getModifierIcon(modifier) {
   switch (modifier) {
     case "meta":
-      return Command;
+      return exports.Command;
     case "ctrl":
-      return Ctrl;
+      return exports.Ctrl;
     case "shift":
-      return Shift;
+      return exports.Shift;
     case "opt":
-      return Option;
+      return exports.Option;
     case "alt":
-      return isMac() ? Option : Alt;
+      return isMac() ? exports.Option : exports.Alt;
   }
 }
-var ModifierIcon = react.forwardRef(
-  ({ modifier, ...props }, ref) => {
-    const Icon = getModifierIcon(modifier);
-    return /* @__PURE__ */ jsxRuntime.jsx(Icon, { ref, ...props });
+var baseStyle2, wideStyle; exports.Command = void 0; exports.Ctrl = void 0; exports.Shift = void 0; exports.Option = void 0; exports.Alt = void 0; exports.ModifierIcon = void 0;
+var init_ModifierIcons = __esm({
+  "src/ModifierIcons.tsx"() {
+    init_utils();
+    baseStyle2 = {
+      width: "1.2em",
+      height: "1.2em",
+      marginRight: "2px",
+      verticalAlign: "middle"
+    };
+    wideStyle = {
+      ...baseStyle2,
+      width: "1.4em"
+    };
+    exports.Command = react.forwardRef(
+      ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
+        "svg",
+        {
+          ref,
+          className,
+          style: { ...baseStyle2, ...style },
+          viewBox: "0 0 24 24",
+          fill: "currentColor",
+          ...props,
+          children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2v4H6a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2h4v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2v-4h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v2h-4V6a2 2 0 0 0-2-2H6zm4 6h4v4h-4v-4z" })
+        }
+      )
+    );
+    exports.Command.displayName = "Command";
+    exports.Ctrl = react.forwardRef(
+      ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
+        "svg",
+        {
+          ref,
+          className,
+          style: { ...baseStyle2, ...style },
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "3",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          ...props,
+          children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 15l6-6 6 6" })
+        }
+      )
+    );
+    exports.Ctrl.displayName = "Ctrl";
+    exports.Shift = react.forwardRef(
+      ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
+        "svg",
+        {
+          ref,
+          className,
+          style: { ...wideStyle, ...style },
+          viewBox: "0 0 28 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "2",
+          strokeLinejoin: "round",
+          ...props,
+          children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M14 3L3 14h6v7h10v-7h6L14 3z" })
+        }
+      )
+    );
+    exports.Shift.displayName = "Shift";
+    exports.Option = react.forwardRef(
+      ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
+        "svg",
+        {
+          ref,
+          className,
+          style: { ...baseStyle2, ...style },
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "2.5",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          ...props,
+          children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M4 6h6l8 12h6M14 6h6" })
+        }
+      )
+    );
+    exports.Option.displayName = "Option";
+    exports.Alt = react.forwardRef(
+      ({ className, style, ...props }, ref) => /* @__PURE__ */ jsxRuntime.jsx(
+        "svg",
+        {
+          ref,
+          className,
+          style: { ...baseStyle2, ...style },
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "2.5",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          ...props,
+          children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M4 18h8M12 18l4-6M12 18l4 0M16 12l4-6h-8" })
+        }
+      )
+    );
+    exports.Alt.displayName = "Alt";
+    exports.ModifierIcon = react.forwardRef(
+      ({ modifier, ...props }, ref) => {
+        const Icon = getModifierIcon(modifier);
+        return /* @__PURE__ */ jsxRuntime.jsx(Icon, { ref, ...props });
+      }
+    );
+    exports.ModifierIcon.displayName = "ModifierIcon";
   }
-);
-ModifierIcon.displayName = "ModifierIcon";
+});
 function renderModifierIcons(modifiers, className = "kbd-modifier-icon") {
   const icons = [];
   if (modifiers.meta) {
-    icons.push(/* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "meta", className }, "meta"));
+    icons.push(/* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "meta", className }, "meta"));
   }
   if (modifiers.ctrl) {
-    icons.push(/* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "ctrl", className }, "ctrl"));
+    icons.push(/* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "ctrl", className }, "ctrl"));
   }
   if (modifiers.alt) {
-    icons.push(/* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "alt", className }, "alt"));
+    icons.push(/* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "alt", className }, "alt"));
   }
   if (modifiers.shift) {
-    icons.push(/* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "shift", className }, "shift"));
+    icons.push(/* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "shift", className }, "shift"));
   }
   return icons;
 }
@@ -5015,285 +4515,13 @@ function renderSeqElem(elem, index, kbdClassName = "kbd-kbd") {
 function renderKeySeq(keySeq, kbdClassName = "kbd-kbd") {
   return keySeq.map((elem, i) => renderSeqElem(elem, i, kbdClassName));
 }
-function KeyCombo({ combo }) {
-  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-    renderModifierIcons(combo.modifiers),
-    renderKeyContent(combo.key)
-  ] });
-}
-function SeqElemDisplay({ elem }) {
-  if (elem.type === "digit") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
+var init_KeyElements = __esm({
+  "src/KeyElements.tsx"() {
+    init_KeyIcons();
+    init_ModifierIcons();
+    init_utils();
   }
-  if (elem.type === "digits") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "One or more digits (0-9)", children: "##" });
-  }
-  if (elem.type === "float") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "A number (integer or decimal)", children: "#.#" });
-  }
-  return /* @__PURE__ */ jsxRuntime.jsx(KeyCombo, { combo: { key: elem.key, modifiers: elem.modifiers } });
-}
-function BindingDisplay({ binding }) {
-  const sequence = parseKeySeq(binding);
-  return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: sequence.map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
-    i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
-    /* @__PURE__ */ jsxRuntime.jsx(SeqElemDisplay, { elem })
-  ] }, i)) });
-}
-function Kbd({
-  action,
-  separator = " / ",
-  all = false,
-  fallback = null,
-  className,
-  clickable = true
-}) {
-  const ctx = useMaybeHotkeysContext();
-  const warnedRef = react.useRef(false);
-  const bindings = ctx ? all ? ctx.registry.getBindingsForAction(action) : [ctx.registry.getFirstBindingForAction(action)].filter(Boolean) : [];
-  react.useEffect(() => {
-    if (!ctx) return;
-    if (warnedRef.current) return;
-    const timer = setTimeout(() => {
-      if (!ctx.registry.actions.has(action)) {
-        console.warn(`Kbd: Action "${action}" not found in registry`);
-        warnedRef.current = true;
-      }
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [ctx, action]);
-  if (!ctx) {
-    return null;
-  }
-  if (bindings.length === 0) {
-    return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: fallback });
-  }
-  const content = bindings.map((binding, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
-    i > 0 && separator,
-    /* @__PURE__ */ jsxRuntime.jsx(BindingDisplay, { binding })
-  ] }, binding));
-  if (clickable) {
-    return /* @__PURE__ */ jsxRuntime.jsx(
-      "kbd",
-      {
-        className: `${className || ""} kbd-clickable`.trim(),
-        onClick: () => ctx.executeAction(action),
-        role: "button",
-        tabIndex: 0,
-        onKeyDown: (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            ctx.executeAction(action);
-          }
-        },
-        children: content
-      }
-    );
-  }
-  return /* @__PURE__ */ jsxRuntime.jsx("kbd", { className, children: content });
-}
-function Key(props) {
-  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, clickable: false });
-}
-function Kbds(props) {
-  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, all: true });
-}
-function KbdModal(props) {
-  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, action: ACTION_MODAL });
-}
-function KbdOmnibar(props) {
-  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, action: ACTION_OMNIBAR });
-}
-function KbdLookup(props) {
-  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, action: ACTION_LOOKUP });
-}
-function buildActionMap(keymap) {
-  const map = /* @__PURE__ */ new Map();
-  for (const [key, actionOrActions] of Object.entries(keymap)) {
-    const actions = Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions];
-    for (const action of actions) {
-      map.set(action, key);
-    }
-  }
-  return map;
-}
-function KeybindingEditor({
-  keymap,
-  defaults,
-  descriptions,
-  onChange,
-  onReset,
-  className,
-  children
-}) {
-  const [editingAction, setEditingAction] = react.useState(null);
-  const actionMap = react.useMemo(() => buildActionMap(keymap), [keymap]);
-  const defaultActionMap = react.useMemo(() => buildActionMap(defaults), [defaults]);
-  const conflicts = react.useMemo(() => findConflicts(keymap), [keymap]);
-  const { isRecording, startRecording, cancel, pendingKeys, activeKeys } = useRecordHotkey({
-    onCapture: react.useCallback(
-      (_sequence, display) => {
-        if (editingAction) {
-          onChange(editingAction, display.id);
-          setEditingAction(null);
-        }
-      },
-      [editingAction, onChange]
-    ),
-    onCancel: react.useCallback(() => {
-      setEditingAction(null);
-    }, [])
-  });
-  const startEditing = react.useCallback(
-    (action) => {
-      setEditingAction(action);
-      startRecording();
-    },
-    [startRecording]
-  );
-  const cancelEditing = react.useCallback(() => {
-    cancel();
-    setEditingAction(null);
-  }, [cancel]);
-  const reset = react.useCallback(() => {
-    onReset?.();
-  }, [onReset]);
-  const getRecordingDisplay = () => {
-    if (pendingKeys.length === 0 && (!activeKeys || !activeKeys.key)) {
-      return "Press keys...";
-    }
-    let display = pendingKeys.length > 0 ? formatCombination(pendingKeys).display : "";
-    if (activeKeys && activeKeys.key) {
-      if (display) display += " \u2192 ";
-      display += formatCombination([activeKeys]).display;
-    }
-    return display + "...";
-  };
-  const bindings = react.useMemo(() => {
-    const allActions = /* @__PURE__ */ new Set([...actionMap.keys(), ...defaultActionMap.keys()]);
-    return Array.from(allActions).map((action) => {
-      const key = actionMap.get(action) ?? defaultActionMap.get(action) ?? "";
-      const defaultKey = defaultActionMap.get(action) ?? "";
-      const combo = parseHotkeyString(key);
-      const display = formatCombination(combo);
-      const conflictActions = conflicts.get(key);
-      return {
-        action,
-        key,
-        display,
-        description: descriptions?.[action] ?? action,
-        isDefault: key === defaultKey,
-        hasConflict: conflictActions !== void 0 && conflictActions.length > 1
-      };
-    }).sort((a, b) => a.action.localeCompare(b.action));
-  }, [actionMap, defaultActionMap, descriptions, conflicts]);
-  if (children) {
-    return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: children({
-      bindings,
-      editingAction,
-      pendingKeys,
-      activeKeys,
-      startEditing,
-      cancelEditing,
-      reset,
-      conflicts
-    }) });
-  }
-  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className, children: [
-    /* @__PURE__ */ jsxRuntime.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }, children: [
-      /* @__PURE__ */ jsxRuntime.jsx("h3", { style: { margin: 0 }, children: "Keybindings" }),
-      onReset && /* @__PURE__ */ jsxRuntime.jsx(
-        "button",
-        {
-          onClick: reset,
-          style: {
-            padding: "6px 12px",
-            backgroundColor: "#f5f5f5",
-            border: "1px solid #ddd",
-            borderRadius: "4px",
-            cursor: "pointer"
-          },
-          children: "Reset to defaults"
-        }
-      )
-    ] }),
-    /* @__PURE__ */ jsxRuntime.jsxs("table", { style: { width: "100%", borderCollapse: "collapse" }, children: [
-      /* @__PURE__ */ jsxRuntime.jsx("thead", { children: /* @__PURE__ */ jsxRuntime.jsxs("tr", { children: [
-        /* @__PURE__ */ jsxRuntime.jsx("th", { style: { textAlign: "left", padding: "8px", borderBottom: "2px solid #ddd" }, children: "Action" }),
-        /* @__PURE__ */ jsxRuntime.jsx("th", { style: { textAlign: "left", padding: "8px", borderBottom: "2px solid #ddd" }, children: "Keybinding" }),
-        /* @__PURE__ */ jsxRuntime.jsx("th", { style: { width: "80px", padding: "8px", borderBottom: "2px solid #ddd" } })
-      ] }) }),
-      /* @__PURE__ */ jsxRuntime.jsx("tbody", { children: bindings.map(({ action, display, description, isDefault, hasConflict }) => {
-        const isEditing = editingAction === action;
-        return /* @__PURE__ */ jsxRuntime.jsxs("tr", { style: { backgroundColor: hasConflict ? "#fff3cd" : void 0 }, children: [
-          /* @__PURE__ */ jsxRuntime.jsxs("td", { style: { padding: "8px", borderBottom: "1px solid #eee" }, children: [
-            description,
-            !isDefault && /* @__PURE__ */ jsxRuntime.jsx("span", { style: { marginLeft: "8px", fontSize: "0.75rem", color: "#666" }, children: "(modified)" })
-          ] }),
-          /* @__PURE__ */ jsxRuntime.jsxs("td", { style: { padding: "8px", borderBottom: "1px solid #eee" }, children: [
-            isEditing ? /* @__PURE__ */ jsxRuntime.jsx(
-              "kbd",
-              {
-                style: {
-                  backgroundColor: "#e3f2fd",
-                  padding: "4px 8px",
-                  borderRadius: "4px",
-                  border: "2px solid #2196f3",
-                  fontFamily: "monospace"
-                },
-                children: getRecordingDisplay()
-              }
-            ) : /* @__PURE__ */ jsxRuntime.jsx(
-              "kbd",
-              {
-                style: {
-                  backgroundColor: "#f5f5f5",
-                  padding: "4px 8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                  fontFamily: "monospace"
-                },
-                children: display.display
-              }
-            ),
-            hasConflict && !isEditing && /* @__PURE__ */ jsxRuntime.jsx("span", { style: { marginLeft: "8px", color: "#856404", fontSize: "0.75rem" }, children: "\u26A0 Conflict" })
-          ] }),
-          /* @__PURE__ */ jsxRuntime.jsx("td", { style: { padding: "8px", borderBottom: "1px solid #eee", textAlign: "center" }, children: isEditing ? /* @__PURE__ */ jsxRuntime.jsx(
-            "button",
-            {
-              onClick: cancelEditing,
-              style: {
-                padding: "4px 8px",
-                backgroundColor: "#f5f5f5",
-                border: "1px solid #ddd",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontSize: "0.875rem"
-              },
-              children: "Cancel"
-            }
-          ) : /* @__PURE__ */ jsxRuntime.jsx(
-            "button",
-            {
-              onClick: () => startEditing(action),
-              disabled: isRecording,
-              style: {
-                padding: "4px 8px",
-                backgroundColor: "#f5f5f5",
-                border: "1px solid #ddd",
-                borderRadius: "4px",
-                cursor: isRecording ? "not-allowed" : "pointer",
-                fontSize: "0.875rem",
-                opacity: isRecording ? 0.5 : 1
-              },
-              children: "Edit"
-            }
-          ) })
-        ] }, action);
-      }) })
-    ] })
-  ] });
-}
+});
 function useCloseOnFocusLoss(isOpen, containerRef, close, inputRef) {
   react.useEffect(() => {
     if (!isOpen) return;
@@ -5323,1467 +4551,38 @@ function useCloseOnFocusLoss(isOpen, containerRef, close, inputRef) {
     };
   }, [isOpen, containerRef, close, inputRef]);
 }
-function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
-  const {
-    builtinGroup,
-    isLookupOpen,
-    lookupInitialKeys,
-    closeLookup,
-    toggleLookup,
-    registry,
-    executeAction
-  } = useHotkeysContext();
-  useAction(ACTION_LOOKUP, {
-    label: "Key lookup",
-    group: builtinGroup,
-    sortOrder: 2,
-    defaultBindings: defaultBinding ? [defaultBinding] : [],
-    handler: react.useCallback(() => toggleLookup(), [toggleLookup])
-  });
-  const [pendingKeys, setPendingKeys] = react.useState([]);
-  const [selectedIndex, setSelectedIndex] = react.useState(0);
-  const inputRef = react.useRef(null);
-  const containerRef = react.useRef(null);
-  const handleParamSubmit = react.useCallback((actionId, captures) => {
-    closeLookup();
-    executeAction(actionId, captures);
-  }, [closeLookup, executeAction]);
-  const handleParamCancel = react.useCallback(() => {
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-  }, []);
-  const paramEntry = useParamEntry({
-    onSubmit: handleParamSubmit,
-    onCancel: handleParamCancel
-  });
-  const allBindings = react.useMemo(() => {
-    const results = [];
-    const keymap = registry.keymap;
-    for (const [binding, actionOrActions] of Object.entries(keymap)) {
-      if (binding.startsWith("__")) continue;
-      const allActions = Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions];
-      const actions = allActions.filter(registry.isActionEnabled);
-      if (actions.length === 0) continue;
-      const sequence = parseHotkeyString(binding);
-      const keySeq = parseKeySeq(binding);
-      const display = formatKeySeq(keySeq).display;
-      const labels = actions.map((actionId) => {
-        const action = registry.actions.get(actionId);
-        return action?.config.label || actionId;
-      });
-      results.push({ binding, sequence, keySeq, display, actions, labels });
-    }
-    results.sort((a, b) => a.binding.localeCompare(b.binding));
-    return results;
-  }, [registry.keymap, registry.actions]);
-  const filteredBindings = react.useMemo(() => {
-    if (pendingKeys.length === 0) return allBindings;
-    return allBindings.filter((result) => {
-      const keySeq = result.keySeq;
-      if (keySeq.length < pendingKeys.length) return false;
-      let keySeqIdx = 0;
-      for (let i = 0; i < pendingKeys.length && keySeqIdx < keySeq.length; i++) {
-        const pending = pendingKeys[i];
-        const elem = keySeq[keySeqIdx];
-        const isDigit2 = /^[0-9]$/.test(pending.key);
-        const isFloatCh = /^[0-9.]$/.test(pending.key);
-        if (elem.type === "float") {
-          if (!isFloatCh) return false;
-          if (i + 1 < pendingKeys.length && /^[0-9.]$/.test(pendingKeys[i + 1].key)) {
-            continue;
-          }
-          keySeqIdx++;
-        } else if (elem.type === "digits") {
-          if (!isDigit2) return false;
-          if (i + 1 < pendingKeys.length && /^[0-9]$/.test(pendingKeys[i + 1].key)) {
-            continue;
-          }
-          keySeqIdx++;
-        } else if (elem.type === "digit") {
-          if (!isDigit2) return false;
-          keySeqIdx++;
-        } else {
-          if (pending.key !== elem.key) return false;
-          if (pending.modifiers.ctrl !== elem.modifiers.ctrl) return false;
-          if (pending.modifiers.alt !== elem.modifiers.alt) return false;
-          if (pending.modifiers.shift !== elem.modifiers.shift) return false;
-          if (pending.modifiers.meta !== elem.modifiers.meta) return false;
-          keySeqIdx++;
-        }
-      }
-      return true;
-    });
-  }, [allBindings, pendingKeys]);
-  const groupedByNextKey = react.useMemo(() => {
-    const groups = /* @__PURE__ */ new Map();
-    for (const result of filteredBindings) {
-      if (result.sequence.length > pendingKeys.length) {
-        const nextCombo = result.sequence[pendingKeys.length];
-        const nextKey = formatCombination([nextCombo]).display;
-        const existing = groups.get(nextKey) || [];
-        existing.push(result);
-        groups.set(nextKey, existing);
-      } else {
-        const existing = groups.get("") || [];
-        existing.push(result);
-        groups.set("", existing);
-      }
-    }
-    return groups;
-  }, [filteredBindings, pendingKeys]);
-  const renderedPendingKeys = react.useMemo(() => {
-    if (pendingKeys.length === 0) return null;
-    return pendingKeys.map(
-      (combo, i) => renderSeqElem({ type: "key", key: combo.key, modifiers: combo.modifiers }, i)
-    );
-  }, [pendingKeys]);
-  const extractDigitsFromPending = react.useCallback(() => {
-    let digitStr = "";
-    for (const combo of pendingKeys) {
-      if (/^[0-9]$/.test(combo.key) && !combo.modifiers.ctrl && !combo.modifiers.alt && !combo.modifiers.meta) {
-        digitStr += combo.key;
-      } else {
-        break;
-      }
-    }
-    if (digitStr) {
-      const num = parseInt(digitStr, 10);
-      return isNaN(num) ? null : num;
-    }
-    return null;
-  }, [pendingKeys]);
-  const attemptExecute = react.useCallback((result) => {
-    if (result.actions.length === 0) return;
-    const actionId = result.actions[0];
-    const label = result.labels[0];
-    if (hasDigitPlaceholders(result.keySeq)) {
-      const capturedDigit = extractDigitsFromPending();
-      if (capturedDigit !== null) {
-        closeLookup();
-        executeAction(actionId, [capturedDigit]);
-      } else {
-        paramEntry.startParamEntry({ id: actionId, label });
-      }
-    } else {
-      closeLookup();
-      executeAction(actionId);
-    }
-  }, [extractDigitsFromPending, closeLookup, executeAction, paramEntry]);
-  react.useEffect(() => {
-    if (isLookupOpen) {
-      setPendingKeys(lookupInitialKeys);
-      setSelectedIndex(0);
-      paramEntry.cancelParam();
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-    }
-  }, [isLookupOpen, lookupInitialKeys]);
-  react.useEffect(() => {
-    setSelectedIndex(0);
-  }, [filteredBindings.length]);
-  const handleInputChange = react.useCallback((e) => {
-    const value = e.target.value;
-    if (!value) return;
-    for (const char of value) {
-      const newCombo = {
-        key: normalizeKey(char),
-        modifiers: { ctrl: false, alt: false, shift: false, meta: false }
-      };
-      setPendingKeys((prev) => [...prev, newCombo]);
-    }
-    e.target.value = "";
-  }, []);
-  useCloseOnFocusLoss(isLookupOpen, containerRef, closeLookup);
-  react.useEffect(() => {
-    if (!isLookupOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (pendingKeys.length > 0) {
-          setPendingKeys([]);
-        } else {
-          closeLookup();
-        }
-        return;
-      }
-      if (e.key === "Backspace") {
-        e.preventDefault();
-        setPendingKeys((prev) => prev.slice(0, -1));
-        return;
-      }
-      if (e.key === "ArrowDown" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
-        e.preventDefault();
-        setSelectedIndex((prev) => Math.min(prev + 1, filteredBindings.length - 1));
-        return;
-      }
-      if (e.key === "ArrowUp" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
-        e.preventDefault();
-        setSelectedIndex((prev) => Math.max(prev - 1, 0));
-        return;
-      }
-      if (e.key === "Enter") {
-        e.preventDefault();
-        const selected = filteredBindings[selectedIndex];
-        if (selected) {
-          attemptExecute(selected);
-        }
-        return;
-      }
-      if (isModifierKey(e.key)) return;
-      const hasModifier = e.ctrlKey || e.altKey || e.metaKey || e.shiftKey;
-      if (hasModifier) {
-        e.preventDefault();
-        const newCombo = {
-          key: normalizeKey(e.key),
-          modifiers: {
-            ctrl: e.ctrlKey,
-            alt: e.altKey,
-            shift: e.shiftKey,
-            meta: e.metaKey
-          }
-        };
-        setPendingKeys((prev) => [...prev, newCombo]);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isLookupOpen, pendingKeys, filteredBindings, selectedIndex, closeLookup, attemptExecute]);
-  const handleBackdropClick = react.useCallback(() => {
-    closeLookup();
-  }, [closeLookup]);
-  if (!isLookupOpen) return null;
-  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-backdrop", onClick: handleBackdropClick, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: containerRef, className: "kbd-lookup", onClick: (e) => e.stopPropagation(), children: [
-    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-header", children: [
-      /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-search", children: [
-        renderedPendingKeys && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-pending", children: renderedPendingKeys }),
-        /* @__PURE__ */ jsxRuntime.jsx(
-          "input",
-          {
-            ref: inputRef,
-            type: "text",
-            className: "kbd-lookup-input",
-            onChange: handleInputChange,
-            placeholder: pendingKeys.length === 0 ? "Type keys to filter..." : "",
-            autoComplete: "off",
-            autoCorrect: "off",
-            autoCapitalize: "off",
-            spellCheck: false
-          }
-        )
-      ] }),
-      /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-lookup-hint", children: [
-        "\u2191\u2193 navigate \xB7 Enter select \xB7 Esc ",
-        pendingKeys.length > 0 ? "clear" : "close",
-        " \xB7 \u232B back"
-      ] })
-    ] }),
-    paramEntry.isEnteringParam ? /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-param", children: [
-      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-param-label", children: paramEntry.pendingAction?.label }),
-      /* @__PURE__ */ jsxRuntime.jsx(
-        "input",
-        {
-          ref: paramEntry.paramInputRef,
-          type: "text",
-          inputMode: "decimal",
-          className: "kbd-lookup-param-input",
-          value: paramEntry.paramValue,
-          onChange: (e) => paramEntry.setParamValue(e.target.value),
-          onKeyDown: paramEntry.handleParamKeyDown,
-          placeholder: "Enter number...",
-          autoComplete: "off"
-        }
-      ),
-      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-param-hint", children: "\u21B5 confirm \xB7 Esc cancel" })
-    ] }) : (
-      /* Results list */
-      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-results", children: filteredBindings.length === 0 ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-empty", children: "No matching shortcuts" }) : filteredBindings.map((result, index) => /* @__PURE__ */ jsxRuntime.jsxs(
-        "div",
-        {
-          className: `kbd-lookup-result ${index === selectedIndex ? "selected" : ""}`,
-          onClick: () => attemptExecute(result),
-          onMouseEnter: () => setSelectedIndex(index),
-          children: [
-            /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-binding", children: renderKeySeq(result.keySeq) }),
-            /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-labels", children: result.labels.join(", ") })
-          ]
-        },
-        result.binding
-      )) })
-    ),
-    pendingKeys.length > 0 && groupedByNextKey.size > 1 && /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-continuations", children: [
-      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-continuations-label", children: "Continue with:" }),
-      Array.from(groupedByNextKey.keys()).filter((k) => k !== "").slice(0, 8).map((nextKey) => /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd kbd-small", children: nextKey }, nextKey)),
-      groupedByNextKey.size > 9 && /* @__PURE__ */ jsxRuntime.jsx("span", { children: "..." })
-    ] })
-  ] }) });
-}
-function ModeIndicator({
-  position = "bottom-right",
-  className
-}) {
-  const ctx = useMaybeHotkeysContext();
-  const activeMode = ctx?.activeMode;
-  const modeInfo = react.useMemo(() => {
-    if (!activeMode || !ctx?.modes) return null;
-    return ctx.modes.get(activeMode) ?? null;
-  }, [activeMode, ctx?.modes]);
-  if (!modeInfo || !activeMode) return null;
-  const positionClass = `kbd-mode-${position}`;
-  const classes = ["kbd-mode-indicator", positionClass, className].filter(Boolean).join(" ");
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "div",
-    {
-      className: classes,
-      style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
-      children: [
-        /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-mode-indicator-label", children: modeInfo.config.label }),
-        /* @__PURE__ */ jsxRuntime.jsx(
-          "button",
-          {
-            className: "kbd-mode-indicator-dismiss",
-            onClick: () => ctx?.deactivateMode(),
-            "aria-label": `Exit ${modeInfo.config.label} mode`,
-            children: "\xD7"
-          }
-        )
-      ]
-    }
-  );
-}
-function SearchIcon({ className }) {
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "svg",
-    {
-      className,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2.5",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      children: [
-        /* @__PURE__ */ jsxRuntime.jsx("circle", { cx: "11", cy: "11", r: "7" }),
-        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "m20 20-4-4" })
-      ]
-    }
-  );
-}
-function MobileFAB({
-  target = "omnibar",
-  visibility = "auto",
-  hideOnScroll = true,
-  scrollIdleDelay = 800,
-  className,
-  ariaLabel,
-  icon
-}) {
-  const ctx = useMaybeHotkeysContext();
-  const [isScrolling, setIsScrolling] = react.useState(false);
-  react.useEffect(() => {
-    if (!hideOnScroll) return;
-    let scrollTimeout;
-    const handleScroll = () => {
-      setIsScrolling(true);
-      clearTimeout(scrollTimeout);
-      scrollTimeout = setTimeout(() => {
-        setIsScrolling(false);
-      }, scrollIdleDelay);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      clearTimeout(scrollTimeout);
-    };
-  }, [hideOnScroll, scrollIdleDelay]);
-  const handleClick = react.useCallback(() => {
-    if (!ctx) return;
-    if (target === "lookup") {
-      ctx.openLookup();
-    } else {
-      ctx.openOmnibar();
-    }
-  }, [ctx, target]);
-  if (visibility === "never") return null;
-  if (!ctx) return null;
-  const classNames = ["kbd-fab"];
-  if (visibility === "auto") {
-    classNames.push("kbd-fab-auto");
+var init_useCloseOnFocusLoss = __esm({
+  "src/useCloseOnFocusLoss.ts"() {
   }
-  if (isScrolling) {
-    classNames.push("kbd-fab-hidden");
-  }
-  if (className) {
-    classNames.push(className);
-  }
-  const label = ariaLabel ?? (target === "lookup" ? "Open key lookup" : "Open command palette");
-  return /* @__PURE__ */ jsxRuntime.jsx(
-    "button",
-    {
-      type: "button",
-      className: classNames.join(" "),
-      onClick: handleClick,
-      "aria-label": label,
-      children: icon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon, { className: "kbd-fab-icon" })
-    }
-  );
-}
-function SearchIcon2({ className }) {
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "svg",
-    {
-      className,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2.5",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      style: { width: "1em", height: "1em" },
-      children: [
-        /* @__PURE__ */ jsxRuntime.jsx("circle", { cx: "11", cy: "11", r: "7" }),
-        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "m20 20-4-4" })
-      ]
-    }
-  );
-}
-function SearchTrigger({
-  target = "omnibar",
-  className,
-  ariaLabel,
-  children
-}) {
-  const ctx = useMaybeHotkeysContext();
-  const handleClick = react.useCallback(() => {
-    if (!ctx) return;
-    if (target === "lookup") {
-      ctx.openLookup();
-    } else {
-      ctx.openOmnibar();
-    }
-  }, [ctx, target]);
-  if (!ctx) return null;
-  const label = ariaLabel ?? (target === "lookup" ? "Open key lookup" : "Open command palette");
-  return /* @__PURE__ */ jsxRuntime.jsx(
-    "button",
-    {
-      type: "button",
-      className,
-      onClick: handleClick,
-      "aria-label": label,
-      children: children ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, {})
-    }
-  );
-}
-function ChevronIcon({ direction }) {
-  const d = direction === "up" ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6";
-  return /* @__PURE__ */ jsxRuntime.jsx(
-    "svg",
-    {
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2.5",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      style: { width: "1em", height: "1em" },
-      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d })
-    }
-  );
-}
-function KeyboardIcon() {
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "svg",
-    {
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      style: { width: "1em", height: "1em" },
-      children: [
-        /* @__PURE__ */ jsxRuntime.jsx("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }),
-        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8" })
-      ]
-    }
-  );
-}
-function SpeedDial({
-  actions,
-  showShortcuts = true,
-  position,
-  longPressDuration = 400,
-  primaryIcon,
-  ariaLabel = "Open command palette",
-  className,
-  chevronMode = "separate",
-  TooltipRenderer
-}) {
-  const ctx = useMaybeHotkeysContext();
-  const [isSticky, setIsSticky] = react.useState(false);
-  const [isHovered, setIsHovered] = react.useState(false);
-  const [tooltip, setTooltip] = react.useState(null);
-  const containerRef = react.useRef(null);
-  const primaryBtnRef = react.useRef(null);
-  const isExpanded = isSticky || isHovered;
-  react.useEffect(() => {
-    if (!isSticky) return;
-    const handler = (e) => {
-      const target = e.target;
-      if (!document.contains(target)) return;
-      if (containerRef.current && !containerRef.current.contains(target)) {
-        setIsSticky(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("touchstart", handler);
-    return () => {
-      document.removeEventListener("mousedown", handler);
-      document.removeEventListener("touchstart", handler);
-    };
-  }, [isSticky]);
-  react.useEffect(() => {
-    const btn = primaryBtnRef.current;
-    if (!btn) return;
-    let timer = null;
-    let longPressFired = false;
-    const onTouchStart = (_e) => {
-      longPressFired = false;
-      timer = setTimeout(() => {
-        longPressFired = true;
-        setIsSticky((s) => !s);
-      }, longPressDuration);
-    };
-    const onTouchEnd = (e) => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-      if (longPressFired) {
-        e.preventDefault();
-      }
-    };
-    const onTouchMove = () => {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-    };
-    btn.addEventListener("touchstart", onTouchStart, { passive: false });
-    btn.addEventListener("touchend", onTouchEnd, { passive: false });
-    btn.addEventListener("touchmove", onTouchMove, { passive: true });
-    return () => {
-      btn.removeEventListener("touchstart", onTouchStart);
-      btn.removeEventListener("touchend", onTouchEnd);
-      btn.removeEventListener("touchmove", onTouchMove);
-      if (timer) clearTimeout(timer);
-    };
-  }, [longPressDuration]);
-  const handlePrimaryClick = react.useCallback(() => {
-    if (!ctx) return;
-    ctx.openOmnibar();
-  }, [ctx]);
-  const handleChevronClick = react.useCallback(() => {
-    setIsSticky((s) => !s);
-  }, []);
-  if (!ctx) return null;
-  const verticalProp = position?.top != null ? "top" : "bottom";
-  const verticalVal = position?.top ?? position?.bottom ?? 20;
-  const horizontalProp = position?.left != null ? "left" : "right";
-  const horizontalVal = position?.left ?? position?.right ?? 20;
-  const containerClasses = ["kbd-speed-dial"];
-  if (isExpanded) containerClasses.push("kbd-speed-dial-expanded");
-  if (chevronMode === "badge") containerClasses.push("kbd-speed-dial-badge-mode");
-  if (className) containerClasses.push(className);
-  const chevronClasses = ["kbd-speed-dial-chevron"];
-  if (isSticky) chevronClasses.push("kbd-speed-dial-sticky");
-  if (chevronMode === "badge") chevronClasses.push("kbd-speed-dial-badge");
-  const builtinActions = [];
-  if (showShortcuts) {
-    builtinActions.push({
-      key: "_kbd_shortcuts",
-      label: "Shortcuts",
-      icon: /* @__PURE__ */ jsxRuntime.jsx(KeyboardIcon, {}),
-      onClick: () => ctx.openModal()
-    });
-  }
-  const allSecondaryActions = [...builtinActions, ...actions ?? []];
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "div",
-    {
-      ref: containerRef,
-      className: containerClasses.join(" "),
-      style: {
-        position: "fixed",
-        [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
-        [horizontalProp]: `${horizontalVal}px`
-      },
-      onPointerEnter: (e) => {
-        if (e.pointerType === "mouse") setIsHovered(true);
-      },
-      onPointerLeave: (e) => {
-        if (e.pointerType === "mouse") setIsHovered(false);
-      },
-      children: [
-        /* @__PURE__ */ jsxRuntime.jsx(
-          "button",
-          {
-            ref: primaryBtnRef,
-            type: "button",
-            className: "kbd-speed-dial-primary",
-            onClick: handlePrimaryClick,
-            "aria-label": ariaLabel,
-            title: TooltipRenderer ? void 0 : ariaLabel,
-            onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "primary", title: ariaLabel, anchor: e.currentTarget }) : void 0,
-            onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
-            children: primaryIcon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, { className: "kbd-speed-dial-icon" })
-          }
-        ),
-        chevronMode !== "none" && (() => {
-          const chevronTitle = isExpanded ? "Collapse actions" : "Expand actions";
-          return /* @__PURE__ */ jsxRuntime.jsx(
-            "button",
-            {
-              type: "button",
-              className: chevronClasses.join(" "),
-              onClick: handleChevronClick,
-              "aria-label": chevronTitle,
-              "aria-expanded": isExpanded,
-              title: TooltipRenderer ? void 0 : chevronTitle,
-              onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "chevron", title: chevronTitle, anchor: e.currentTarget }) : void 0,
-              onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
-              children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded ? "down" : "up" })
-            }
-          );
-        })(),
-        isExpanded && allSecondaryActions.map((action) => {
-          const cls = "kbd-speed-dial-action";
-          const tipProps = TooltipRenderer ? {
-            onMouseEnter: (e) => setTooltip({ key: `action:${action.key}`, title: action.label, anchor: e.currentTarget }),
-            onMouseLeave: () => setTooltip(null)
-          } : { title: action.label };
-          if (action.href) {
-            const external = action.external ?? true;
-            return /* @__PURE__ */ jsxRuntime.jsx(
-              "a",
-              {
-                className: cls,
-                href: action.href,
-                "aria-label": action.label,
-                ...external ? { target: "_blank", rel: "noopener noreferrer" } : {},
-                ...tipProps,
-                children: action.icon
-              },
-              action.key
-            );
-          }
-          return /* @__PURE__ */ jsxRuntime.jsx(
-            "button",
-            {
-              type: "button",
-              className: cls,
-              onClick: action.onClick,
-              "aria-label": action.label,
-              ...tipProps,
-              children: action.icon
-            },
-            action.key
-          );
-        }),
-        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tooltip.title, anchor: tooltip.anchor }, tooltip.key)
-      ]
-    }
-  );
-}
-function Highlight({ text, ranges, className = "kbd-omnibar-match" }) {
-  if (!ranges?.length) return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: text });
-  const parts = [];
-  let pos = 0;
-  for (const [start, end] of ranges) {
-    if (start > pos) parts.push(text.slice(pos, start));
-    parts.push(/* @__PURE__ */ jsxRuntime.jsx("mark", { className, children: text.slice(start, end) }, start));
-    pos = end;
-  }
-  if (pos < text.length) parts.push(text.slice(pos));
-  return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: parts.map((p, i) => /* @__PURE__ */ jsxRuntime.jsx(react.Fragment, { children: p }, i)) });
-}
-var SNIPPET_FIELDS = ["searchText", "description", "keyword"];
-function contextMatch(matches, fields = SNIPPET_FIELDS) {
-  if (!matches.length || matches[0].field === "label" && !matches[0].partial) return void 0;
-  const candidates = matches.filter((m) => fields.includes(m.field));
-  return candidates.find((m) => !m.partial) ?? candidates[0];
-}
-function ResultSnippet({ matches, fields, radius }) {
-  const match = contextMatch(matches, fields);
-  if (!match) return null;
-  const s = snippet(match.text, match.ranges, { radius });
-  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": match.field, children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: s.text, ranges: s.ranges }) });
-}
-function entrySnippets(s, query) {
-  if (s === void 0) return [];
-  const list = typeof s === "string" ? [{ text: s }] : Array.isArray(s) ? s : [s];
-  return list.map((h) => ({ ...h, ranges: h.ranges ?? termRanges(h.text, query) }));
-}
-function EntrySnippet({ snippet: s, query, radius = 80 }) {
-  const [first] = entrySnippets(s, query);
-  if (!first) return null;
-  const w = snippet(first.text, first.ranges, { radius });
-  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": "snippet", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: w.text, ranges: w.ranges }) });
-}
-function ResultContext({ hits, max: max3 = 3, radius = 60 }) {
-  if (!hits.length) return null;
-  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context", children: hits.slice(0, max3).map((h, i) => {
-    const w = snippet(h.text, h.ranges ?? [], { radius });
-    return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-result-context-hit", children: [
-      h.heading && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context-heading", children: h.heading }),
-      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context-text", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: w.text, ranges: w.ranges }) })
-    ] }, i);
-  }) });
-}
-function ResultMain({ label, labelMatches, matches, fields, details }) {
-  return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-result-main", children: [
-    /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-label", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: label, ranges: labelMatches }) }),
-    details === void 0 ? /* @__PURE__ */ jsxRuntime.jsx(ResultSnippet, { matches, fields }) : details
-  ] });
-}
-function SeqElemBadge({ elem }) {
-  if (elem.type === "digit") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
-  }
-  if (elem.type === "digits") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "One or more digits (0-9)", children: "##" });
-  }
-  if (elem.type === "float") {
-    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "A number (integer or decimal)", children: "#.#" });
-  }
-  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-    elem.modifiers.meta && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "meta", className: "kbd-modifier-icon" }),
-    elem.modifiers.ctrl && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "ctrl", className: "kbd-modifier-icon" }),
-    elem.modifiers.alt && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "alt", className: "kbd-modifier-icon" }),
-    elem.modifiers.shift && /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "shift", className: "kbd-modifier-icon" }),
-    /* @__PURE__ */ jsxRuntime.jsx("span", { children: formatKeyForDisplay(elem.key) })
-  ] });
-}
-function BindingBadge({ binding }) {
-  const keySeq = parseKeySeq(binding);
-  return /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: keySeq.map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
-    i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
-    /* @__PURE__ */ jsxRuntime.jsx(SeqElemBadge, { elem })
-  ] }, i)) });
-}
-var previewFieldHits = (matches) => matches.filter((m) => m.field === "searchText" || m.field === "keyword").map((m) => ({ text: m.text, ranges: m.ranges, heading: m.field === "keyword" ? "Keyword" : void 0 }));
-function ResultPreview({ selected, query, max: max3 = 5, radius = 160 }) {
-  const { result } = selected;
-  const item = selected.type === "local" ? selected.result.action : selected.result.entry;
-  const href = resolveHref(item.href);
-  const descriptionMatch = result.matches.find((m) => m.field === "description");
-  const bindings = selected.type === "local" ? selected.result.bindings : [];
-  const hits = [
-    ...selected.type === "remote" ? entrySnippets(selected.result.entry.snippet, query) : [],
-    ...previewFieldHits(result.matches)
-  ];
-  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-preview-content", "data-type": selected.type, children: [
-    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-preview-header", children: [
-      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-preview-title", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: item.label, ranges: result.labelMatches }) }),
-      item.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-preview-group", children: item.group })
-    ] }),
-    href && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview-url", children: href }),
-    item.description && /* @__PURE__ */ jsxRuntime.jsx("p", { className: "kbd-omnibar-preview-description", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: item.description, ranges: descriptionMatch?.ranges }) }),
-    bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview-bindings", children: bindings.map((b) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding: b }, b)) }),
-    /* @__PURE__ */ jsxRuntime.jsx(ResultContext, { hits, max: max3, radius })
-  ] });
-}
-var OmnibarResultRow = react.forwardRef(
-  function OmnibarResultRow2({ href, onExecute, onNavigate, onClick, onAuxClick, children, ...props }, ref) {
-    const handleClick = (event) => {
-      if (event.button !== 0 && event.button !== 1) return;
-      if (url && isModifiedLinkClick(event.nativeEvent)) {
-        const link = event.currentTarget;
-        link.href = resolveHref(href) ?? url;
-        window.setTimeout(onNavigate, 0);
-        return;
-      }
-      event.preventDefault();
-      onExecute(event.nativeEvent);
-    };
-    const url = resolveHref(href);
-    const handlers = {
-      onClick: (event) => {
-        handleClick(event);
-        onClick?.(event);
-      },
-      onAuxClick: (event) => {
-        handleClick(event);
-        onAuxClick?.(event);
-      }
-    };
-    return url ? /* @__PURE__ */ jsxRuntime.jsxs("a", { ...props, ...handlers, ref, href: url, rel: "noopener", children: [
-      children,
-      /* @__PURE__ */ jsxRuntime.jsx("svg", { className: "kbd-omnibar-link-indicator", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M4 12 12 4M4 4h8v8" }) })
-    ] }) : /* @__PURE__ */ jsxRuntime.jsx("div", { ...props, ...handlers, ref, children });
-  }
-);
-function OmnibarNewTabHint() {
-  const mac = isMac();
-  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-new-tab-hint", "aria-label": `${mac ? "Command" : "Ctrl"}+Enter: open in a new tab; ${mac ? "Command" : "Ctrl"}+Shift+Enter: open and switch to a new tab; Shift+Enter: open in a new window`, children: [
-    /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-navigation-hint", children: [
-      /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
-        mac ? /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "meta", "aria-hidden": "true" }) : "Ctrl",
-        "\u21B5"
-      ] }),
-      " new tab"
-    ] }),
-    /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-navigation-hint", children: [
-      /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
-        mac ? /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "meta", "aria-hidden": "true" }) : "Ctrl",
-        /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "shift", "aria-hidden": "true" }),
-        "\u21B5"
-      ] }),
-      " switch"
-    ] }),
-    /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-navigation-hint", children: [
-      /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
-        /* @__PURE__ */ jsxRuntime.jsx(ModifierIcon, { modifier: "shift", "aria-hidden": "true" }),
-        "\u21B5"
-      ] }),
-      " new window"
-    ] })
-  ] });
-}
-var EMPTY_KEYMAP = {};
-var customDetails = (node) => node === null || node === void 0 || node === false ? null : /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-details", children: node });
-function Omnibar({
-  actions: actionsProp,
-  handlers: handlersProp,
-  keymap: keymapProp,
-  defaultBinding = "meta+k",
-  isOpen: isOpenProp,
-  onOpen: onOpenProp,
-  onClose: onCloseProp,
-  onExecute: onExecuteProp,
-  onExecuteRemote: onExecuteRemoteProp,
-  maxResults,
-  placeholder = "Type a command...",
-  renderResult,
-  renderRemoteResult,
-  renderDetails,
-  renderRemoteDetails,
-  renderPreview,
-  children,
-  backdropClassName = "kbd-omnibar-backdrop",
-  omnibarClassName = "kbd-omnibar",
-  inline = false
-}) {
-  const inputRef = react.useRef(null);
-  const containerRef = react.useRef(null);
-  const ctx = useMaybeHotkeysContext();
-  const actions = actionsProp ?? ctx?.registry.actionRegistry ?? {};
-  const keymap = keymapProp ?? ctx?.registry.keymap ?? EMPTY_KEYMAP;
-  useAction(ACTION_OMNIBAR, {
-    label: "Command palette",
-    group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
-    sortOrder: 1,
-    defaultBindings: defaultBinding ? [defaultBinding] : [],
-    handler: react.useCallback(() => ctx?.toggleOmnibar(), [ctx?.toggleOmnibar])
-  });
-  const handleExecute = react.useCallback((actionId, captures, event) => {
-    if (onExecuteProp) {
-      onExecuteProp(actionId, captures, event);
-    } else if (ctx?.executeAction) {
-      ctx.executeAction(actionId, captures, event);
-    } else {
-      const href = resolveHref(actions[actionId]?.href);
-      if (href && !handlersProp?.[actionId]) window.location.assign(href);
-    }
-  }, [onExecuteProp, ctx, actions, handlersProp]);
-  const handleClose = react.useCallback(() => {
-    if (onCloseProp) {
-      onCloseProp();
-    } else if (ctx?.closeOmnibar) {
-      ctx.closeOmnibar();
-    }
-  }, [onCloseProp, ctx]);
-  const handleOpen = react.useCallback(() => {
-    if (onOpenProp) {
-      onOpenProp();
-    } else if (ctx?.openOmnibar) {
-      ctx.openOmnibar();
-    }
-  }, [onOpenProp, ctx]);
-  const handleExecuteRemote = react.useCallback((entry, event) => {
-    if (onExecuteRemoteProp) {
-      onExecuteRemoteProp(entry, event);
-    } else if ("href" in entry && entry.href) {
-      window.location.href = entry.href;
-    }
-  }, [onExecuteRemoteProp]);
-  const {
-    isOpen: internalIsOpen,
-    close,
-    query,
-    setQuery,
-    results,
-    remoteResults,
-    isLoadingRemote,
-    endpointPagination,
-    loadMore,
-    selectedIndex,
-    selected,
-    totalResults,
-    selectNext,
-    selectPrev,
-    execute,
-    completions,
-    pendingKeys,
-    isAwaitingSequence,
-    pendingParamAction,
-    submitParam,
-    cancelParam
-  } = useOmnibar({
-    actions,
-    handlers: handlersProp,
-    keymap,
-    openKey: "",
-    // Trigger is handled via useAction, not useOmnibar
-    enabled: false,
-    onOpen: handleOpen,
-    onClose: handleClose,
-    onExecute: handleExecute,
-    onExecuteRemote: handleExecuteRemote,
-    maxResults,
-    endpointsRegistry: ctx?.endpointsRegistry,
-    recentActionIds: ctx?.recentActionIds,
-    isEnabled: ctx?.registry.isActionEnabled,
-    // Re-read live `enabled` state each time the (externally owned) omnibar opens
-    refreshKey: isOpenProp ?? ctx?.isOmnibarOpen
-  });
-  const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? internalIsOpen;
-  const registerInlineOmnibar = ctx?.registerInlineOmnibar;
-  react.useEffect(() => inline ? registerInlineOmnibar?.() : void 0, [inline, registerInlineOmnibar]);
-  const wasOpenRef = react.useRef(isOpen);
-  react.useEffect(() => {
-    const active = document.activeElement;
-    if (inline && wasOpenRef.current && !isOpen && active instanceof HTMLElement && containerRef.current?.contains(active)) {
-      active.blur();
-    }
-    wasOpenRef.current = isOpen;
-  }, [inline, isOpen]);
-  const handleInlineBlur = react.useCallback((e) => {
-    if (isOpen && !pendingParamAction && !containerRef.current?.contains(e.relatedTarget)) close();
-  }, [isOpen, pendingParamAction, close]);
-  const openOnInput = react.useCallback(() => {
-    if (inline && !isOpen) handleOpen();
-  }, [inline, isOpen, handleOpen]);
-  const resultsContainerRef = react.useRef(null);
-  const PAGE_SIZE = 25;
-  const [renderedCount, setRenderedCount] = react.useState(PAGE_SIZE);
-  const localSentinelRef = react.useRef(null);
-  react.useEffect(() => {
-    setRenderedCount(PAGE_SIZE);
-  }, [query]);
-  react.useEffect(() => {
-    if (selectedIndex >= renderedCount - 5 && renderedCount < results.length) {
-      setRenderedCount((prev) => Math.min(prev + PAGE_SIZE, results.length));
-    }
-  }, [selectedIndex, renderedCount, results.length]);
-  const visibleResults = renderedCount < results.length ? results.slice(0, renderedCount) : results;
-  const hasMoreLocal = renderedCount < results.length;
-  const sentinelRefs = react.useRef(/* @__PURE__ */ new Map());
-  const remoteResultsByEndpoint = react.useMemo(() => {
-    const grouped = /* @__PURE__ */ new Map();
-    for (const result of remoteResults) {
-      const existing = grouped.get(result.endpointId) ?? [];
-      existing.push(result);
-      grouped.set(result.endpointId, existing);
-    }
-    return grouped;
-  }, [remoteResults]);
-  react.useEffect(() => {
-    if (isOpen) {
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-    }
-  }, [isOpen]);
-  const handleParamSubmit = react.useCallback((actionId, captures) => {
-    submitParam(captures[0]);
-  }, [submitParam]);
-  const handleParamCancel = react.useCallback(() => {
-    cancelParam();
-    requestAnimationFrame(() => inputRef.current?.focus());
-  }, [cancelParam]);
-  const paramEntry = useParamEntry({
-    onSubmit: handleParamSubmit,
-    onCancel: handleParamCancel
-  });
-  react.useEffect(() => {
-    if (pendingParamAction) {
-      const label = results.find((r) => r.id === pendingParamAction)?.action.label ?? pendingParamAction;
-      paramEntry.startParamEntry({ id: pendingParamAction, label });
-    }
-  }, [pendingParamAction]);
+});
+function useOmnibarCloseKeys(isOpen, keymap, close) {
+  const closeCombos = react.useMemo(() => (getActionBindings(keymap).get(exports.ACTION_OMNIBAR) ?? []).filter((b) => !isSequence(b)).map((b) => parseHotkeyString(b)[0]).filter((c) => c.modifiers.ctrl || c.modifiers.meta), [keymap]);
   react.useEffect(() => {
     if (!isOpen) return;
-    const container = resultsContainerRef.current;
-    if (!container) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const endpointId = entry.target.dataset.endpointId;
-          if (!endpointId) continue;
-          const paginationInfo = endpointPagination.get(endpointId);
-          if (!paginationInfo) continue;
-          if (paginationInfo.mode !== "scroll") continue;
-          if (!paginationInfo.hasMore) continue;
-          if (paginationInfo.isLoading) continue;
-          loadMore(endpointId);
-        }
-      },
-      {
-        root: container,
-        rootMargin: "100px",
-        // Trigger slightly before sentinel is visible
-        threshold: 0
-      }
-    );
-    for (const [_endpointId, sentinel] of sentinelRefs.current) {
-      if (sentinel) {
-        observer.observe(sentinel);
-      }
-    }
-    return () => observer.disconnect();
-  }, [isOpen, endpointPagination, loadMore]);
-  react.useEffect(() => {
-    if (!isOpen || !hasMoreLocal) return;
-    const container = resultsContainerRef.current;
-    const sentinel = localSentinelRef.current;
-    if (!container || !sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setRenderedCount((prev) => Math.min(prev + PAGE_SIZE, results.length));
-        }
-      },
-      { root: container, rootMargin: "100px", threshold: 0 }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [isOpen, hasMoreLocal, results.length]);
-  const closeCombos = react.useMemo(() => (getActionBindings(keymap).get(ACTION_OMNIBAR) ?? []).filter((b) => !isSequence(b)).map((b) => parseHotkeyString(b)[0]).filter((c) => c.modifiers.ctrl || c.modifiers.meta), [keymap]);
-  react.useEffect(() => {
-    if (!isOpen) return;
-    const handleGlobalKeyDown = (e) => {
+    const onKeyDown = (e) => {
       if (e.key === "Escape" || closeCombos.some((c) => combinationsMatch(eventToCombination(e), c))) {
         e.preventDefault();
         e.stopPropagation();
         close();
       }
     };
-    document.addEventListener("keydown", handleGlobalKeyDown, true);
-    return () => document.removeEventListener("keydown", handleGlobalKeyDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [isOpen, close, closeCombos]);
-  useCloseOnFocusLoss(isOpen && !inline, containerRef, close, inputRef);
-  const handleKeyDown = react.useCallback(
-    (e) => {
-      switch (e.key) {
-        case "Escape":
-          e.preventDefault();
-          close();
-          break;
-        case "ArrowDown":
-          e.preventDefault();
-          selectNext();
-          break;
-        case "ArrowUp":
-          e.preventDefault();
-          selectPrev();
-          break;
-        case "Enter":
-          e.preventDefault();
-          execute(void 0, void 0, e.nativeEvent);
-          break;
-      }
-    },
-    [close, selectNext, selectPrev, execute]
-  );
-  const handleBackdropClick = react.useCallback(
-    (e) => {
-      if (e.target === e.currentTarget) {
-        close();
-      }
-    },
-    [close]
-  );
-  if (!isOpen && !inline) return null;
-  if (children) {
-    return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: children({
-      isOpen,
-      open: handleOpen,
-      query,
-      setQuery,
-      results,
-      remoteResults,
-      isLoadingRemote,
-      endpointPagination,
-      loadMore,
-      selectedIndex,
-      selected,
-      totalResults,
-      selectNext,
-      selectPrev,
-      execute,
-      close,
-      completions,
-      pendingKeys,
-      isAwaitingSequence,
-      inputRef,
-      pendingParamAction,
-      submitParam,
-      cancelParam
-    }) });
-  }
-  const header = /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-header", children: [
-    pendingParamAction ? (
-      // Parameter entry mode
-      /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-param-entry", children: [
-        /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-param-label", children: paramEntry.pendingAction?.label ?? results.find((r) => r.id === pendingParamAction)?.action.label ?? pendingParamAction }),
-        /* @__PURE__ */ jsxRuntime.jsx(
-          "input",
-          {
-            ref: paramEntry.paramInputRef,
-            type: "text",
-            inputMode: "decimal",
-            pattern: "[0-9.]*",
-            className: "kbd-omnibar-param-input",
-            value: paramEntry.paramValue,
-            onChange: (e) => paramEntry.setParamValue(e.target.value),
-            onKeyDown: paramEntry.handleParamKeyDown,
-            placeholder: "Enter value...",
-            autoComplete: "off",
-            autoCorrect: "off",
-            autoCapitalize: "off",
-            spellCheck: false
-          }
-        ),
-        /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-param-hint", children: "\u21B5 to confirm \xB7 Esc to cancel" })
-      ] })
-    ) : /* @__PURE__ */ jsxRuntime.jsx(
-      "input",
-      {
-        ref: inputRef,
-        type: "text",
-        className: "kbd-omnibar-input",
-        value: query,
-        onChange: (e) => {
-          setQuery(e.target.value);
-          openOnInput();
-        },
-        onFocus: inline ? openOnInput : void 0,
-        onKeyDown: handleKeyDown,
-        placeholder,
-        "aria-label": inline ? placeholder : void 0,
-        autoComplete: "off",
-        autoCorrect: "off",
-        autoCapitalize: "off",
-        spellCheck: false
-      }
-    ),
-    isOpen && /* @__PURE__ */ jsxRuntime.jsx(
-      "button",
-      {
-        type: "button",
-        className: "kbd-omnibar-close",
-        onClick: close,
-        "aria-label": "Close",
-        children: "\xD7"
-      }
-    )
-  ] });
-  const keepInputFocus = inline ? (e) => e.preventDefault() : void 0;
-  const resultsList = /* @__PURE__ */ jsxRuntime.jsx(
-    "div",
-    {
-      className: "kbd-omnibar-results",
-      ref: resultsContainerRef,
-      onMouseDown: keepInputFocus,
-      children: totalResults === 0 && !isLoadingRemote ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-no-results", children: query ? "No matching commands" : "Start typing to search commands..." }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-        visibleResults.map((result, i) => {
-          const modeId = result.mode;
-          const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : void 0;
-          const isModeInactive = modeId && ctx?.activeMode !== modeId;
-          if (result.id.startsWith(ACTION_MODE_PREFIX)) return null;
-          return /* @__PURE__ */ jsxRuntime.jsx(
-            OmnibarResultRow,
-            {
-              href: result.action.href,
-              onNavigate: close,
-              className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
-              onExecute: (event) => execute(result.id, void 0, event),
-              children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntime.jsx(
-                  ResultMain,
-                  {
-                    label: result.action.label,
-                    labelMatches: result.labelMatches,
-                    matches: result.matches,
-                    details: renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : void 0
-                  }
-                ),
-                modeInfo && /* @__PURE__ */ jsxRuntime.jsx(
-                  "span",
-                  {
-                    className: "kbd-mode-badge",
-                    style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
-                    children: modeInfo.config.label
-                  }
-                ),
-                !modeInfo && result.action.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.action.group }),
-                result.bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-result-bindings", children: result.bindings.slice(0, 2).map((binding) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding }, binding)) })
-              ] })
-            },
-            result.id
-          );
-        }),
-        hasMoreLocal && /* @__PURE__ */ jsxRuntime.jsx(
-          "div",
-          {
-            ref: localSentinelRef,
-            className: "kbd-omnibar-pagination",
-            children: /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
-              visibleResults.length,
-              " of ",
-              results.length
-            ] })
-          }
-        ),
-        (() => {
-          let remoteIndex = 0;
-          return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
-            const paginationInfo = endpointPagination.get(endpointId);
-            const showPagination = paginationInfo?.mode === "scroll" && paginationInfo.total !== void 0;
-            return /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
-              endpointResults.map((result) => {
-                const absoluteIndex = results.length + remoteIndex;
-                remoteIndex++;
-                const details = renderRemoteDetails ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query })) : result.entry.snippet !== void 0 ? /* @__PURE__ */ jsxRuntime.jsx(EntrySnippet, { snippet: result.entry.snippet, query }) : void 0;
-                return /* @__PURE__ */ jsxRuntime.jsx(
-                  OmnibarResultRow,
-                  {
-                    href: result.entry.href,
-                    onNavigate: close,
-                    className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
-                    onExecute: (event) => execute(result.id, void 0, event),
-                    children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-                      /* @__PURE__ */ jsxRuntime.jsx(
-                        ResultMain,
-                        {
-                          label: result.entry.label,
-                          labelMatches: result.labelMatches,
-                          matches: result.matches,
-                          fields: ["keyword"],
-                          details
-                        }
-                      ),
-                      result.entry.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
-                      result.entry.description && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
-                    ] })
-                  },
-                  result.id
-                );
-              }),
-              paginationInfo?.mode === "scroll" && /* @__PURE__ */ jsxRuntime.jsx(
-                "div",
-                {
-                  className: "kbd-omnibar-pagination",
-                  ref: (el) => sentinelRefs.current.set(endpointId, el),
-                  "data-endpoint-id": endpointId,
-                  children: paginationInfo.isLoading ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-loading", children: "Loading more..." }) : showPagination ? /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
-                    paginationInfo.loaded,
-                    " of ",
-                    paginationInfo.total
-                  ] }) : paginationInfo.hasMore ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-more", children: "Scroll for more..." }) : null
-                }
-              )
-            ] }, endpointId);
-          });
-        })(),
-        isLoadingRemote && remoteResults.length === 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-loading", children: "Searching..." })
-      ] })
-    }
-  );
-  const body = /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
-    isOpen && (renderPreview ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-body", children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-panes", children: [
-      resultsList,
-      totalResults > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview", role: "region", "aria-label": "Preview", onMouseDown: keepInputFocus, children: selected && renderPreview(selected, { query }) })
-    ] }) }) : resultsList),
-    isOpen && !pendingParamAction && (selected?.type === "local" ? selected.result.action.href : selected?.result.entry.href) && /* @__PURE__ */ jsxRuntime.jsx(OmnibarNewTabHint, {})
-  ] });
-  if (inline) {
-    return /* @__PURE__ */ jsxRuntime.jsxs(
-      "div",
-      {
-        ref: containerRef,
-        className: `${omnibarClassName} kbd-omnibar-inline${renderPreview ? " kbd-omnibar-with-preview" : ""}`,
-        "data-open": isOpen || void 0,
-        role: "search",
-        onBlur: handleInlineBlur,
-        children: [
-          header,
-          isOpen && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-dropdown", children: body })
-        ]
-      }
-    );
-  }
-  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: containerRef, className: `${omnibarClassName}${renderPreview ? " kbd-omnibar-with-preview" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
-    header,
-    body
-  ] }) });
 }
-function SequenceModal() {
-  const {
-    getCompletions,
-    registry,
-    executeAction
-  } = useHotkeysContext();
-  const {
-    pendingKeys,
-    isAwaitingSequence,
-    cancelSequence,
-    sequenceTimeoutStartedAt: timeoutStartedAt,
-    sequenceTimeout
-  } = useSequenceState();
-  const [selectedIndex, setSelectedIndex] = react.useState(0);
-  const [hasInteracted, setHasInteracted] = react.useState(false);
-  const completions = react.useMemo(() => {
-    if (pendingKeys.length === 0) return [];
-    return getCompletions(pendingKeys);
-  }, [getCompletions, pendingKeys]);
-  const flatCompletions = react.useMemo(() => {
-    const items = [];
-    for (const c of completions) {
-      for (const action of c.actions) {
-        const displayKey = c.isComplete ? "\u21B5" : c.nextKeys;
-        items.push({
-          completion: c,
-          action,
-          displayKey,
-          isComplete: c.isComplete
-        });
-      }
-    }
-    return items;
-  }, [completions]);
-  const itemCount = flatCompletions.length;
-  const shouldShowTimeout = timeoutStartedAt !== null && completions.length === 1 && !hasInteracted;
-  react.useEffect(() => {
-    setSelectedIndex(0);
-    setHasInteracted(false);
-  }, [pendingKeys]);
-  const executeSelected = react.useCallback(() => {
-    if (selectedIndex >= 0 && selectedIndex < flatCompletions.length) {
-      const item = flatCompletions[selectedIndex];
-      executeAction(item.action, item.completion.captures);
-      cancelSequence();
-    }
-  }, [selectedIndex, flatCompletions, executeAction, cancelSequence]);
-  react.useEffect(() => {
-    if (!isAwaitingSequence || pendingKeys.length === 0) return;
-    const handleKeyDown = (e) => {
-      if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
-      switch (e.key) {
-        case "ArrowDown":
-          e.preventDefault();
-          e.stopPropagation();
-          setSelectedIndex((prev) => Math.min(prev + 1, itemCount - 1));
-          setHasInteracted(true);
-          break;
-        case "ArrowUp":
-          e.preventDefault();
-          e.stopPropagation();
-          setSelectedIndex((prev) => Math.max(prev - 1, 0));
-          setHasInteracted(true);
-          break;
-        case "Enter":
-          e.preventDefault();
-          e.stopPropagation();
-          executeSelected();
-          break;
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown, true);
-    return () => document.removeEventListener("keydown", handleKeyDown, true);
-  }, [isAwaitingSequence, pendingKeys.length, itemCount, executeSelected]);
-  const renderKey = react.useCallback((combo, index) => {
-    const { key, modifiers } = combo;
-    return /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
-      renderModifierIcons(modifiers),
-      renderKeyContent(key)
-    ] }, index);
-  }, []);
-  const getActionLabel = (actionId, captures) => {
-    const action = registry.actions.get(actionId);
-    let label = action?.config.label || actionId;
-    if (captures && captures.length > 0) {
-      let captureIdx = 0;
-      label = label.replace(/\bN\b/g, () => {
-        if (captureIdx < captures.length) {
-          return String(captures[captureIdx++]);
-        }
-        return "N";
-      });
-    }
-    return label;
-  };
-  if (!isAwaitingSequence || pendingKeys.length === 0) {
-    return null;
+var init_useOmnibarCloseKeys = __esm({
+  "src/useOmnibarCloseKeys.ts"() {
+    init_constants();
+    init_useHotkeys();
+    init_utils();
   }
-  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-backdrop", onClick: cancelSequence, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-sequence", onClick: (e) => e.stopPropagation(), children: [
-    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-sequence-current", children: [
-      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-keys", children: pendingKeys.map((combo, i) => renderKey(combo, i)) }),
-      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-ellipsis", children: "\u2026" })
-    ] }),
-    shouldShowTimeout && /* @__PURE__ */ jsxRuntime.jsx(
-      "div",
-      {
-        className: "kbd-sequence-timeout",
-        style: { animationDuration: `${sequenceTimeout}ms` }
-      },
-      timeoutStartedAt
-    ),
-    flatCompletions.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-completions", children: flatCompletions.map((item, index) => /* @__PURE__ */ jsxRuntime.jsxs(
-      "div",
-      {
-        className: `kbd-sequence-completion ${index === selectedIndex ? "selected" : ""} ${item.isComplete ? "complete" : ""}`,
-        children: [
-          item.isComplete ? /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: "\u21B5" }) : item.completion.nextKeySeq ? renderKeySeq(item.completion.nextKeySeq) : /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: item.displayKey }),
-          /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-arrow", children: "\u2192" }),
-          /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-actions", children: getActionLabel(item.action, item.completion.captures) })
-        ]
-      },
-      `${item.completion.fullSequence}-${item.action}`
-    )) }),
-    flatCompletions.length === 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-empty", children: "No matching shortcuts" })
-  ] }) });
-}
-var DefaultTooltip = ({ title, children }) => /* @__PURE__ */ jsxRuntime.jsx("span", { title, style: { display: "contents" }, children });
-var DownloadIcon = () => /* @__PURE__ */ jsxRuntime.jsxs("svg", { className: "kbd-footer-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
-  /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }),
-  /* @__PURE__ */ jsxRuntime.jsx("polyline", { points: "7 10 12 15 17 10" }),
-  /* @__PURE__ */ jsxRuntime.jsx("line", { x1: "12", y1: "15", x2: "12", y2: "3" })
-] });
-var UploadIcon = () => /* @__PURE__ */ jsxRuntime.jsxs("svg", { className: "kbd-footer-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
-  /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }),
-  /* @__PURE__ */ jsxRuntime.jsx("polyline", { points: "17 8 12 3 7 8" }),
-  /* @__PURE__ */ jsxRuntime.jsx("line", { x1: "12", y1: "3", x2: "12", y2: "15" })
-] });
-var ResetIcon = () => /* @__PURE__ */ jsxRuntime.jsxs("svg", { className: "kbd-footer-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
-  /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }),
-  /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M3 3v5h5" })
-] });
-var TooltipContext = react.createContext(DefaultTooltip);
+});
+
+// src/ShortcutsModal.tsx
+var ShortcutsModal_exports = {};
+__export(ShortcutsModal_exports, {
+  ShortcutsModalBody: () => ShortcutsModalBody
+});
 function parseActionId(actionId) {
   const colonIndex = actionId.indexOf(":");
   if (colonIndex > 0) {
@@ -6815,7 +4614,7 @@ function organizeShortcuts(keymap, labels, descriptions, groupNames, groupOrder,
     if (!actionMode || !modesMap) return void 0;
     const mode = modesMap.get(actionMode);
     if (!mode) return void 0;
-    const activationActionId = `${ACTION_MODE_PREFIX}${actionMode}`;
+    const activationActionId = `${exports.ACTION_MODE_PREFIX}${actionMode}`;
     const activationBindings = actionBindings.get(activationActionId) ?? [];
     return {
       id: actionMode,
@@ -7089,11 +4888,6 @@ function SeqElemDisplay2({ elem, className }) {
   }
   return /* @__PURE__ */ jsxRuntime.jsx(KeyDisplay, { combo: { key: elem.key, modifiers: elem.modifiers }, className });
 }
-var CONFLICT_RELATIONS = [
-  ["conflicts with: ", "also matches"],
-  ["has prefix: ", "shares a prefix with"],
-  ["prefix of: ", "is a prefix of"]
-];
 function conflictLines(actionId, conflictActions, keymap, actionRegistry) {
   const nameOf = (id) => {
     const action = actionRegistry?.[id];
@@ -7148,7 +4942,7 @@ function BindingDisplay2({
   onAdd,
   pendingKeys,
   activeKeys,
-  timeoutDuration = DEFAULT_SEQUENCE_TIMEOUT
+  timeoutDuration = exports.DEFAULT_SEQUENCE_TIMEOUT
 }) {
   const Tooltip = react.useContext(TooltipContext);
   const sequence = parseHotkeyString(binding);
@@ -7244,8 +5038,6 @@ function parseModifierPrefix(prefix) {
     meta: p.includes("meta")
   };
 }
-var DIRECTION_ICONS = { left: Left, right: Right, up: Up, down: Down };
-var DIRECTION_ORDER = ["left", "right", "up", "down"];
 function ArrowGroupRow({
   entry,
   editable,
@@ -7364,7 +5156,6 @@ function ActionTripletRow({
     ] })
   ] });
 }
-var USER_MODE_COLORS = ["#ff9800", "#ab47bc", "#26a69a", "#ef5350", "#5c6bc0", "#9ccc65"];
 function ModesSection({ modeGroups, modes, editable, allowNewModes, registry, actionRegistry, renderShortcutEntry, renderCell }) {
   const [addingToMode, setAddingToMode] = react.useState(null);
   const [searchQuery, setSearchQuery] = react.useState("");
@@ -7394,7 +5185,7 @@ function ModesSection({ modeGroups, modes, editable, allowNewModes, registry, ac
           id,
           color: mode.config.color,
           active: false,
-          activationBindings: getBindingsForAction(`${ACTION_MODE_PREFIX}${id}`)
+          activationBindings: getBindingsForAction(`${exports.ACTION_MODE_PREFIX}${id}`)
         }
       });
     }
@@ -7463,7 +5254,7 @@ function ModesSection({ modeGroups, modes, editable, allowNewModes, registry, ac
   }, [addingToMode]);
   const globalActions = react.useMemo(() => {
     return Object.entries(actionRegistry).filter(([id, action]) => {
-      if (id.startsWith(ACTION_MODE_PREFIX)) return false;
+      if (id.startsWith(exports.ACTION_MODE_PREFIX)) return false;
       if (action.hideFromModal) return false;
       return !getEffectiveMode(id);
     }).map(([id, action]) => ({ id, label: action.label }));
@@ -7515,7 +5306,7 @@ function ModesSection({ modeGroups, modes, editable, allowNewModes, registry, ac
               /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-modes-label", style: mode.color ? { color: mode.color } : void 0, children: group.name }),
               editable ? (
                 // Activation bindings, editable like any other binding
-                /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-modes-binding kbd-modes-activation", children: renderCell(`${ACTION_MODE_PREFIX}${mode.id}`, mode.activationBindings) })
+                /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-modes-binding kbd-modes-activation", children: renderCell(`${exports.ACTION_MODE_PREFIX}${mode.id}`, mode.activationBindings) })
               ) : mode.activationBindings.map((binding) => /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd kbd-modes-binding", children: parseKeySeq(binding).map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
                 i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
                 /* @__PURE__ */ jsxRuntime.jsx(SeqElemDisplay2, { elem })
@@ -7622,7 +5413,7 @@ function ModesSection({ modeGroups, modes, editable, allowNewModes, registry, ac
     })
   ] });
 }
-function ShortcutsModal({
+function ShortcutsModalBody({
   keymap: keymapProp,
   defaults: defaultsProp,
   labels: labelsProp,
@@ -7630,9 +5421,8 @@ function ShortcutsModal({
   groups: groupNamesProp,
   groupOrder,
   groupRenderers,
-  isOpen: isOpenProp,
-  onClose: onCloseProp,
-  defaultBinding = "?",
+  isOpen,
+  onClose,
   editable: editableProp = false,
   userModes: userModesProp,
   onBindingChange,
@@ -7762,8 +5552,6 @@ function ShortcutsModal({
       importInputRef.current.value = "";
     }
   }, [handleImport]);
-  const [internalIsOpen, setInternalIsOpen] = react.useState(false);
-  const isOpen = isOpenProp ?? ctx?.isModalOpen ?? internalIsOpen;
   const [editingAction, setEditingAction] = react.useState(null);
   const [editingKey, setEditingKey] = react.useState(null);
   const [addingAction, setAddingAction] = react.useState(null);
@@ -7782,7 +5570,6 @@ function ShortcutsModal({
   const conflicts = react.useMemo(() => findConflicts(keymap, ctx?.registry.getEffectiveMode), [keymap, ctx?.registry.getEffectiveMode]);
   const actionBindings = react.useMemo(() => getActionBindings(keymap), [keymap]);
   const close = react.useCallback(() => {
-    setInternalIsOpen(false);
     setEditingAction(null);
     setEditingKey(null);
     setAddingAction(null);
@@ -7795,27 +5582,8 @@ function ShortcutsModal({
     arrowGroupEditRef.current = null;
     setArrowGroupEditState(null);
     setArrowGroupActiveKeys(null);
-    if (onCloseProp) {
-      onCloseProp();
-    } else if (ctx?.closeModal) {
-      ctx.closeModal();
-    }
-  }, [onCloseProp, ctx]);
-  useAction(ACTION_MODAL, {
-    label: "Show shortcuts",
-    group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
-    defaultBindings: defaultBinding ? [defaultBinding] : [],
-    sortOrder: 0,
-    protected: true,
-    // Prevent users from removing the only way to edit shortcuts
-    handler: react.useCallback(() => {
-      if (ctx) {
-        ctx.toggleModal();
-      } else {
-        setInternalIsOpen((prev) => !prev);
-      }
-    }, [ctx])
-  });
+    onClose();
+  }, [onClose]);
   const checkConflict = react.useCallback((newKey, forAction) => {
     const existingActions = keymap[newKey];
     if (!existingActions) return null;
@@ -8533,29 +6301,2747 @@ function ShortcutsModal({
     ] })
   ] }) }) });
 }
+var DefaultTooltip, DownloadIcon, UploadIcon, ResetIcon, TooltipContext, CONFLICT_RELATIONS, DIRECTION_ICONS, DIRECTION_ORDER, USER_MODE_COLORS;
+var init_ShortcutsModal = __esm({
+  "src/ShortcutsModal.tsx"() {
+    init_constants();
+    init_debug();
+    init_HotkeysProvider();
+    init_KeyElements();
+    init_KeyIcons();
+    init_useHotkeys();
+    init_useRecordHotkey();
+    init_utils();
+    DefaultTooltip = ({ title, children }) => /* @__PURE__ */ jsxRuntime.jsx("span", { title, style: { display: "contents" }, children });
+    DownloadIcon = () => /* @__PURE__ */ jsxRuntime.jsxs("svg", { className: "kbd-footer-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }),
+      /* @__PURE__ */ jsxRuntime.jsx("polyline", { points: "7 10 12 15 17 10" }),
+      /* @__PURE__ */ jsxRuntime.jsx("line", { x1: "12", y1: "15", x2: "12", y2: "3" })
+    ] });
+    UploadIcon = () => /* @__PURE__ */ jsxRuntime.jsxs("svg", { className: "kbd-footer-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }),
+      /* @__PURE__ */ jsxRuntime.jsx("polyline", { points: "17 8 12 3 7 8" }),
+      /* @__PURE__ */ jsxRuntime.jsx("line", { x1: "12", y1: "3", x2: "12", y2: "15" })
+    ] });
+    ResetIcon = () => /* @__PURE__ */ jsxRuntime.jsxs("svg", { className: "kbd-footer-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }),
+      /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M3 3v5h5" })
+    ] });
+    TooltipContext = react.createContext(DefaultTooltip);
+    CONFLICT_RELATIONS = [
+      ["conflicts with: ", "also matches"],
+      ["has prefix: ", "shares a prefix with"],
+      ["prefix of: ", "is a prefix of"]
+    ];
+    DIRECTION_ICONS = { left: Left, right: Right, up: Up, down: Down };
+    DIRECTION_ORDER = ["left", "right", "up", "down"];
+    USER_MODE_COLORS = ["#ff9800", "#ab47bc", "#26a69a", "#ef5350", "#5c6bc0", "#9ccc65"];
+  }
+});
+function Highlight({ text, ranges, className = "kbd-omnibar-match" }) {
+  if (!ranges?.length) return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: text });
+  const parts = [];
+  let pos = 0;
+  for (const [start, end] of ranges) {
+    if (start > pos) parts.push(text.slice(pos, start));
+    parts.push(/* @__PURE__ */ jsxRuntime.jsx("mark", { className, children: text.slice(start, end) }, start));
+    pos = end;
+  }
+  if (pos < text.length) parts.push(text.slice(pos));
+  return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: parts.map((p, i) => /* @__PURE__ */ jsxRuntime.jsx(react.Fragment, { children: p }, i)) });
+}
+function contextMatch(matches, fields = exports.SNIPPET_FIELDS) {
+  if (!matches.length || matches[0].field === "label" && !matches[0].partial) return void 0;
+  const candidates = matches.filter((m) => fields.includes(m.field));
+  return candidates.find((m) => !m.partial) ?? candidates[0];
+}
+function ResultSnippet({ matches, fields, radius }) {
+  const match = contextMatch(matches, fields);
+  if (!match) return null;
+  const s = snippet(match.text, match.ranges, { radius });
+  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": match.field, children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: s.text, ranges: s.ranges }) });
+}
+function entrySnippets(s, query) {
+  if (s === void 0) return [];
+  const list = typeof s === "string" ? [{ text: s }] : Array.isArray(s) ? s : [s];
+  return list.map((h) => ({ ...h, ranges: h.ranges ?? termRanges(h.text, query) }));
+}
+function EntrySnippet({ snippet: s, query, radius = 80 }) {
+  const [first] = entrySnippets(s, query);
+  if (!first) return null;
+  const w = snippet(first.text, first.ranges, { radius });
+  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-snippet", "data-field": "snippet", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: w.text, ranges: w.ranges }) });
+}
+function ResultContext({ hits, max: max3 = 3, radius = 60 }) {
+  if (!hits.length) return null;
+  return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context", children: hits.slice(0, max3).map((h, i) => {
+    const w = snippet(h.text, h.ranges ?? [], { radius });
+    return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-result-context-hit", children: [
+      h.heading && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context-heading", children: h.heading }),
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-context-text", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: w.text, ranges: w.ranges }) })
+    ] }, i);
+  }) });
+}
+function ResultMain({ label, labelMatches, matches, fields, details }) {
+  return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-result-main", children: [
+    /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-label", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: label, ranges: labelMatches }) }),
+    details === void 0 ? /* @__PURE__ */ jsxRuntime.jsx(ResultSnippet, { matches, fields }) : details
+  ] });
+}
+function SeqElemBadge({ elem }) {
+  if (elem.type === "digit") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
+  }
+  if (elem.type === "digits") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "One or more digits (0-9)", children: "##" });
+  }
+  if (elem.type === "float") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "A number (integer or decimal)", children: "#.#" });
+  }
+  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+    elem.modifiers.meta && /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "meta", className: "kbd-modifier-icon" }),
+    elem.modifiers.ctrl && /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "ctrl", className: "kbd-modifier-icon" }),
+    elem.modifiers.alt && /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "alt", className: "kbd-modifier-icon" }),
+    elem.modifiers.shift && /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "shift", className: "kbd-modifier-icon" }),
+    /* @__PURE__ */ jsxRuntime.jsx("span", { children: formatKeyForDisplay(elem.key) })
+  ] });
+}
+function BindingBadge({ binding }) {
+  const keySeq = parseKeySeq(binding);
+  return /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: keySeq.map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
+    i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
+    /* @__PURE__ */ jsxRuntime.jsx(SeqElemBadge, { elem })
+  ] }, i)) });
+}
+function ResultPreview({ selected, query, max: max3 = 5, radius = 160 }) {
+  const { result } = selected;
+  const item = selected.type === "local" ? selected.result.action : selected.result.entry;
+  const href = resolveHref(item.href);
+  const descriptionMatch = result.matches.find((m) => m.field === "description");
+  const bindings = selected.type === "local" ? selected.result.bindings : [];
+  const hits = [
+    ...selected.type === "remote" ? entrySnippets(selected.result.entry.snippet, query) : [],
+    ...previewFieldHits(result.matches)
+  ];
+  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-preview-content", "data-type": selected.type, children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-preview-header", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-preview-title", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: item.label, ranges: result.labelMatches }) }),
+      item.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-preview-group", children: item.group })
+    ] }),
+    href && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview-url", children: href }),
+    item.description && /* @__PURE__ */ jsxRuntime.jsx("p", { className: "kbd-omnibar-preview-description", children: /* @__PURE__ */ jsxRuntime.jsx(Highlight, { text: item.description, ranges: descriptionMatch?.ranges }) }),
+    bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview-bindings", children: bindings.map((b) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding: b }, b)) }),
+    /* @__PURE__ */ jsxRuntime.jsx(ResultContext, { hits, max: max3, radius })
+  ] });
+}
+exports.SNIPPET_FIELDS = void 0; var previewFieldHits;
+var init_OmnibarResultContent = __esm({
+  "src/OmnibarResultContent.tsx"() {
+    init_ModifierIcons();
+    init_omnibarNavigation();
+    init_utils();
+    exports.SNIPPET_FIELDS = ["searchText", "description", "keyword"];
+    previewFieldHits = (matches) => matches.filter((m) => m.field === "searchText" || m.field === "keyword").map((m) => ({ text: m.text, ranges: m.ranges, heading: m.field === "keyword" ? "Keyword" : void 0 }));
+  }
+});
+function OmnibarNewTabHint() {
+  const mac = isMac();
+  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-new-tab-hint", "aria-label": `${mac ? "Command" : "Ctrl"}+Enter: open in a new tab; ${mac ? "Command" : "Ctrl"}+Shift+Enter: open and switch to a new tab; Shift+Enter: open in a new window`, children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-navigation-hint", children: [
+      /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
+        mac ? /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "meta", "aria-hidden": "true" }) : "Ctrl",
+        "\u21B5"
+      ] }),
+      " new tab"
+    ] }),
+    /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-navigation-hint", children: [
+      /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
+        mac ? /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "meta", "aria-hidden": "true" }) : "Ctrl",
+        /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "shift", "aria-hidden": "true" }),
+        "\u21B5"
+      ] }),
+      " switch"
+    ] }),
+    /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-navigation-hint", children: [
+      /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
+        /* @__PURE__ */ jsxRuntime.jsx(exports.ModifierIcon, { modifier: "shift", "aria-hidden": "true" }),
+        "\u21B5"
+      ] }),
+      " new window"
+    ] })
+  ] });
+}
+var OmnibarResultRow;
+var init_OmnibarResultRow = __esm({
+  "src/OmnibarResultRow.tsx"() {
+    init_omnibarNavigation();
+    init_ModifierIcons();
+    init_utils();
+    OmnibarResultRow = react.forwardRef(
+      function OmnibarResultRow2({ href, onExecute, onNavigate, onClick, onAuxClick, children, ...props }, ref) {
+        const handleClick = (event) => {
+          if (event.button !== 0 && event.button !== 1) return;
+          if (url && isModifiedLinkClick(event.nativeEvent)) {
+            const link = event.currentTarget;
+            link.href = resolveHref(href) ?? url;
+            window.setTimeout(onNavigate, 0);
+            return;
+          }
+          event.preventDefault();
+          onExecute(event.nativeEvent);
+        };
+        const url = resolveHref(href);
+        const handlers = {
+          onClick: (event) => {
+            handleClick(event);
+            onClick?.(event);
+          },
+          onAuxClick: (event) => {
+            handleClick(event);
+            onAuxClick?.(event);
+          }
+        };
+        return url ? /* @__PURE__ */ jsxRuntime.jsxs("a", { ...props, ...handlers, ref, href: url, rel: "noopener", children: [
+          children,
+          /* @__PURE__ */ jsxRuntime.jsx("svg", { className: "kbd-omnibar-link-indicator", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M4 12 12 4M4 4h8v8" }) })
+        ] }) : /* @__PURE__ */ jsxRuntime.jsx("div", { ...props, ...handlers, ref, children });
+      }
+    );
+  }
+});
 
-exports.ACTION_LOOKUP = ACTION_LOOKUP;
-exports.ACTION_MODAL = ACTION_MODAL;
-exports.ACTION_MODE_PREFIX = ACTION_MODE_PREFIX;
-exports.ACTION_OMNIBAR = ACTION_OMNIBAR;
-exports.ACTION_URL_PARAMS = ACTION_URL_PARAMS;
-exports.ActionsRegistryContext = ActionsRegistryContext;
-exports.Alt = Alt;
+// src/Omnibar.tsx
+var Omnibar_exports = {};
+__export(Omnibar_exports, {
+  OmnibarBody: () => OmnibarBody
+});
+function OmnibarBody({
+  actions: actionsProp,
+  handlers: handlersProp,
+  keymap: keymapProp,
+  isOpen: isOpenProp,
+  onOpen: onOpenProp,
+  onClose: onCloseProp,
+  onExecute: onExecuteProp,
+  onExecuteRemote: onExecuteRemoteProp,
+  maxResults,
+  placeholder = "Type a command...",
+  renderResult,
+  renderRemoteResult,
+  renderDetails,
+  renderRemoteDetails,
+  renderPreview,
+  children,
+  backdropClassName = "kbd-omnibar-backdrop",
+  omnibarClassName = "kbd-omnibar",
+  inline = false,
+  initialQuery,
+  initialFocus
+}) {
+  const inputRef = react.useRef(null);
+  const containerRef = react.useRef(null);
+  const ctx = useMaybeHotkeysContext();
+  const actions = actionsProp ?? ctx?.registry.actionRegistry ?? {};
+  const keymap = keymapProp ?? ctx?.registry.keymap ?? EMPTY_KEYMAP;
+  const handleExecute = react.useCallback((actionId, captures, event) => {
+    if (onExecuteProp) {
+      onExecuteProp(actionId, captures, event);
+    } else if (ctx?.executeAction) {
+      ctx.executeAction(actionId, captures, event);
+    } else {
+      const href = resolveHref(actions[actionId]?.href);
+      if (href && !handlersProp?.[actionId]) window.location.assign(href);
+    }
+  }, [onExecuteProp, ctx, actions, handlersProp]);
+  const handleClose = react.useCallback(() => {
+    if (onCloseProp) {
+      onCloseProp();
+    } else if (ctx?.closeOmnibar) {
+      ctx.closeOmnibar();
+    }
+  }, [onCloseProp, ctx]);
+  const handleOpen = react.useCallback(() => {
+    if (onOpenProp) {
+      onOpenProp();
+    } else if (ctx?.openOmnibar) {
+      ctx.openOmnibar();
+    }
+  }, [onOpenProp, ctx]);
+  const handleExecuteRemote = react.useCallback((entry, event) => {
+    if (onExecuteRemoteProp) {
+      onExecuteRemoteProp(entry, event);
+    } else if ("href" in entry && entry.href) {
+      window.location.href = entry.href;
+    }
+  }, [onExecuteRemoteProp]);
+  const {
+    isOpen: internalIsOpen,
+    close,
+    query,
+    setQuery,
+    results,
+    remoteResults,
+    isLoadingRemote,
+    endpointPagination,
+    loadMore,
+    selectedIndex,
+    selected,
+    totalResults,
+    selectNext,
+    selectPrev,
+    execute,
+    completions,
+    pendingKeys,
+    isAwaitingSequence,
+    pendingParamAction,
+    submitParam,
+    cancelParam
+  } = useOmnibar({
+    actions,
+    handlers: handlersProp,
+    keymap,
+    openKey: "",
+    // The trigger action is the shell's, not useOmnibar's
+    enabled: false,
+    onOpen: handleOpen,
+    onClose: handleClose,
+    onExecute: handleExecute,
+    onExecuteRemote: handleExecuteRemote,
+    maxResults,
+    endpointsRegistry: ctx?.endpointsRegistry,
+    recentActionIds: ctx?.recentActionIds,
+    isEnabled: ctx?.registry.isActionEnabled,
+    // Re-read live `enabled` state each time the (externally owned) omnibar opens
+    refreshKey: isOpenProp ?? ctx?.isOmnibarOpen,
+    initialQuery
+  });
+  const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? internalIsOpen;
+  react.useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input || !initialQuery && !initialFocus) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, []);
+  const registerInlineOmnibar = ctx?.registerInlineOmnibar;
+  react.useEffect(() => inline ? registerInlineOmnibar?.() : void 0, [inline, registerInlineOmnibar]);
+  const wasOpenRef = react.useRef(isOpen);
+  react.useEffect(() => {
+    const active = document.activeElement;
+    if (inline && wasOpenRef.current && !isOpen && active instanceof HTMLElement && containerRef.current?.contains(active)) {
+      active.blur();
+    }
+    wasOpenRef.current = isOpen;
+  }, [inline, isOpen]);
+  const handleInlineBlur = react.useCallback((e) => {
+    if (isOpen && !pendingParamAction && !containerRef.current?.contains(e.relatedTarget)) close();
+  }, [isOpen, pendingParamAction, close]);
+  const openOnInput = react.useCallback(() => {
+    if (inline && !isOpen) handleOpen();
+  }, [inline, isOpen, handleOpen]);
+  const resultsContainerRef = react.useRef(null);
+  const PAGE_SIZE = 25;
+  const [renderedCount, setRenderedCount] = react.useState(PAGE_SIZE);
+  const localSentinelRef = react.useRef(null);
+  react.useEffect(() => {
+    setRenderedCount(PAGE_SIZE);
+  }, [query]);
+  react.useEffect(() => {
+    if (selectedIndex >= renderedCount - 5 && renderedCount < results.length) {
+      setRenderedCount((prev) => Math.min(prev + PAGE_SIZE, results.length));
+    }
+  }, [selectedIndex, renderedCount, results.length]);
+  const visibleResults = renderedCount < results.length ? results.slice(0, renderedCount) : results;
+  const hasMoreLocal = renderedCount < results.length;
+  const sentinelRefs = react.useRef(/* @__PURE__ */ new Map());
+  const remoteResultsByEndpoint = react.useMemo(() => {
+    const grouped = /* @__PURE__ */ new Map();
+    for (const result of remoteResults) {
+      const existing = grouped.get(result.endpointId) ?? [];
+      existing.push(result);
+      grouped.set(result.endpointId, existing);
+    }
+    return grouped;
+  }, [remoteResults]);
+  react.useEffect(() => {
+    if (isOpen) {
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+    }
+  }, [isOpen]);
+  const handleParamSubmit = react.useCallback((actionId, captures) => {
+    submitParam(captures[0]);
+  }, [submitParam]);
+  const handleParamCancel = react.useCallback(() => {
+    cancelParam();
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [cancelParam]);
+  const paramEntry = useParamEntry({
+    onSubmit: handleParamSubmit,
+    onCancel: handleParamCancel
+  });
+  react.useEffect(() => {
+    if (pendingParamAction) {
+      const label = results.find((r) => r.id === pendingParamAction)?.action.label ?? pendingParamAction;
+      paramEntry.startParamEntry({ id: pendingParamAction, label });
+    }
+  }, [pendingParamAction]);
+  react.useEffect(() => {
+    if (!isOpen) return;
+    const container = resultsContainerRef.current;
+    if (!container) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const endpointId = entry.target.dataset.endpointId;
+          if (!endpointId) continue;
+          const paginationInfo = endpointPagination.get(endpointId);
+          if (!paginationInfo) continue;
+          if (paginationInfo.mode !== "scroll") continue;
+          if (!paginationInfo.hasMore) continue;
+          if (paginationInfo.isLoading) continue;
+          loadMore(endpointId);
+        }
+      },
+      {
+        root: container,
+        rootMargin: "100px",
+        // Trigger slightly before sentinel is visible
+        threshold: 0
+      }
+    );
+    for (const [_endpointId, sentinel] of sentinelRefs.current) {
+      if (sentinel) {
+        observer.observe(sentinel);
+      }
+    }
+    return () => observer.disconnect();
+  }, [isOpen, endpointPagination, loadMore]);
+  react.useEffect(() => {
+    if (!isOpen || !hasMoreLocal) return;
+    const container = resultsContainerRef.current;
+    const sentinel = localSentinelRef.current;
+    if (!container || !sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setRenderedCount((prev) => Math.min(prev + PAGE_SIZE, results.length));
+        }
+      },
+      { root: container, rootMargin: "100px", threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isOpen, hasMoreLocal, results.length]);
+  useOmnibarCloseKeys(isOpen, keymap, close);
+  useCloseOnFocusLoss(isOpen && !inline, containerRef, close, inputRef);
+  const handleKeyDown = react.useCallback(
+    (e) => {
+      switch (e.key) {
+        case "Escape":
+          e.preventDefault();
+          close();
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          selectNext();
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          selectPrev();
+          break;
+        case "Enter":
+          e.preventDefault();
+          execute(void 0, void 0, e.nativeEvent);
+          break;
+      }
+    },
+    [close, selectNext, selectPrev, execute]
+  );
+  const handleBackdropClick = react.useCallback(
+    (e) => {
+      if (e.target === e.currentTarget) {
+        close();
+      }
+    },
+    [close]
+  );
+  if (!isOpen && !inline) return null;
+  if (children) {
+    return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: children({
+      isOpen,
+      open: handleOpen,
+      query,
+      setQuery,
+      results,
+      remoteResults,
+      isLoadingRemote,
+      endpointPagination,
+      loadMore,
+      selectedIndex,
+      selected,
+      totalResults,
+      selectNext,
+      selectPrev,
+      execute,
+      close,
+      completions,
+      pendingKeys,
+      isAwaitingSequence,
+      inputRef,
+      pendingParamAction,
+      submitParam,
+      cancelParam
+    }) });
+  }
+  const header = /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-header", children: [
+    pendingParamAction ? (
+      // Parameter entry mode
+      /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-param-entry", children: [
+        /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-param-label", children: paramEntry.pendingAction?.label ?? results.find((r) => r.id === pendingParamAction)?.action.label ?? pendingParamAction }),
+        /* @__PURE__ */ jsxRuntime.jsx(
+          "input",
+          {
+            ref: paramEntry.paramInputRef,
+            type: "text",
+            inputMode: "decimal",
+            pattern: "[0-9.]*",
+            className: "kbd-omnibar-param-input",
+            value: paramEntry.paramValue,
+            onChange: (e) => paramEntry.setParamValue(e.target.value),
+            onKeyDown: paramEntry.handleParamKeyDown,
+            placeholder: "Enter value...",
+            autoComplete: "off",
+            autoCorrect: "off",
+            autoCapitalize: "off",
+            spellCheck: false
+          }
+        ),
+        /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-param-hint", children: "\u21B5 to confirm \xB7 Esc to cancel" })
+      ] })
+    ) : /* @__PURE__ */ jsxRuntime.jsx(
+      "input",
+      {
+        ref: inputRef,
+        type: "text",
+        className: "kbd-omnibar-input",
+        value: query,
+        onChange: (e) => {
+          setQuery(e.target.value);
+          openOnInput();
+        },
+        onFocus: inline ? openOnInput : void 0,
+        onKeyDown: handleKeyDown,
+        placeholder,
+        "aria-label": inline ? placeholder : void 0,
+        autoComplete: "off",
+        autoCorrect: "off",
+        autoCapitalize: "off",
+        spellCheck: false
+      }
+    ),
+    isOpen && /* @__PURE__ */ jsxRuntime.jsx(
+      "button",
+      {
+        type: "button",
+        className: "kbd-omnibar-close",
+        onClick: close,
+        "aria-label": "Close",
+        children: "\xD7"
+      }
+    )
+  ] });
+  const keepInputFocus = inline ? (e) => e.preventDefault() : void 0;
+  const resultsList = /* @__PURE__ */ jsxRuntime.jsx(
+    "div",
+    {
+      className: "kbd-omnibar-results",
+      ref: resultsContainerRef,
+      onMouseDown: keepInputFocus,
+      children: totalResults === 0 && !isLoadingRemote ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-no-results", children: query ? "No matching commands" : "Start typing to search commands..." }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+        visibleResults.map((result, i) => {
+          const modeId = result.mode;
+          const modeInfo = modeId && ctx?.modes ? ctx.modes.get(modeId) : void 0;
+          const isModeInactive = modeId && ctx?.activeMode !== modeId;
+          if (result.id.startsWith(exports.ACTION_MODE_PREFIX)) return null;
+          return /* @__PURE__ */ jsxRuntime.jsx(
+            OmnibarResultRow,
+            {
+              href: result.action.href,
+              onNavigate: close,
+              className: `kbd-omnibar-result ${i === selectedIndex ? "selected" : ""}${isModeInactive ? " kbd-mode-inactive" : ""}`,
+              onExecute: (event) => execute(result.id, void 0, event),
+              children: renderResult ? renderResult(result, { selected: i === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+                /* @__PURE__ */ jsxRuntime.jsx(
+                  ResultMain,
+                  {
+                    label: result.action.label,
+                    labelMatches: result.labelMatches,
+                    matches: result.matches,
+                    details: renderDetails ? customDetails(renderDetails(result, { selected: i === selectedIndex, query })) : void 0
+                  }
+                ),
+                modeInfo && /* @__PURE__ */ jsxRuntime.jsx(
+                  "span",
+                  {
+                    className: "kbd-mode-badge",
+                    style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
+                    children: modeInfo.config.label
+                  }
+                ),
+                !modeInfo && result.action.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.action.group }),
+                result.bindings.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-result-bindings", children: result.bindings.slice(0, 2).map((binding) => /* @__PURE__ */ jsxRuntime.jsx(BindingBadge, { binding }, binding)) })
+              ] })
+            },
+            result.id
+          );
+        }),
+        hasMoreLocal && /* @__PURE__ */ jsxRuntime.jsx(
+          "div",
+          {
+            ref: localSentinelRef,
+            className: "kbd-omnibar-pagination",
+            children: /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
+              visibleResults.length,
+              " of ",
+              results.length
+            ] })
+          }
+        ),
+        (() => {
+          let remoteIndex = 0;
+          return Array.from(remoteResultsByEndpoint.entries()).map(([endpointId, endpointResults]) => {
+            const paginationInfo = endpointPagination.get(endpointId);
+            const showPagination = paginationInfo?.mode === "scroll" && paginationInfo.total !== void 0;
+            return /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
+              endpointResults.map((result) => {
+                const absoluteIndex = results.length + remoteIndex;
+                remoteIndex++;
+                const details = renderRemoteDetails ? customDetails(renderRemoteDetails(result, { selected: absoluteIndex === selectedIndex, query })) : result.entry.snippet !== void 0 ? /* @__PURE__ */ jsxRuntime.jsx(EntrySnippet, { snippet: result.entry.snippet, query }) : void 0;
+                return /* @__PURE__ */ jsxRuntime.jsx(
+                  OmnibarResultRow,
+                  {
+                    href: result.entry.href,
+                    onNavigate: close,
+                    className: `kbd-omnibar-result ${absoluteIndex === selectedIndex ? "selected" : ""}`,
+                    onExecute: (event) => execute(result.id, void 0, event),
+                    children: renderRemoteResult ? renderRemoteResult(result, { selected: absoluteIndex === selectedIndex, query }) : /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+                      /* @__PURE__ */ jsxRuntime.jsx(
+                        ResultMain,
+                        {
+                          label: result.entry.label,
+                          labelMatches: result.labelMatches,
+                          matches: result.matches,
+                          fields: ["keyword"],
+                          details
+                        }
+                      ),
+                      result.entry.group && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-category", children: result.entry.group }),
+                      result.entry.description && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-description", children: result.entry.description })
+                    ] })
+                  },
+                  result.id
+                );
+              }),
+              paginationInfo?.mode === "scroll" && /* @__PURE__ */ jsxRuntime.jsx(
+                "div",
+                {
+                  className: "kbd-omnibar-pagination",
+                  ref: (el) => sentinelRefs.current.set(endpointId, el),
+                  "data-endpoint-id": endpointId,
+                  children: paginationInfo.isLoading ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-loading", children: "Loading more..." }) : showPagination ? /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-omnibar-pagination-info", children: [
+                    paginationInfo.loaded,
+                    " of ",
+                    paginationInfo.total
+                  ] }) : paginationInfo.hasMore ? /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-pagination-more", children: "Scroll for more..." }) : null
+                }
+              )
+            ] }, endpointId);
+          });
+        })(),
+        isLoadingRemote && remoteResults.length === 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-loading", children: "Searching..." })
+      ] })
+    }
+  );
+  const body = /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+    isOpen && (renderPreview ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-body", children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-omnibar-panes", children: [
+      resultsList,
+      totalResults > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-preview", role: "region", "aria-label": "Preview", onMouseDown: keepInputFocus, children: selected && renderPreview(selected, { query }) })
+    ] }) }) : resultsList),
+    isOpen && !pendingParamAction && (selected?.type === "local" ? selected.result.action.href : selected?.result.entry.href) && /* @__PURE__ */ jsxRuntime.jsx(OmnibarNewTabHint, {})
+  ] });
+  if (inline) {
+    return /* @__PURE__ */ jsxRuntime.jsxs(
+      "div",
+      {
+        ref: containerRef,
+        className: `${omnibarClassName} kbd-omnibar-inline${renderPreview ? " kbd-omnibar-with-preview" : ""}`,
+        "data-open": isOpen || void 0,
+        role: "search",
+        onBlur: handleInlineBlur,
+        children: [
+          header,
+          isOpen && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-dropdown", children: body })
+        ]
+      }
+    );
+  }
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: backdropClassName, onClick: handleBackdropClick, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: containerRef, className: `${omnibarClassName}${renderPreview ? " kbd-omnibar-with-preview" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: [
+    header,
+    body
+  ] }) });
+}
+var EMPTY_KEYMAP, customDetails;
+var init_Omnibar = __esm({
+  "src/Omnibar.tsx"() {
+    init_constants();
+    init_HotkeysProvider();
+    init_useCloseOnFocusLoss();
+    init_useOmnibarCloseKeys();
+    init_useOmnibar();
+    init_useParamEntry();
+    init_omnibarNavigation();
+    init_OmnibarResultContent();
+    init_OmnibarResultRow();
+    EMPTY_KEYMAP = {};
+    customDetails = (node) => node === null || node === void 0 || node === false ? null : /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-omnibar-result-details", children: node });
+  }
+});
+
+// src/LookupModal.tsx
+var LookupModal_exports = {};
+__export(LookupModal_exports, {
+  LookupModalBody: () => LookupModalBody
+});
+function LookupModalBody() {
+  const {
+    isLookupOpen,
+    lookupInitialKeys,
+    closeLookup,
+    registry,
+    executeAction
+  } = useHotkeysContext();
+  const [pendingKeys, setPendingKeys] = react.useState([]);
+  const [selectedIndex, setSelectedIndex] = react.useState(0);
+  const inputRef = react.useRef(null);
+  const containerRef = react.useRef(null);
+  const handleParamSubmit = react.useCallback((actionId, captures) => {
+    closeLookup();
+    executeAction(actionId, captures);
+  }, [closeLookup, executeAction]);
+  const handleParamCancel = react.useCallback(() => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }, []);
+  const paramEntry = useParamEntry({
+    onSubmit: handleParamSubmit,
+    onCancel: handleParamCancel
+  });
+  const allBindings = react.useMemo(() => {
+    const results = [];
+    const keymap = registry.keymap;
+    for (const [binding, actionOrActions] of Object.entries(keymap)) {
+      if (binding.startsWith("__")) continue;
+      const allActions = Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions];
+      const actions = allActions.filter(registry.isActionEnabled);
+      if (actions.length === 0) continue;
+      const sequence = parseHotkeyString(binding);
+      const keySeq = parseKeySeq(binding);
+      const display = formatKeySeq(keySeq).display;
+      const labels = actions.map((actionId) => {
+        const action = registry.actions.get(actionId);
+        return action?.config.label || actionId;
+      });
+      results.push({ binding, sequence, keySeq, display, actions, labels });
+    }
+    results.sort((a, b) => a.binding.localeCompare(b.binding));
+    return results;
+  }, [registry.keymap, registry.actions]);
+  const filteredBindings = react.useMemo(() => {
+    if (pendingKeys.length === 0) return allBindings;
+    return allBindings.filter((result) => {
+      const keySeq = result.keySeq;
+      if (keySeq.length < pendingKeys.length) return false;
+      let keySeqIdx = 0;
+      for (let i = 0; i < pendingKeys.length && keySeqIdx < keySeq.length; i++) {
+        const pending = pendingKeys[i];
+        const elem = keySeq[keySeqIdx];
+        const isDigit2 = /^[0-9]$/.test(pending.key);
+        const isFloatCh = /^[0-9.]$/.test(pending.key);
+        if (elem.type === "float") {
+          if (!isFloatCh) return false;
+          if (i + 1 < pendingKeys.length && /^[0-9.]$/.test(pendingKeys[i + 1].key)) {
+            continue;
+          }
+          keySeqIdx++;
+        } else if (elem.type === "digits") {
+          if (!isDigit2) return false;
+          if (i + 1 < pendingKeys.length && /^[0-9]$/.test(pendingKeys[i + 1].key)) {
+            continue;
+          }
+          keySeqIdx++;
+        } else if (elem.type === "digit") {
+          if (!isDigit2) return false;
+          keySeqIdx++;
+        } else {
+          if (pending.key !== elem.key) return false;
+          if (pending.modifiers.ctrl !== elem.modifiers.ctrl) return false;
+          if (pending.modifiers.alt !== elem.modifiers.alt) return false;
+          if (pending.modifiers.shift !== elem.modifiers.shift) return false;
+          if (pending.modifiers.meta !== elem.modifiers.meta) return false;
+          keySeqIdx++;
+        }
+      }
+      return true;
+    });
+  }, [allBindings, pendingKeys]);
+  const groupedByNextKey = react.useMemo(() => {
+    const groups = /* @__PURE__ */ new Map();
+    for (const result of filteredBindings) {
+      if (result.sequence.length > pendingKeys.length) {
+        const nextCombo = result.sequence[pendingKeys.length];
+        const nextKey = formatCombination([nextCombo]).display;
+        const existing = groups.get(nextKey) || [];
+        existing.push(result);
+        groups.set(nextKey, existing);
+      } else {
+        const existing = groups.get("") || [];
+        existing.push(result);
+        groups.set("", existing);
+      }
+    }
+    return groups;
+  }, [filteredBindings, pendingKeys]);
+  const renderedPendingKeys = react.useMemo(() => {
+    if (pendingKeys.length === 0) return null;
+    return pendingKeys.map(
+      (combo, i) => renderSeqElem({ type: "key", key: combo.key, modifiers: combo.modifiers }, i)
+    );
+  }, [pendingKeys]);
+  const extractDigitsFromPending = react.useCallback(() => {
+    let digitStr = "";
+    for (const combo of pendingKeys) {
+      if (/^[0-9]$/.test(combo.key) && !combo.modifiers.ctrl && !combo.modifiers.alt && !combo.modifiers.meta) {
+        digitStr += combo.key;
+      } else {
+        break;
+      }
+    }
+    if (digitStr) {
+      const num = parseInt(digitStr, 10);
+      return isNaN(num) ? null : num;
+    }
+    return null;
+  }, [pendingKeys]);
+  const attemptExecute = react.useCallback((result) => {
+    if (result.actions.length === 0) return;
+    const actionId = result.actions[0];
+    const label = result.labels[0];
+    if (hasDigitPlaceholders(result.keySeq)) {
+      const capturedDigit = extractDigitsFromPending();
+      if (capturedDigit !== null) {
+        closeLookup();
+        executeAction(actionId, [capturedDigit]);
+      } else {
+        paramEntry.startParamEntry({ id: actionId, label });
+      }
+    } else {
+      closeLookup();
+      executeAction(actionId);
+    }
+  }, [extractDigitsFromPending, closeLookup, executeAction, paramEntry]);
+  react.useEffect(() => {
+    if (isLookupOpen) {
+      setPendingKeys(lookupInitialKeys);
+      setSelectedIndex(0);
+      paramEntry.cancelParam();
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+    }
+  }, [isLookupOpen, lookupInitialKeys]);
+  react.useEffect(() => {
+    setSelectedIndex(0);
+  }, [filteredBindings.length]);
+  const handleInputChange = react.useCallback((e) => {
+    const value = e.target.value;
+    if (!value) return;
+    for (const char of value) {
+      const newCombo = {
+        key: normalizeKey(char),
+        modifiers: { ctrl: false, alt: false, shift: false, meta: false }
+      };
+      setPendingKeys((prev) => [...prev, newCombo]);
+    }
+    e.target.value = "";
+  }, []);
+  useCloseOnFocusLoss(isLookupOpen, containerRef, closeLookup);
+  react.useEffect(() => {
+    if (!isLookupOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (pendingKeys.length > 0) {
+          setPendingKeys([]);
+        } else {
+          closeLookup();
+        }
+        return;
+      }
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        setPendingKeys((prev) => prev.slice(0, -1));
+        return;
+      }
+      if (e.key === "ArrowDown" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        setSelectedIndex((prev) => Math.min(prev + 1, filteredBindings.length - 1));
+        return;
+      }
+      if (e.key === "ArrowUp" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        setSelectedIndex((prev) => Math.max(prev - 1, 0));
+        return;
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const selected = filteredBindings[selectedIndex];
+        if (selected) {
+          attemptExecute(selected);
+        }
+        return;
+      }
+      if (isModifierKey(e.key)) return;
+      const hasModifier = e.ctrlKey || e.altKey || e.metaKey || e.shiftKey;
+      if (hasModifier) {
+        e.preventDefault();
+        const newCombo = {
+          key: normalizeKey(e.key),
+          modifiers: {
+            ctrl: e.ctrlKey,
+            alt: e.altKey,
+            shift: e.shiftKey,
+            meta: e.metaKey
+          }
+        };
+        setPendingKeys((prev) => [...prev, newCombo]);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isLookupOpen, pendingKeys, filteredBindings, selectedIndex, closeLookup, attemptExecute]);
+  const handleBackdropClick = react.useCallback(() => {
+    closeLookup();
+  }, [closeLookup]);
+  if (!isLookupOpen) return null;
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-backdrop", onClick: handleBackdropClick, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { ref: containerRef, className: "kbd-lookup", onClick: (e) => e.stopPropagation(), children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-header", children: [
+      /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-search", children: [
+        renderedPendingKeys && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-pending", children: renderedPendingKeys }),
+        /* @__PURE__ */ jsxRuntime.jsx(
+          "input",
+          {
+            ref: inputRef,
+            type: "text",
+            className: "kbd-lookup-input",
+            onChange: handleInputChange,
+            placeholder: pendingKeys.length === 0 ? "Type keys to filter..." : "",
+            autoComplete: "off",
+            autoCorrect: "off",
+            autoCapitalize: "off",
+            spellCheck: false
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntime.jsxs("span", { className: "kbd-lookup-hint", children: [
+        "\u2191\u2193 navigate \xB7 Enter select \xB7 Esc ",
+        pendingKeys.length > 0 ? "clear" : "close",
+        " \xB7 \u232B back"
+      ] })
+    ] }),
+    paramEntry.isEnteringParam ? /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-param", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-param-label", children: paramEntry.pendingAction?.label }),
+      /* @__PURE__ */ jsxRuntime.jsx(
+        "input",
+        {
+          ref: paramEntry.paramInputRef,
+          type: "text",
+          inputMode: "decimal",
+          className: "kbd-lookup-param-input",
+          value: paramEntry.paramValue,
+          onChange: (e) => paramEntry.setParamValue(e.target.value),
+          onKeyDown: paramEntry.handleParamKeyDown,
+          placeholder: "Enter number...",
+          autoComplete: "off"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-param-hint", children: "\u21B5 confirm \xB7 Esc cancel" })
+    ] }) : (
+      /* Results list */
+      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-results", children: filteredBindings.length === 0 ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-lookup-empty", children: "No matching shortcuts" }) : filteredBindings.map((result, index) => /* @__PURE__ */ jsxRuntime.jsxs(
+        "div",
+        {
+          className: `kbd-lookup-result ${index === selectedIndex ? "selected" : ""}`,
+          onClick: () => attemptExecute(result),
+          onMouseEnter: () => setSelectedIndex(index),
+          children: [
+            /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-binding", children: renderKeySeq(result.keySeq) }),
+            /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-labels", children: result.labels.join(", ") })
+          ]
+        },
+        result.binding
+      )) })
+    ),
+    pendingKeys.length > 0 && groupedByNextKey.size > 1 && /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-lookup-continuations", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-lookup-continuations-label", children: "Continue with:" }),
+      Array.from(groupedByNextKey.keys()).filter((k) => k !== "").slice(0, 8).map((nextKey) => /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd kbd-small", children: nextKey }, nextKey)),
+      groupedByNextKey.size > 9 && /* @__PURE__ */ jsxRuntime.jsx("span", { children: "..." })
+    ] })
+  ] }) });
+}
+var init_LookupModal = __esm({
+  "src/LookupModal.tsx"() {
+    init_HotkeysProvider();
+    init_KeyElements();
+    init_useCloseOnFocusLoss();
+    init_useParamEntry();
+    init_utils();
+  }
+});
+
+// src/index.ts
+init_types();
+function createTwoColumnRenderer(config) {
+  const { headers, getRows } = config;
+  const [labelHeader, leftHeader, rightHeader] = headers;
+  return function TwoColumnRenderer({ group, renderCell }) {
+    const bindingsMap = new Map(
+      group.shortcuts.filter((s) => s.type === "action").map((s) => [s.actionId, s.bindings])
+    );
+    const rows = getRows(group);
+    return /* @__PURE__ */ jsxRuntime.jsxs("table", { className: "kbd-table", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("thead", { children: /* @__PURE__ */ jsxRuntime.jsxs("tr", { children: [
+        /* @__PURE__ */ jsxRuntime.jsx("th", { children: labelHeader }),
+        /* @__PURE__ */ jsxRuntime.jsx("th", { children: leftHeader }),
+        /* @__PURE__ */ jsxRuntime.jsx("th", { children: rightHeader })
+      ] }) }),
+      /* @__PURE__ */ jsxRuntime.jsx("tbody", { children: rows.map(({ label, leftAction, rightAction }, i) => {
+        const leftBindings = bindingsMap.get(leftAction) ?? [];
+        const rightBindings = bindingsMap.get(rightAction) ?? [];
+        if (leftBindings.length === 0 && rightBindings.length === 0) return null;
+        return /* @__PURE__ */ jsxRuntime.jsxs("tr", { children: [
+          /* @__PURE__ */ jsxRuntime.jsx("td", { children: label }),
+          /* @__PURE__ */ jsxRuntime.jsx("td", { children: leftAction ? renderCell(leftAction, leftBindings) : "-" }),
+          /* @__PURE__ */ jsxRuntime.jsx("td", { children: rightAction ? renderCell(rightAction, rightBindings) : "-" })
+        ] }, i);
+      }) })
+    ] });
+  };
+}
+
+// src/index.ts
+init_HotkeysProvider();
+init_useAction();
+
+// src/useArrowGroup.ts
+init_useAction();
+var DIRECTIONS = ["left", "right", "up", "down"];
+var ARROW_KEYS = {
+  left: "arrowleft",
+  right: "arrowright",
+  up: "arrowup",
+  down: "arrowdown"
+};
+function useArrowGroup(id, config) {
+  const {
+    label,
+    group,
+    owner,
+    mode,
+    description,
+    defaultModifiers,
+    handlers,
+    enabled,
+    keywords,
+    extraBindings
+  } = config;
+  const actions = react.useMemo(() => {
+    const modPrefix = defaultModifiers.length > 0 ? defaultModifiers.join("+") + "+" : "";
+    const result = {};
+    for (const dir of DIRECTIONS) {
+      const arrowBinding = `${modPrefix}${ARROW_KEYS[dir]}`;
+      const extra = extraBindings?.[dir] ?? [];
+      const allBindings = [arrowBinding, ...extra];
+      result[`${id}-${dir}`] = {
+        label: `${label} ${dir}`,
+        group,
+        owner,
+        mode,
+        description,
+        defaultBindings: allBindings,
+        keywords: keywords ? [...keywords, dir] : [dir],
+        handler: handlers[dir],
+        enabled,
+        arrowGroup: { groupId: id, direction: dir }
+      };
+    }
+    return result;
+  }, [
+    id,
+    label,
+    group,
+    owner,
+    mode,
+    description,
+    JSON.stringify(defaultModifiers),
+    JSON.stringify(extraBindings),
+    JSON.stringify(keywords),
+    enabled
+    // handlers excluded — refs handle staleness in useActions
+  ]);
+  useActions(actions);
+}
+
+// src/useActionPair.ts
+init_useAction();
+function useActionPair(id, config) {
+  const {
+    label,
+    group,
+    owner,
+    mode,
+    description,
+    actions: [actionA, actionB],
+    enabled,
+    keywords
+  } = config;
+  const actionConfigs = react.useMemo(() => {
+    const result = {};
+    const makeConfig = (entry, index) => ({
+      label: entry.label ?? `${label} ${index === 0 ? "a" : "b"}`,
+      group,
+      owner,
+      mode,
+      description,
+      defaultBindings: entry.defaultBindings,
+      keywords: [
+        ...keywords ?? [],
+        ...entry.keywords ?? []
+      ],
+      handler: entry.handler,
+      enabled: entry.enabled ?? enabled,
+      actionPair: { pairId: id, index, label }
+    });
+    result[`${id}-a`] = makeConfig(actionA, 0);
+    result[`${id}-b`] = makeConfig(actionB, 1);
+    return result;
+  }, [
+    id,
+    label,
+    group,
+    owner,
+    mode,
+    description,
+    JSON.stringify(keywords),
+    actionA.label,
+    actionB.label,
+    JSON.stringify(actionA.defaultBindings),
+    JSON.stringify(actionA.keywords),
+    actionA.enabled,
+    JSON.stringify(actionB.defaultBindings),
+    JSON.stringify(actionB.keywords),
+    actionB.enabled,
+    enabled
+    // handlers and enabled excluded — patched below to avoid stale closures
+  ]);
+  actionConfigs[`${id}-a`].handler = actionA.handler;
+  actionConfigs[`${id}-b`].handler = actionB.handler;
+  actionConfigs[`${id}-a`].enabled = actionA.enabled ?? enabled;
+  actionConfigs[`${id}-b`].enabled = actionB.enabled ?? enabled;
+  useActions(actionConfigs);
+}
+function computeSelected(state, rows, key) {
+  const selected = new Set(state.pinned);
+  const { cursor, anchor } = state;
+  if (cursor >= 0 && anchor >= 0) {
+    const lo = Math.min(cursor, anchor);
+    const hi = Math.max(cursor, anchor);
+    for (let i = lo; i <= hi; i++) {
+      const row = rows[i];
+      if (row !== void 0) selected.add(key(row));
+    }
+  }
+  return selected;
+}
+function useRowSelection(rows, key, options = {}) {
+  const {
+    initialCursor = -1,
+    onSelectionChange,
+    cursorClassName = "cursor",
+    selectedClassName = "selected",
+    commitOnRowsChange = true
+  } = options;
+  const [state, setState] = react.useState(() => ({
+    cursor: initialCursor,
+    anchor: initialCursor,
+    pinned: /* @__PURE__ */ new Set()
+  }));
+  const rowsRef = react.useRef(rows);
+  rowsRef.current = rows;
+  const keyRef = react.useRef(key);
+  keyRef.current = key;
+  const mouseHoverRef = react.useRef(-1);
+  const fingerprint = react.useMemo(
+    () => rows.map((r) => keyRef.current(r)).join("\0"),
+    [rows]
+  );
+  const lastSelectedRef = react.useRef(state.pinned);
+  const [prevFingerprint, setPrevFingerprint] = react.useState(fingerprint);
+  let effectiveState = state;
+  if (commitOnRowsChange && fingerprint !== prevFingerprint) {
+    setPrevFingerprint(fingerprint);
+    if (state.cursor >= 0 && state.anchor >= 0) {
+      effectiveState = { cursor: -1, anchor: -1, pinned: lastSelectedRef.current };
+      setState(effectiveState);
+    }
+  }
+  const selected = react.useMemo(
+    () => computeSelected(effectiveState, rows, keyRef.current),
+    [effectiveState, rows]
+  );
+  lastSelectedRef.current = selected;
+  const onChangeRef = react.useRef(onSelectionChange);
+  onChangeRef.current = onSelectionChange;
+  react.useEffect(() => {
+    onChangeRef.current?.(selected);
+  }, [selected]);
+  const select = react.useCallback((index) => {
+    setState({ cursor: index, anchor: index, pinned: /* @__PURE__ */ new Set() });
+  }, []);
+  const extendTo = react.useCallback((index) => {
+    setState((prev) => ({
+      cursor: index,
+      anchor: prev.anchor >= 0 ? prev.anchor : index,
+      pinned: prev.pinned
+    }));
+  }, []);
+  const toggle = react.useCallback((index) => {
+    setState((prev) => {
+      const rows2 = rowsRef.current;
+      const row = rows2[index];
+      if (row === void 0) return prev;
+      const k = keyRef.current(row);
+      const current = computeSelected(prev, rows2, keyRef.current);
+      if (current.has(k)) {
+        const pinned = new Set(current);
+        pinned.delete(k);
+        return { cursor: -1, anchor: -1, pinned };
+      }
+      return { cursor: index, anchor: index, pinned: new Set(current) };
+    });
+  }, []);
+  const moveCursor = react.useCallback((target, extend = false) => {
+    setState((prev) => {
+      const len = rowsRef.current.length;
+      if (len === 0) return prev;
+      const clamp = (i) => Math.max(0, Math.min(len - 1, i));
+      const resolve = (from) => target === "first" ? 0 : target === "last" ? len - 1 : clamp(from + target);
+      if (prev.cursor < 0) {
+        const mh = mouseHoverRef.current;
+        const place = target === "first" ? 0 : target === "last" ? len - 1 : mh >= 0 ? mh : 0;
+        if (extend) {
+          return { cursor: place, anchor: prev.anchor >= 0 ? prev.anchor : place, pinned: prev.pinned };
+        }
+        return { cursor: place, anchor: place, pinned: /* @__PURE__ */ new Set() };
+      }
+      const next = resolve(prev.cursor);
+      if (extend) {
+        return { cursor: next, anchor: prev.anchor >= 0 ? prev.anchor : prev.cursor, pinned: prev.pinned };
+      }
+      return { cursor: next, anchor: next, pinned: /* @__PURE__ */ new Set() };
+    });
+  }, []);
+  const selectPage = react.useCallback(() => {
+    setState(() => {
+      const k = keyRef.current;
+      return { cursor: -1, anchor: -1, pinned: new Set(rowsRef.current.map(k)) };
+    });
+  }, []);
+  const commit = react.useCallback(() => {
+    setState((prev) => ({
+      cursor: -1,
+      anchor: -1,
+      pinned: computeSelected(prev, rowsRef.current, keyRef.current)
+    }));
+  }, []);
+  const setKeys = react.useCallback((keys, on) => {
+    setState((prev) => {
+      const pinned = computeSelected(prev, rowsRef.current, keyRef.current);
+      for (const k of keys) {
+        if (on) pinned.add(k);
+        else pinned.delete(k);
+      }
+      return { cursor: -1, anchor: -1, pinned };
+    });
+  }, []);
+  const setCursor = react.useCallback((index) => {
+    setState((prev) => ({ cursor: index, anchor: index, pinned: prev.pinned }));
+  }, []);
+  const clear = react.useCallback(() => {
+    setState({ cursor: -1, anchor: -1, pinned: /* @__PURE__ */ new Set() });
+  }, []);
+  const isSelected = react.useCallback(
+    (row) => selected.has(key(row)),
+    [selected, key]
+  );
+  const selectedRows = react.useCallback(
+    () => rows.filter((row) => selected.has(key(row))),
+    [rows, selected, key]
+  );
+  const rowProps = react.useCallback((index) => {
+    const row = rows[index];
+    const on = row !== void 0 && selected.has(key(row));
+    const className = [
+      effectiveState.cursor === index ? cursorClassName : "",
+      on ? selectedClassName : ""
+    ].filter(Boolean).join(" ");
+    return {
+      className,
+      onClick: (e) => {
+        if (e.shiftKey) extendTo(index);
+        else if (e.metaKey || e.ctrlKey) toggle(index);
+        else select(index);
+      },
+      // Suppress the browser's own text-selection gesture on modified clicks
+      // (shift/meta/ctrl+mousedown otherwise extends the DOM text selection),
+      // while leaving plain clicks free to select and copy cell text.
+      onMouseDown: (e) => {
+        if (e.shiftKey || e.metaKey || e.ctrlKey) e.preventDefault();
+      },
+      onMouseEnter: () => {
+        mouseHoverRef.current = index;
+      },
+      onMouseLeave: () => {
+        mouseHoverRef.current = -1;
+      }
+    };
+  }, [rows, selected, key, effectiveState.cursor, cursorClassName, selectedClassName, extendTo, toggle, select]);
+  return {
+    selected,
+    count: selected.size,
+    isSelected,
+    selectedRows,
+    cursor: effectiveState.cursor,
+    anchor: effectiveState.anchor,
+    rowProps,
+    select,
+    extendTo,
+    toggle,
+    moveCursor,
+    selectPage,
+    commit,
+    setKeys,
+    setCursor,
+    clear
+  };
+}
+
+// src/useRowSelectionKeys.ts
+init_useAction();
+var SPECS = {
+  "up": { label: "Row up", bindings: ["k", "arrowup"], run: (sel) => sel.moveCursor(-1) },
+  "down": { label: "Row down", bindings: ["j", "arrowdown"], run: (sel) => sel.moveCursor(1) },
+  "extend-up": { label: "Extend up", bindings: ["shift+k", "shift+arrowup"], run: (sel) => sel.moveCursor(-1, true) },
+  "extend-down": { label: "Extend down", bindings: ["shift+j", "shift+arrowdown"], run: (sel) => sel.moveCursor(1, true) },
+  "up-n": { label: "Up N rows", bindings: ["\\d+ k", "\\d+ arrowup"], numeric: true, run: (sel, n) => sel.moveCursor(-n) },
+  "down-n": { label: "Down N rows", bindings: ["\\d+ j", "\\d+ arrowdown"], numeric: true, run: (sel, n) => sel.moveCursor(n) },
+  "extend-up-n": { label: "Extend up N rows", bindings: ["\\d+ shift+k", "\\d+ shift+arrowup"], numeric: true, run: (sel, n) => sel.moveCursor(-n, true) },
+  "extend-down-n": { label: "Extend down N rows", bindings: ["\\d+ shift+j", "\\d+ shift+arrowdown"], numeric: true, run: (sel, n) => sel.moveCursor(n, true) },
+  "first": { label: "First row", bindings: ["meta+arrowup"], run: (sel) => sel.moveCursor("first") },
+  "last": { label: "Last row", bindings: ["meta+arrowdown"], run: (sel) => sel.moveCursor("last") },
+  "extend-first": { label: "Select to first", bindings: ["meta+shift+arrowup"], run: (sel) => sel.moveCursor("first", true) },
+  "extend-last": { label: "Select to last", bindings: ["meta+shift+arrowdown"], run: (sel) => sel.moveCursor("last", true) },
+  "all": { label: "Select all", bindings: ["ctrl+a"], selection: true, run: (sel) => sel.selectPage() },
+  "clear": { label: "Deselect all", bindings: ["escape"], selection: true, run: (sel) => sel.clear() }
+};
+var ORDER = Object.keys(SPECS);
+function useRowSelectionKeys(sel, options = {}) {
+  const {
+    enabled = true,
+    numeric = true,
+    idPrefix = "select",
+    group = "Selection",
+    selectionGroup = group,
+    labels,
+    bindings,
+    hideFromModal
+  } = options;
+  const bindingsKey = JSON.stringify(bindings);
+  const labelsKey = JSON.stringify(labels);
+  const actions = react.useMemo(() => {
+    const map = {};
+    for (const action of ORDER) {
+      const spec = SPECS[action];
+      if (spec.numeric && !numeric) continue;
+      const override = bindings?.[action];
+      if (override === false) continue;
+      const keys = override ?? spec.bindings;
+      const actionEnabled = action === "clear" ? enabled && sel.count > 0 : enabled;
+      map[`${idPrefix}:${action}`] = {
+        label: labels?.[action] ?? spec.label,
+        group: spec.selection ? selectionGroup : group,
+        defaultBindings: keys,
+        enabled: actionEnabled,
+        hideFromModal,
+        handler: (_e, captures) => spec.run(sel, captures?.[0] ?? 1)
+      };
+    }
+    return map;
+  }, [enabled, numeric, idPrefix, group, selectionGroup, hideFromModal, bindingsKey, labelsKey, sel]);
+  useActions(actions);
+}
+
+// src/useActionTriplet.ts
+init_useAction();
+var SUFFIXES = ["a", "b", "c"];
+function useActionTriplet(id, config) {
+  const {
+    label,
+    group,
+    owner,
+    mode,
+    description,
+    actions: [actionA, actionB, actionC],
+    enabled,
+    keywords
+  } = config;
+  const actionConfigs = react.useMemo(() => {
+    const result = {};
+    const makeConfig = (entry, index) => ({
+      label: entry.label ?? `${label} ${SUFFIXES[index]}`,
+      group,
+      owner,
+      mode,
+      description,
+      defaultBindings: entry.defaultBindings,
+      keywords: [
+        ...keywords ?? [],
+        ...entry.keywords ?? []
+      ],
+      handler: entry.handler,
+      enabled: entry.enabled ?? enabled,
+      actionTriplet: { tripletId: id, index, label }
+    });
+    result[`${id}-a`] = makeConfig(actionA, 0);
+    result[`${id}-b`] = makeConfig(actionB, 1);
+    result[`${id}-c`] = makeConfig(actionC, 2);
+    return result;
+  }, [
+    id,
+    label,
+    group,
+    owner,
+    mode,
+    description,
+    JSON.stringify(keywords),
+    actionA.label,
+    actionB.label,
+    actionC.label,
+    JSON.stringify(actionA.defaultBindings),
+    JSON.stringify(actionA.keywords),
+    actionA.enabled,
+    JSON.stringify(actionB.defaultBindings),
+    JSON.stringify(actionB.keywords),
+    actionB.enabled,
+    JSON.stringify(actionC.defaultBindings),
+    JSON.stringify(actionC.keywords),
+    actionC.enabled,
+    enabled
+    // handlers and enabled excluded — patched below to avoid stale closures
+  ]);
+  actionConfigs[`${id}-a`].handler = actionA.handler;
+  actionConfigs[`${id}-b`].handler = actionB.handler;
+  actionConfigs[`${id}-c`].handler = actionC.handler;
+  actionConfigs[`${id}-a`].enabled = actionA.enabled ?? enabled;
+  actionConfigs[`${id}-b`].enabled = actionB.enabled ?? enabled;
+  actionConfigs[`${id}-c`].enabled = actionC.enabled ?? enabled;
+  useActions(actionConfigs);
+}
+
+// src/index.ts
+init_ActionsRegistry();
+init_useMode();
+init_ModesRegistry();
+init_OmnibarEndpointsRegistry();
+init_useOmnibarEndpoint();
+init_useHotkeys();
+init_useRecordHotkey();
+
+// src/useEditableHotkeys.ts
+init_useHotkeys();
+init_utils();
+function useEditableHotkeys(defaults, handlers, options = {}) {
+  const { storageKey, disableConflicts = false, ...hotkeyOptions } = options;
+  const [overrides, setOverrides] = react.useState(() => {
+    if (!storageKey || typeof window === "undefined") return {};
+    try {
+      const stored = localStorage.getItem(storageKey);
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+  react.useEffect(() => {
+    if (!storageKey || typeof window === "undefined") return;
+    try {
+      if (Object.keys(overrides).length === 0) {
+        localStorage.removeItem(storageKey);
+      } else {
+        localStorage.setItem(storageKey, JSON.stringify(overrides));
+      }
+    } catch {
+    }
+  }, [storageKey, overrides]);
+  const keymap = react.useMemo(() => {
+    const actionToKey = {};
+    for (const [key, action] of Object.entries(defaults)) {
+      const actions = Array.isArray(action) ? action : [action];
+      for (const a of actions) {
+        actionToKey[a] = key;
+      }
+    }
+    for (const [key, action] of Object.entries(overrides)) {
+      if (action === void 0) continue;
+      const actions = Array.isArray(action) ? action : [action];
+      for (const a of actions) {
+        actionToKey[a] = key;
+      }
+    }
+    const result = {};
+    for (const [action, key] of Object.entries(actionToKey)) {
+      if (result[key]) {
+        const existing = result[key];
+        result[key] = Array.isArray(existing) ? [...existing, action] : [existing, action];
+      } else {
+        result[key] = action;
+      }
+    }
+    return result;
+  }, [defaults, overrides]);
+  const conflicts = react.useMemo(() => findConflicts(keymap), [keymap]);
+  const hasConflictsValue = conflicts.size > 0;
+  const effectiveKeymap = react.useMemo(() => {
+    if (!disableConflicts || conflicts.size === 0) {
+      return keymap;
+    }
+    const filtered = {};
+    for (const [key, action] of Object.entries(keymap)) {
+      if (!conflicts.has(key)) {
+        filtered[key] = action;
+      }
+    }
+    return filtered;
+  }, [keymap, conflicts, disableConflicts]);
+  const { pendingKeys, isAwaitingSequence, cancelSequence, timeoutStartedAt, sequenceTimeout } = useHotkeys(effectiveKeymap, handlers, hotkeyOptions);
+  const setBinding = react.useCallback((action, key) => {
+    setOverrides((prev) => {
+      const cleaned = {};
+      for (const [k, v] of Object.entries(prev)) {
+        const actions = Array.isArray(v) ? v : [v];
+        if (k === key || !actions.includes(action)) {
+          cleaned[k] = v;
+        }
+      }
+      return { ...cleaned, [key]: action };
+    });
+  }, []);
+  const setKeymap = react.useCallback((newOverrides) => {
+    setOverrides((prev) => ({ ...prev, ...newOverrides }));
+  }, []);
+  const reset = react.useCallback(() => {
+    setOverrides({});
+  }, []);
+  return {
+    keymap,
+    setBinding,
+    setKeymap,
+    reset,
+    overrides,
+    conflicts,
+    hasConflicts: hasConflictsValue,
+    pendingKeys,
+    isAwaitingSequence,
+    cancelSequence,
+    timeoutStartedAt,
+    sequenceTimeout
+  };
+}
+
+// src/index.ts
+init_useOmnibar();
+init_useParamEntry();
+var HISTORY_CHANGE = "kbd:historychange";
+var WINDOW_EVENTS = ["popstate", "hashchange", HISTORY_CHANGE];
+var historyPatched = false;
+function patchHistory() {
+  if (historyPatched) return;
+  historyPatched = true;
+  for (const method of ["pushState", "replaceState"]) {
+    const original = history[method];
+    history[method] = function(...args) {
+      original.apply(this, args);
+      window.dispatchEvent(new Event(HISTORY_CHANGE));
+    };
+  }
+}
+function subscribeLocation(onChange) {
+  const notify = () => queueMicrotask(onChange);
+  const navigation = globalThis.navigation;
+  if (navigation) {
+    navigation.addEventListener("currententrychange", notify);
+    return () => navigation.removeEventListener("currententrychange", notify);
+  }
+  patchHistory();
+  for (const type of WINDOW_EVENTS) window.addEventListener(type, notify);
+  return () => {
+    for (const type of WINDOW_EVENTS) window.removeEventListener(type, notify);
+  };
+}
+var getHref = () => location.href;
+var getServerHref = () => "";
+function useLocationHref(subscribe = subscribeLocation) {
+  return react.useSyncExternalStore(subscribe, getHref, getServerHref);
+}
+
+// src/hostToggle.ts
+init_useAction();
+var LOCAL_IPV4 = /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./;
+function isLocalHost(hostname) {
+  return !hostname.includes(".") || hostname.endsWith(".localhost") || hostname === "[::1]" || LOCAL_IPV4.test(hostname);
+}
+function isDevHost(hostname, hosts) {
+  if (hostname === hosts.dev) return true;
+  const { local = isLocalHost } = hosts;
+  return typeof local === "function" ? local(hostname) : local.includes(hostname);
+}
+function otherHostUrl(href, hosts) {
+  const url = new URL(href);
+  url.hostname = isDevHost(url.hostname, hosts) ? hosts.prod : hosts.dev;
+  url.protocol = "https:";
+  url.port = "";
+  return url.toString();
+}
+function urlLabel(href, max3 = 48) {
+  const { host, pathname, search, hash } = new URL(href);
+  const s = host + (pathname === "/" ? "" : pathname) + search + hash;
+  return s.length <= max3 ? s : s.slice(0, max3 - 13) + "\u2026" + s.slice(-12);
+}
+var HOST_TOGGLE_KEYWORDS = [
+  "domain",
+  "host",
+  "environment",
+  "env",
+  "deployment",
+  "dev",
+  "development",
+  "prod",
+  "production",
+  "staging",
+  "switch",
+  "toggle"
+];
+function useHostToggle(hosts, options = {}) {
+  const {
+    id = "host:toggle",
+    group = "Pages",
+    bindings = ["g d"],
+    labels,
+    keywords = [],
+    labelMax = 54,
+    subscribe
+  } = options;
+  const href = useLocationHref(subscribe);
+  const actions = {};
+  if (hosts && href) {
+    const toProd = isDevHost(new URL(href).hostname, hosts);
+    const prefix = `This page on ${toProd ? labels?.prod ?? "prod" : labels?.dev ?? "dev"}: `;
+    actions[id] = {
+      label: prefix + urlLabel(otherHostUrl(href, hosts), labelMax - prefix.length),
+      group,
+      keywords: [...HOST_TOGGLE_KEYWORDS, hosts.prod, hosts.dev, ...keywords],
+      defaultBindings: bindings,
+      // Read at execution, in case the URL changed after the last render
+      href: () => otherHostUrl(location.href, hosts)
+    };
+  }
+  useActions(actions);
+}
+function HostToggle({ hosts, ...options }) {
+  useHostToggle(hosts, options);
+  return null;
+}
+
+// src/Kbd.tsx
+init_constants();
+init_HotkeysProvider();
+init_KeyElements();
+init_utils();
+function KeyCombo({ combo }) {
+  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+    renderModifierIcons(combo.modifiers),
+    renderKeyContent(combo.key)
+  ] });
+}
+function SeqElemDisplay({ elem }) {
+  if (elem.type === "digit") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "Any single digit (0-9)", children: "#" });
+  }
+  if (elem.type === "digits") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "One or more digits (0-9)", children: "##" });
+  }
+  if (elem.type === "float") {
+    return /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-placeholder", title: "A number (integer or decimal)", children: "#.#" });
+  }
+  return /* @__PURE__ */ jsxRuntime.jsx(KeyCombo, { combo: { key: elem.key, modifiers: elem.modifiers } });
+}
+function BindingDisplay({ binding }) {
+  const sequence = parseKeySeq(binding);
+  return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: sequence.map((elem, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
+    i > 0 && /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-sep", children: " " }),
+    /* @__PURE__ */ jsxRuntime.jsx(SeqElemDisplay, { elem })
+  ] }, i)) });
+}
+function Kbd({
+  action,
+  separator = " / ",
+  all = false,
+  fallback = null,
+  className,
+  clickable = true
+}) {
+  const ctx = useMaybeHotkeysContext();
+  const warnedRef = react.useRef(false);
+  const bindings = ctx ? all ? ctx.registry.getBindingsForAction(action) : [ctx.registry.getFirstBindingForAction(action)].filter(Boolean) : [];
+  react.useEffect(() => {
+    if (!ctx) return;
+    if (warnedRef.current) return;
+    const timer = setTimeout(() => {
+      if (!ctx.registry.actions.has(action)) {
+        console.warn(`Kbd: Action "${action}" not found in registry`);
+        warnedRef.current = true;
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [ctx, action]);
+  if (!ctx) {
+    return null;
+  }
+  if (bindings.length === 0) {
+    return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: fallback });
+  }
+  const content = bindings.map((binding, i) => /* @__PURE__ */ jsxRuntime.jsxs(react.Fragment, { children: [
+    i > 0 && separator,
+    /* @__PURE__ */ jsxRuntime.jsx(BindingDisplay, { binding })
+  ] }, binding));
+  if (clickable) {
+    return /* @__PURE__ */ jsxRuntime.jsx(
+      "kbd",
+      {
+        className: `${className || ""} kbd-clickable`.trim(),
+        onClick: () => ctx.executeAction(action),
+        role: "button",
+        tabIndex: 0,
+        onKeyDown: (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            ctx.executeAction(action);
+          }
+        },
+        children: content
+      }
+    );
+  }
+  return /* @__PURE__ */ jsxRuntime.jsx("kbd", { className, children: content });
+}
+function Key(props) {
+  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, clickable: false });
+}
+function Kbds(props) {
+  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, all: true });
+}
+function KbdModal(props) {
+  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, action: exports.ACTION_MODAL });
+}
+function KbdOmnibar(props) {
+  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, action: exports.ACTION_OMNIBAR });
+}
+function KbdLookup(props) {
+  return /* @__PURE__ */ jsxRuntime.jsx(Kbd, { ...props, action: exports.ACTION_LOOKUP });
+}
+
+// src/KeybindingEditor.tsx
+init_useRecordHotkey();
+init_utils();
+function buildActionMap(keymap) {
+  const map = /* @__PURE__ */ new Map();
+  for (const [key, actionOrActions] of Object.entries(keymap)) {
+    const actions = Array.isArray(actionOrActions) ? actionOrActions : [actionOrActions];
+    for (const action of actions) {
+      map.set(action, key);
+    }
+  }
+  return map;
+}
+function KeybindingEditor({
+  keymap,
+  defaults,
+  descriptions,
+  onChange,
+  onReset,
+  className,
+  children
+}) {
+  const [editingAction, setEditingAction] = react.useState(null);
+  const actionMap = react.useMemo(() => buildActionMap(keymap), [keymap]);
+  const defaultActionMap = react.useMemo(() => buildActionMap(defaults), [defaults]);
+  const conflicts = react.useMemo(() => findConflicts(keymap), [keymap]);
+  const { isRecording, startRecording, cancel, pendingKeys, activeKeys } = useRecordHotkey({
+    onCapture: react.useCallback(
+      (_sequence, display) => {
+        if (editingAction) {
+          onChange(editingAction, display.id);
+          setEditingAction(null);
+        }
+      },
+      [editingAction, onChange]
+    ),
+    onCancel: react.useCallback(() => {
+      setEditingAction(null);
+    }, [])
+  });
+  const startEditing = react.useCallback(
+    (action) => {
+      setEditingAction(action);
+      startRecording();
+    },
+    [startRecording]
+  );
+  const cancelEditing = react.useCallback(() => {
+    cancel();
+    setEditingAction(null);
+  }, [cancel]);
+  const reset = react.useCallback(() => {
+    onReset?.();
+  }, [onReset]);
+  const getRecordingDisplay = () => {
+    if (pendingKeys.length === 0 && (!activeKeys || !activeKeys.key)) {
+      return "Press keys...";
+    }
+    let display = pendingKeys.length > 0 ? formatCombination(pendingKeys).display : "";
+    if (activeKeys && activeKeys.key) {
+      if (display) display += " \u2192 ";
+      display += formatCombination([activeKeys]).display;
+    }
+    return display + "...";
+  };
+  const bindings = react.useMemo(() => {
+    const allActions = /* @__PURE__ */ new Set([...actionMap.keys(), ...defaultActionMap.keys()]);
+    return Array.from(allActions).map((action) => {
+      const key = actionMap.get(action) ?? defaultActionMap.get(action) ?? "";
+      const defaultKey = defaultActionMap.get(action) ?? "";
+      const combo = parseHotkeyString(key);
+      const display = formatCombination(combo);
+      const conflictActions = conflicts.get(key);
+      return {
+        action,
+        key,
+        display,
+        description: descriptions?.[action] ?? action,
+        isDefault: key === defaultKey,
+        hasConflict: conflictActions !== void 0 && conflictActions.length > 1
+      };
+    }).sort((a, b) => a.action.localeCompare(b.action));
+  }, [actionMap, defaultActionMap, descriptions, conflicts]);
+  if (children) {
+    return /* @__PURE__ */ jsxRuntime.jsx(jsxRuntime.Fragment, { children: children({
+      bindings,
+      editingAction,
+      pendingKeys,
+      activeKeys,
+      startEditing,
+      cancelEditing,
+      reset,
+      conflicts
+    }) });
+  }
+  return /* @__PURE__ */ jsxRuntime.jsxs("div", { className, children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }, children: [
+      /* @__PURE__ */ jsxRuntime.jsx("h3", { style: { margin: 0 }, children: "Keybindings" }),
+      onReset && /* @__PURE__ */ jsxRuntime.jsx(
+        "button",
+        {
+          onClick: reset,
+          style: {
+            padding: "6px 12px",
+            backgroundColor: "#f5f5f5",
+            border: "1px solid #ddd",
+            borderRadius: "4px",
+            cursor: "pointer"
+          },
+          children: "Reset to defaults"
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntime.jsxs("table", { style: { width: "100%", borderCollapse: "collapse" }, children: [
+      /* @__PURE__ */ jsxRuntime.jsx("thead", { children: /* @__PURE__ */ jsxRuntime.jsxs("tr", { children: [
+        /* @__PURE__ */ jsxRuntime.jsx("th", { style: { textAlign: "left", padding: "8px", borderBottom: "2px solid #ddd" }, children: "Action" }),
+        /* @__PURE__ */ jsxRuntime.jsx("th", { style: { textAlign: "left", padding: "8px", borderBottom: "2px solid #ddd" }, children: "Keybinding" }),
+        /* @__PURE__ */ jsxRuntime.jsx("th", { style: { width: "80px", padding: "8px", borderBottom: "2px solid #ddd" } })
+      ] }) }),
+      /* @__PURE__ */ jsxRuntime.jsx("tbody", { children: bindings.map(({ action, display, description, isDefault, hasConflict }) => {
+        const isEditing = editingAction === action;
+        return /* @__PURE__ */ jsxRuntime.jsxs("tr", { style: { backgroundColor: hasConflict ? "#fff3cd" : void 0 }, children: [
+          /* @__PURE__ */ jsxRuntime.jsxs("td", { style: { padding: "8px", borderBottom: "1px solid #eee" }, children: [
+            description,
+            !isDefault && /* @__PURE__ */ jsxRuntime.jsx("span", { style: { marginLeft: "8px", fontSize: "0.75rem", color: "#666" }, children: "(modified)" })
+          ] }),
+          /* @__PURE__ */ jsxRuntime.jsxs("td", { style: { padding: "8px", borderBottom: "1px solid #eee" }, children: [
+            isEditing ? /* @__PURE__ */ jsxRuntime.jsx(
+              "kbd",
+              {
+                style: {
+                  backgroundColor: "#e3f2fd",
+                  padding: "4px 8px",
+                  borderRadius: "4px",
+                  border: "2px solid #2196f3",
+                  fontFamily: "monospace"
+                },
+                children: getRecordingDisplay()
+              }
+            ) : /* @__PURE__ */ jsxRuntime.jsx(
+              "kbd",
+              {
+                style: {
+                  backgroundColor: "#f5f5f5",
+                  padding: "4px 8px",
+                  borderRadius: "4px",
+                  border: "1px solid #ddd",
+                  fontFamily: "monospace"
+                },
+                children: display.display
+              }
+            ),
+            hasConflict && !isEditing && /* @__PURE__ */ jsxRuntime.jsx("span", { style: { marginLeft: "8px", color: "#856404", fontSize: "0.75rem" }, children: "\u26A0 Conflict" })
+          ] }),
+          /* @__PURE__ */ jsxRuntime.jsx("td", { style: { padding: "8px", borderBottom: "1px solid #eee", textAlign: "center" }, children: isEditing ? /* @__PURE__ */ jsxRuntime.jsx(
+            "button",
+            {
+              onClick: cancelEditing,
+              style: {
+                padding: "4px 8px",
+                backgroundColor: "#f5f5f5",
+                border: "1px solid #ddd",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontSize: "0.875rem"
+              },
+              children: "Cancel"
+            }
+          ) : /* @__PURE__ */ jsxRuntime.jsx(
+            "button",
+            {
+              onClick: () => startEditing(action),
+              disabled: isRecording,
+              style: {
+                padding: "4px 8px",
+                backgroundColor: "#f5f5f5",
+                border: "1px solid #ddd",
+                borderRadius: "4px",
+                cursor: isRecording ? "not-allowed" : "pointer",
+                fontSize: "0.875rem",
+                opacity: isRecording ? 0.5 : 1
+              },
+              children: "Edit"
+            }
+          ) })
+        ] }, action);
+      }) })
+    ] })
+  ] });
+}
+
+// src/lazyModals.tsx
+init_constants();
+init_HotkeysProvider();
+init_useAction();
+init_useCloseOnFocusLoss();
+init_useOmnibarCloseKeys();
+init_utils();
+function lazyBody(importer) {
+  let component;
+  let pending;
+  return {
+    load: () => pending ?? (pending = importer().then(
+      (c) => component = c,
+      (err) => {
+        pending = void 0;
+        throw err;
+      }
+    )),
+    get: () => component
+  };
+}
+var shortcutsModalBody = lazyBody(() => Promise.resolve().then(() => (init_ShortcutsModal(), ShortcutsModal_exports)).then((m) => m.ShortcutsModalBody));
+var omnibarBody = lazyBody(() => Promise.resolve().then(() => (init_Omnibar(), Omnibar_exports)).then((m) => m.OmnibarBody));
+var lookupModalBody = lazyBody(() => Promise.resolve().then(() => (init_LookupModal(), LookupModal_exports)).then((m) => m.LookupModalBody));
+var EMPTY_KEYMAP2 = {};
+var preloaders = /* @__PURE__ */ new Set();
+function preloadModals() {
+  for (const load of preloaders) load();
+}
+var MODIFIER_KEYS = {
+  meta: ["Meta", "Control"],
+  ctrl: ["Control"],
+  alt: ["Alt"],
+  shift: ["Shift"]
+};
+function intentKeys(keymap, actionId) {
+  const keys = /* @__PURE__ */ new Set();
+  for (const [binding, actions] of Object.entries(keymap)) {
+    if (![actions].flat().includes(actionId)) continue;
+    const [first, ...rest] = parseHotkeyString(binding);
+    if (!first) continue;
+    for (const [mod, names] of Object.entries(MODIFIER_KEYS)) {
+      if (first.modifiers[mod]) names.forEach((k) => keys.add(k));
+    }
+    if (isShiftedSymbol(first.key)) keys.add("Shift");
+    if (rest.length) keys.add(first.key);
+  }
+  return keys;
+}
+function useLazyBody(lazy, needed, preload, keymap, actionId) {
+  const [, loaded] = react.useReducer((n) => n + 1, 0);
+  const Body = lazy.get();
+  react.useEffect(() => {
+    if (!needed || Body) return;
+    let live = true;
+    lazy.load().then(
+      () => {
+        if (live) loaded();
+      },
+      (err) => console.error("use-kbd: failed to load a modal", err)
+    );
+    return () => {
+      live = false;
+    };
+  }, [lazy, needed, Body]);
+  react.useEffect(() => {
+    if (Body || preload === "none") return;
+    const load = () => {
+      lazy.load().catch(() => {
+      });
+    };
+    preloaders.add(load);
+    let cancelIdle;
+    if (preload === "idle") {
+      if (typeof requestIdleCallback === "function") {
+        const id = requestIdleCallback(load, { timeout: 5e3 });
+        cancelIdle = () => cancelIdleCallback(id);
+      } else {
+        const id = setTimeout(load, 2e3);
+        cancelIdle = () => clearTimeout(id);
+      }
+    }
+    return () => {
+      preloaders.delete(load);
+      cancelIdle?.();
+    };
+  }, [lazy, preload, Body]);
+  const keys = react.useMemo(() => keymap ? intentKeys(keymap, actionId) : /* @__PURE__ */ new Set(), [keymap, actionId]);
+  react.useEffect(() => {
+    if (Body || preload === "none" || !keys.size) return;
+    const onKeyDown = (e) => {
+      if (keys.has(e.key) || keys.has(e.key.toLowerCase())) lazy.load().catch(() => {
+      });
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [lazy, preload, Body, keys]);
+  return Body;
+}
+function useSticky(on) {
+  const [sticky, setSticky] = react.useState(on);
+  if (on && !sticky) setSticky(true);
+  return sticky || on;
+}
+function ShortcutsModal(props) {
+  const { isOpen: isOpenProp, onClose: onCloseProp, defaultBinding = "?", backdropClassName = "kbd-backdrop" } = props;
+  const ctx = useMaybeHotkeysContext();
+  const [internalIsOpen, setInternalIsOpen] = react.useState(false);
+  const isOpen = isOpenProp ?? ctx?.isModalOpen ?? internalIsOpen;
+  useAction(exports.ACTION_MODAL, {
+    label: "Show shortcuts",
+    group: ctx?.builtinGroup ?? exports.DEFAULT_BUILTIN_GROUP,
+    defaultBindings: defaultBinding ? [defaultBinding] : [],
+    sortOrder: 0,
+    protected: true,
+    // Prevent users from removing the only way to edit shortcuts
+    handler: react.useCallback(() => {
+      if (ctx) {
+        ctx.toggleModal();
+      } else {
+        setInternalIsOpen((prev) => !prev);
+      }
+    }, [ctx])
+  });
+  const onClose = react.useCallback(() => {
+    setInternalIsOpen(false);
+    if (onCloseProp) {
+      onCloseProp();
+    } else {
+      ctx?.closeModal();
+    }
+  }, [onCloseProp, ctx]);
+  const mounted = useSticky(isOpen);
+  const Body = useLazyBody(shortcutsModalBody, mounted, ctx?.preload ?? "idle", ctx?.registry.keymap, exports.ACTION_MODAL);
+  if (Body && mounted) return /* @__PURE__ */ jsxRuntime.jsx(Body, { ...props, isOpen, onClose });
+  return isOpen ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: backdropClassName, onClick: (e) => {
+    if (e.target === e.currentTarget) onClose();
+  } }) : null;
+}
+function Omnibar(props) {
+  const { isOpen: isOpenProp, defaultBinding = "meta+k", inline = false, onClose: onCloseProp, children } = props;
+  const ctx = useMaybeHotkeysContext();
+  useAction(exports.ACTION_OMNIBAR, {
+    label: "Command palette",
+    group: ctx?.builtinGroup ?? exports.DEFAULT_BUILTIN_GROUP,
+    sortOrder: 1,
+    defaultBindings: defaultBinding ? [defaultBinding] : [],
+    handler: react.useCallback(() => ctx?.toggleOmnibar(), [ctx?.toggleOmnibar])
+  });
+  const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? false;
+  const mounted = useSticky(isOpen || inline);
+  const Body = useLazyBody(omnibarBody, mounted, ctx?.preload ?? "idle", ctx?.registry.keymap, exports.ACTION_OMNIBAR);
+  const [draft, setDraft] = react.useState({ query: "", focused: false });
+  const close = react.useCallback(() => {
+    setDraft({ query: "", focused: false });
+    if (onCloseProp) onCloseProp();
+    else ctx?.closeOmnibar();
+  }, [onCloseProp, ctx]);
+  if (Body && mounted) return /* @__PURE__ */ jsxRuntime.jsx(Body, { ...props, initialQuery: draft.query, initialFocus: draft.focused });
+  if (!(isOpen || inline) || children) return null;
+  return /* @__PURE__ */ jsxRuntime.jsx(
+    OmnibarPlaceholder,
+    {
+      ...props,
+      isOpen,
+      keymap: props.keymap ?? ctx?.registry.keymap ?? EMPTY_KEYMAP2,
+      query: draft.query,
+      setDraft,
+      close
+    }
+  );
+}
+function OmnibarPlaceholder({
+  isOpen,
+  keymap,
+  inline = false,
+  placeholder = "Type a command...",
+  backdropClassName = "kbd-omnibar-backdrop",
+  omnibarClassName = "kbd-omnibar",
+  query,
+  setDraft,
+  close
+}) {
+  const containerRef = react.useRef(null);
+  const inputRef = react.useRef(null);
+  useOmnibarCloseKeys(isOpen, keymap, close);
+  useCloseOnFocusLoss(isOpen && !inline, containerRef, close, inputRef);
+  const header = /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-omnibar-header", children: /* @__PURE__ */ jsxRuntime.jsx(
+    "input",
+    {
+      ref: inputRef,
+      type: "text",
+      className: "kbd-omnibar-input",
+      value: query,
+      onChange: (e) => {
+        const { value } = e.target;
+        setDraft((d) => ({ ...d, query: value }));
+      },
+      onFocus: () => setDraft((d) => ({ ...d, focused: true })),
+      onBlur: () => setDraft((d) => ({ ...d, focused: false })),
+      placeholder,
+      "aria-label": inline ? placeholder : void 0,
+      autoFocus: !inline,
+      autoComplete: "off",
+      autoCorrect: "off",
+      autoCapitalize: "off",
+      spellCheck: false
+    }
+  ) });
+  if (inline) {
+    return /* @__PURE__ */ jsxRuntime.jsx("div", { ref: containerRef, className: `${omnibarClassName} kbd-omnibar-inline`, role: "search", children: header });
+  }
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: backdropClassName, onClick: (e) => {
+    if (e.target === e.currentTarget) close();
+  }, children: /* @__PURE__ */ jsxRuntime.jsx("div", { ref: containerRef, className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: header }) });
+}
+function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
+  const { builtinGroup, isLookupOpen, toggleLookup, preload, registry } = useHotkeysContext();
+  useAction(exports.ACTION_LOOKUP, {
+    label: "Key lookup",
+    group: builtinGroup,
+    sortOrder: 2,
+    defaultBindings: defaultBinding ? [defaultBinding] : [],
+    handler: react.useCallback(() => toggleLookup(), [toggleLookup])
+  });
+  const mounted = useSticky(isLookupOpen);
+  const Body = useLazyBody(lookupModalBody, mounted, preload, registry.keymap, exports.ACTION_LOOKUP);
+  return Body && mounted ? /* @__PURE__ */ jsxRuntime.jsx(Body, {}) : null;
+}
+
+// src/ModeIndicator.tsx
+init_HotkeysProvider();
+function ModeIndicator({
+  position = "bottom-right",
+  className
+}) {
+  const ctx = useMaybeHotkeysContext();
+  const activeMode = ctx?.activeMode;
+  const modeInfo = react.useMemo(() => {
+    if (!activeMode || !ctx?.modes) return null;
+    return ctx.modes.get(activeMode) ?? null;
+  }, [activeMode, ctx?.modes]);
+  if (!modeInfo || !activeMode) return null;
+  const positionClass = `kbd-mode-${position}`;
+  const classes = ["kbd-mode-indicator", positionClass, className].filter(Boolean).join(" ");
+  return /* @__PURE__ */ jsxRuntime.jsxs(
+    "div",
+    {
+      className: classes,
+      style: modeInfo.config.color ? { "--kbd-mode-color": modeInfo.config.color } : void 0,
+      children: [
+        /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-mode-indicator-label", children: modeInfo.config.label }),
+        /* @__PURE__ */ jsxRuntime.jsx(
+          "button",
+          {
+            className: "kbd-mode-indicator-dismiss",
+            onClick: () => ctx?.deactivateMode(),
+            "aria-label": `Exit ${modeInfo.config.label} mode`,
+            children: "\xD7"
+          }
+        )
+      ]
+    }
+  );
+}
+
+// src/MobileFAB.tsx
+init_HotkeysProvider();
+function SearchIcon({ className }) {
+  return /* @__PURE__ */ jsxRuntime.jsxs(
+    "svg",
+    {
+      className,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2.5",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      children: [
+        /* @__PURE__ */ jsxRuntime.jsx("circle", { cx: "11", cy: "11", r: "7" }),
+        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "m20 20-4-4" })
+      ]
+    }
+  );
+}
+function MobileFAB({
+  target = "omnibar",
+  visibility = "auto",
+  hideOnScroll = true,
+  scrollIdleDelay = 800,
+  className,
+  ariaLabel,
+  icon
+}) {
+  const ctx = useMaybeHotkeysContext();
+  const [isScrolling, setIsScrolling] = react.useState(false);
+  react.useEffect(() => {
+    if (!hideOnScroll) return;
+    let scrollTimeout;
+    const handleScroll = () => {
+      setIsScrolling(true);
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        setIsScrolling(false);
+      }, scrollIdleDelay);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      clearTimeout(scrollTimeout);
+    };
+  }, [hideOnScroll, scrollIdleDelay]);
+  const handleClick = react.useCallback(() => {
+    if (!ctx) return;
+    if (target === "lookup") {
+      ctx.openLookup();
+    } else {
+      ctx.openOmnibar();
+    }
+  }, [ctx, target]);
+  if (visibility === "never") return null;
+  if (!ctx) return null;
+  const classNames = ["kbd-fab"];
+  if (visibility === "auto") {
+    classNames.push("kbd-fab-auto");
+  }
+  if (isScrolling) {
+    classNames.push("kbd-fab-hidden");
+  }
+  if (className) {
+    classNames.push(className);
+  }
+  const label = ariaLabel ?? (target === "lookup" ? "Open key lookup" : "Open command palette");
+  return /* @__PURE__ */ jsxRuntime.jsx(
+    "button",
+    {
+      type: "button",
+      className: classNames.join(" "),
+      onClick: handleClick,
+      "aria-label": label,
+      children: icon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon, { className: "kbd-fab-icon" })
+    }
+  );
+}
+
+// src/SpeedDial.tsx
+init_HotkeysProvider();
+
+// src/SearchTrigger.tsx
+init_HotkeysProvider();
+function SearchIcon2({ className }) {
+  return /* @__PURE__ */ jsxRuntime.jsxs(
+    "svg",
+    {
+      className,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2.5",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      style: { width: "1em", height: "1em" },
+      children: [
+        /* @__PURE__ */ jsxRuntime.jsx("circle", { cx: "11", cy: "11", r: "7" }),
+        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "m20 20-4-4" })
+      ]
+    }
+  );
+}
+function SearchTrigger({
+  target = "omnibar",
+  className,
+  ariaLabel,
+  children
+}) {
+  const ctx = useMaybeHotkeysContext();
+  const handleClick = react.useCallback(() => {
+    if (!ctx) return;
+    if (target === "lookup") {
+      ctx.openLookup();
+    } else {
+      ctx.openOmnibar();
+    }
+  }, [ctx, target]);
+  if (!ctx) return null;
+  const label = ariaLabel ?? (target === "lookup" ? "Open key lookup" : "Open command palette");
+  return /* @__PURE__ */ jsxRuntime.jsx(
+    "button",
+    {
+      type: "button",
+      className,
+      onClick: handleClick,
+      "aria-label": label,
+      children: children ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, {})
+    }
+  );
+}
+function ChevronIcon({ direction }) {
+  const d = direction === "up" ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6";
+  return /* @__PURE__ */ jsxRuntime.jsx(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2.5",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      style: { width: "1em", height: "1em" },
+      children: /* @__PURE__ */ jsxRuntime.jsx("path", { d })
+    }
+  );
+}
+function KeyboardIcon() {
+  return /* @__PURE__ */ jsxRuntime.jsxs(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      style: { width: "1em", height: "1em" },
+      children: [
+        /* @__PURE__ */ jsxRuntime.jsx("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }),
+        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8" })
+      ]
+    }
+  );
+}
+function SpeedDial({
+  actions,
+  showShortcuts = true,
+  position,
+  longPressDuration = 400,
+  primaryIcon,
+  ariaLabel = "Open command palette",
+  className,
+  chevronMode = "separate",
+  TooltipRenderer
+}) {
+  const ctx = useMaybeHotkeysContext();
+  const [isSticky, setIsSticky] = react.useState(false);
+  const [isHovered, setIsHovered] = react.useState(false);
+  const [tooltip, setTooltip] = react.useState(null);
+  const containerRef = react.useRef(null);
+  const primaryBtnRef = react.useRef(null);
+  const isExpanded = isSticky || isHovered;
+  react.useEffect(() => {
+    if (!isSticky) return;
+    const handler = (e) => {
+      const target = e.target;
+      if (!document.contains(target)) return;
+      if (containerRef.current && !containerRef.current.contains(target)) {
+        setIsSticky(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    document.addEventListener("touchstart", handler);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("touchstart", handler);
+    };
+  }, [isSticky]);
+  react.useEffect(() => {
+    const btn = primaryBtnRef.current;
+    if (!btn) return;
+    let timer = null;
+    let longPressFired = false;
+    const onTouchStart = (_e) => {
+      longPressFired = false;
+      timer = setTimeout(() => {
+        longPressFired = true;
+        setIsSticky((s) => !s);
+      }, longPressDuration);
+    };
+    const onTouchEnd = (e) => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (longPressFired) {
+        e.preventDefault();
+      }
+    };
+    const onTouchMove = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    btn.addEventListener("touchstart", onTouchStart, { passive: false });
+    btn.addEventListener("touchend", onTouchEnd, { passive: false });
+    btn.addEventListener("touchmove", onTouchMove, { passive: true });
+    return () => {
+      btn.removeEventListener("touchstart", onTouchStart);
+      btn.removeEventListener("touchend", onTouchEnd);
+      btn.removeEventListener("touchmove", onTouchMove);
+      if (timer) clearTimeout(timer);
+    };
+  }, [longPressDuration]);
+  const handlePrimaryClick = react.useCallback(() => {
+    if (!ctx) return;
+    ctx.openOmnibar();
+  }, [ctx]);
+  const handleChevronClick = react.useCallback(() => {
+    setIsSticky((s) => !s);
+  }, []);
+  if (!ctx) return null;
+  const verticalProp = position?.top != null ? "top" : "bottom";
+  const verticalVal = position?.top ?? position?.bottom ?? 20;
+  const horizontalProp = position?.left != null ? "left" : "right";
+  const horizontalVal = position?.left ?? position?.right ?? 20;
+  const containerClasses = ["kbd-speed-dial"];
+  if (isExpanded) containerClasses.push("kbd-speed-dial-expanded");
+  if (chevronMode === "badge") containerClasses.push("kbd-speed-dial-badge-mode");
+  if (className) containerClasses.push(className);
+  const chevronClasses = ["kbd-speed-dial-chevron"];
+  if (isSticky) chevronClasses.push("kbd-speed-dial-sticky");
+  if (chevronMode === "badge") chevronClasses.push("kbd-speed-dial-badge");
+  const builtinActions = [];
+  if (showShortcuts) {
+    builtinActions.push({
+      key: "_kbd_shortcuts",
+      label: "Shortcuts",
+      icon: /* @__PURE__ */ jsxRuntime.jsx(KeyboardIcon, {}),
+      onClick: () => ctx.openModal()
+    });
+  }
+  const allSecondaryActions = [...builtinActions, ...actions ?? []];
+  return /* @__PURE__ */ jsxRuntime.jsxs(
+    "div",
+    {
+      ref: containerRef,
+      className: containerClasses.join(" "),
+      style: {
+        position: "fixed",
+        [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
+        [horizontalProp]: `${horizontalVal}px`
+      },
+      onPointerEnter: (e) => {
+        preloadModals();
+        if (e.pointerType === "mouse") setIsHovered(true);
+      },
+      onPointerLeave: (e) => {
+        if (e.pointerType === "mouse") setIsHovered(false);
+      },
+      onPointerDown: preloadModals,
+      onFocus: preloadModals,
+      children: [
+        /* @__PURE__ */ jsxRuntime.jsx(
+          "button",
+          {
+            ref: primaryBtnRef,
+            type: "button",
+            className: "kbd-speed-dial-primary",
+            onClick: handlePrimaryClick,
+            "aria-label": ariaLabel,
+            title: TooltipRenderer ? void 0 : ariaLabel,
+            onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "primary", title: ariaLabel, anchor: e.currentTarget }) : void 0,
+            onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
+            children: primaryIcon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, { className: "kbd-speed-dial-icon" })
+          }
+        ),
+        chevronMode !== "none" && (() => {
+          const chevronTitle = isExpanded ? "Collapse actions" : "Expand actions";
+          return /* @__PURE__ */ jsxRuntime.jsx(
+            "button",
+            {
+              type: "button",
+              className: chevronClasses.join(" "),
+              onClick: handleChevronClick,
+              "aria-label": chevronTitle,
+              "aria-expanded": isExpanded,
+              title: TooltipRenderer ? void 0 : chevronTitle,
+              onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "chevron", title: chevronTitle, anchor: e.currentTarget }) : void 0,
+              onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
+              children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded ? "down" : "up" })
+            }
+          );
+        })(),
+        isExpanded && allSecondaryActions.map((action) => {
+          const cls = "kbd-speed-dial-action";
+          const tipProps = TooltipRenderer ? {
+            onMouseEnter: (e) => setTooltip({ key: `action:${action.key}`, title: action.label, anchor: e.currentTarget }),
+            onMouseLeave: () => setTooltip(null)
+          } : { title: action.label };
+          if (action.href) {
+            const external = action.external ?? true;
+            return /* @__PURE__ */ jsxRuntime.jsx(
+              "a",
+              {
+                className: cls,
+                href: action.href,
+                "aria-label": action.label,
+                ...external ? { target: "_blank", rel: "noopener noreferrer" } : {},
+                ...tipProps,
+                children: action.icon
+              },
+              action.key
+            );
+          }
+          return /* @__PURE__ */ jsxRuntime.jsx(
+            "button",
+            {
+              type: "button",
+              className: cls,
+              onClick: action.onClick,
+              "aria-label": action.label,
+              ...tipProps,
+              children: action.icon
+            },
+            action.key
+          );
+        }),
+        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tooltip.title, anchor: tooltip.anchor }, tooltip.key)
+      ]
+    }
+  );
+}
+
+// src/index.ts
+init_OmnibarResultContent();
+
+// src/SequenceModal.tsx
+init_HotkeysProvider();
+init_KeyElements();
+function SequenceModal() {
+  const {
+    getCompletions,
+    registry,
+    executeAction
+  } = useHotkeysContext();
+  const {
+    pendingKeys,
+    isAwaitingSequence,
+    cancelSequence,
+    sequenceTimeoutStartedAt: timeoutStartedAt,
+    sequenceTimeout
+  } = useSequenceState();
+  const [selectedIndex, setSelectedIndex] = react.useState(0);
+  const [hasInteracted, setHasInteracted] = react.useState(false);
+  const completions = react.useMemo(() => {
+    if (pendingKeys.length === 0) return [];
+    return getCompletions(pendingKeys);
+  }, [getCompletions, pendingKeys]);
+  const flatCompletions = react.useMemo(() => {
+    const items = [];
+    for (const c of completions) {
+      for (const action of c.actions) {
+        const displayKey = c.isComplete ? "\u21B5" : c.nextKeys;
+        items.push({
+          completion: c,
+          action,
+          displayKey,
+          isComplete: c.isComplete
+        });
+      }
+    }
+    return items;
+  }, [completions]);
+  const itemCount = flatCompletions.length;
+  const shouldShowTimeout = timeoutStartedAt !== null && completions.length === 1 && !hasInteracted;
+  react.useEffect(() => {
+    setSelectedIndex(0);
+    setHasInteracted(false);
+  }, [pendingKeys]);
+  const executeSelected = react.useCallback(() => {
+    if (selectedIndex >= 0 && selectedIndex < flatCompletions.length) {
+      const item = flatCompletions[selectedIndex];
+      executeAction(item.action, item.completion.captures);
+      cancelSequence();
+    }
+  }, [selectedIndex, flatCompletions, executeAction, cancelSequence]);
+  react.useEffect(() => {
+    if (!isAwaitingSequence || pendingKeys.length === 0) return;
+    const handleKeyDown = (e) => {
+      if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      switch (e.key) {
+        case "ArrowDown":
+          e.preventDefault();
+          e.stopPropagation();
+          setSelectedIndex((prev) => Math.min(prev + 1, itemCount - 1));
+          setHasInteracted(true);
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          e.stopPropagation();
+          setSelectedIndex((prev) => Math.max(prev - 1, 0));
+          setHasInteracted(true);
+          break;
+        case "Enter":
+          e.preventDefault();
+          e.stopPropagation();
+          executeSelected();
+          break;
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [isAwaitingSequence, pendingKeys.length, itemCount, executeSelected]);
+  const renderKey = react.useCallback((combo, index) => {
+    const { key, modifiers } = combo;
+    return /* @__PURE__ */ jsxRuntime.jsxs("kbd", { className: "kbd-kbd", children: [
+      renderModifierIcons(modifiers),
+      renderKeyContent(key)
+    ] }, index);
+  }, []);
+  const getActionLabel = (actionId, captures) => {
+    const action = registry.actions.get(actionId);
+    let label = action?.config.label || actionId;
+    if (captures && captures.length > 0) {
+      let captureIdx = 0;
+      label = label.replace(/\bN\b/g, () => {
+        if (captureIdx < captures.length) {
+          return String(captures[captureIdx++]);
+        }
+        return "N";
+      });
+    }
+    return label;
+  };
+  if (!isAwaitingSequence || pendingKeys.length === 0) {
+    return null;
+  }
+  return /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-backdrop", onClick: cancelSequence, children: /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-sequence", onClick: (e) => e.stopPropagation(), children: [
+    /* @__PURE__ */ jsxRuntime.jsxs("div", { className: "kbd-sequence-current", children: [
+      /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-keys", children: pendingKeys.map((combo, i) => renderKey(combo, i)) }),
+      /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-ellipsis", children: "\u2026" })
+    ] }),
+    shouldShowTimeout && /* @__PURE__ */ jsxRuntime.jsx(
+      "div",
+      {
+        className: "kbd-sequence-timeout",
+        style: { animationDuration: `${sequenceTimeout}ms` }
+      },
+      timeoutStartedAt
+    ),
+    flatCompletions.length > 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-completions", children: flatCompletions.map((item, index) => /* @__PURE__ */ jsxRuntime.jsxs(
+      "div",
+      {
+        className: `kbd-sequence-completion ${index === selectedIndex ? "selected" : ""} ${item.isComplete ? "complete" : ""}`,
+        children: [
+          item.isComplete ? /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: "\u21B5" }) : item.completion.nextKeySeq ? renderKeySeq(item.completion.nextKeySeq) : /* @__PURE__ */ jsxRuntime.jsx("kbd", { className: "kbd-kbd", children: item.displayKey }),
+          /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-arrow", children: "\u2192" }),
+          /* @__PURE__ */ jsxRuntime.jsx("span", { className: "kbd-sequence-actions", children: getActionLabel(item.action, item.completion.captures) })
+        ]
+      },
+      `${item.completion.fullSequence}-${item.action}`
+    )) }),
+    flatCompletions.length === 0 && /* @__PURE__ */ jsxRuntime.jsx("div", { className: "kbd-sequence-empty", children: "No matching shortcuts" })
+  ] }) });
+}
+
+// src/index.ts
+init_ModifierIcons();
+init_KeyIcons();
+init_utils();
+init_constants();
+
 exports.ArrowsDouble = ArrowsDouble;
 exports.ArrowsDpad = ArrowsDpad;
 exports.ArrowsMove = ArrowsMove;
 exports.Backspace = Backspace;
 exports.BindingBadge = BindingBadge;
-exports.Command = Command;
-exports.Ctrl = Ctrl;
-exports.DEFAULT_BUILTIN_GROUP = DEFAULT_BUILTIN_GROUP;
-exports.DEFAULT_SEQUENCE_TIMEOUT = DEFAULT_SEQUENCE_TIMEOUT;
-exports.DIGITS_PLACEHOLDER = DIGITS_PLACEHOLDER;
-exports.DIGIT_PLACEHOLDER = DIGIT_PLACEHOLDER;
 exports.Down = Down;
 exports.Enter = Enter;
 exports.EntrySnippet = EntrySnippet;
-exports.FLOAT_PLACEHOLDER = FLOAT_PLACEHOLDER;
 exports.HOST_TOGGLE_KEYWORDS = HOST_TOGGLE_KEYWORDS;
 exports.Highlight = Highlight;
 exports.HostToggle = HostToggle;
@@ -8571,20 +9057,14 @@ exports.Left = Left;
 exports.LookupModal = LookupModal;
 exports.MobileFAB = MobileFAB;
 exports.ModeIndicator = ModeIndicator;
-exports.ModesRegistryContext = ModesRegistryContext;
-exports.ModifierIcon = ModifierIcon;
 exports.Omnibar = Omnibar;
-exports.OmnibarEndpointsRegistryContext = OmnibarEndpointsRegistryContext;
-exports.Option = Option;
 exports.ResultContext = ResultContext;
 exports.ResultPreview = ResultPreview;
 exports.ResultSnippet = ResultSnippet;
 exports.Right = Right;
-exports.SNIPPET_FIELDS = SNIPPET_FIELDS;
 exports.SearchIcon = SearchIcon2;
 exports.SearchTrigger = SearchTrigger;
 exports.SequenceModal = SequenceModal;
-exports.Shift = Shift;
 exports.ShortcutsModal = ShortcutsModal;
 exports.SpeedDial = SpeedDial;
 exports.Up = Up;

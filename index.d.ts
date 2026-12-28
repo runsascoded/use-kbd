@@ -244,6 +244,8 @@ interface UseOmnibarOptions {
      * `isEnabled` is ref-backed, so its changes don't otherwise trigger a recompute.
      */
     refreshKey?: unknown;
+    /** The query to start with, e.g. what was typed before the omnibar's code loaded */
+    initialQuery?: string;
 }
 interface UseOmnibarResult {
     /** Whether omnibar is open */
@@ -641,7 +643,6 @@ interface ShortcutsModalRenderProps {
     removeBinding: (action: string, key: string) => void;
     reset: () => void;
 }
-declare function ShortcutsModal({ keymap: keymapProp, defaults: defaultsProp, labels: labelsProp, descriptions: descriptionsProp, groups: groupNamesProp, groupOrder, groupRenderers, isOpen: isOpenProp, onClose: onCloseProp, defaultBinding, editable: editableProp, userModes: userModesProp, onBindingChange, onBindingAdd, onBindingRemove, onReset, onExport, onImport, multipleBindings, children, backdropClassName, modalClassName, title, hint, showUnbound, TooltipComponent: TooltipComponentProp, arrowIcon: arrowIconProp, footerContent, }: ShortcutsModalProps): react_jsx_runtime.JSX.Element | null;
 
 /**
  * Configuration for a row in a two-column table
@@ -837,41 +838,15 @@ interface OmnibarRenderProps {
     /** Cancel parameter entry */
     cancelParam: () => void;
 }
-/**
- * Command palette for searching and executing actions by name.
- *
- * Opens by default with `⌘K` (macOS) or `Ctrl+K` (Windows/Linux). Type to search
- * across all registered actions by label, then press Enter to execute.
- *
- * Features:
- * - **Fuzzy search**: Matches action labels (e.g., "nav tab" finds "Navigate to Table")
- * - **Keyboard navigation**: Arrow keys to select, Enter to execute, Escape to close
- * - **Binding display**: Shows keyboard shortcuts next to each result
- * - **Sequence support**: Can also match and execute key sequences
- *
- * Unlike ShortcutsModal (shows all shortcuts organized by group) or LookupModal
- * (type keys to filter by binding), Omnibar is search-first by action name/label.
- *
- * Styled via CSS custom properties: --kbd-bg, --kbd-text, --kbd-accent, etc.
- *
- * @example
- * ```tsx
- * // Basic usage with HotkeysProvider (recommended)
- * <HotkeysProvider>
- *   <App />
- *   <Omnibar />
- * </HotkeysProvider>
- *
- * // Standalone with explicit props
- * <Omnibar
- *   actions={ACTIONS}
- *   handlers={HANDLERS}
- *   keymap={KEYMAP}
- *   onExecute={(id) => console.log('Executed:', id)}
- * />
- * ```
- */
-declare function Omnibar({ actions: actionsProp, handlers: handlersProp, keymap: keymapProp, defaultBinding, isOpen: isOpenProp, onOpen: onOpenProp, onClose: onCloseProp, onExecute: onExecuteProp, onExecuteRemote: onExecuteRemoteProp, maxResults, placeholder, renderResult, renderRemoteResult, renderDetails, renderRemoteDetails, renderPreview, children, backdropClassName, omnibarClassName, inline, }: OmnibarProps): react_jsx_runtime.JSX.Element | null;
+
+interface LookupModalProps {
+    /**
+     * Default keybinding to open lookup modal (default: 'meta+shift+k').
+     * Users can override this in the shortcuts modal.
+     * Set to empty string to disable.
+     */
+    defaultBinding?: string;
+}
 
 /**
  * Check if a key is a shifted symbol (requires Shift on US keyboard).
@@ -1431,7 +1406,20 @@ interface HotkeysConfig {
      * (users' changes still apply on top); `false` drops the action.
      */
     actions?: ActionPatches;
+    /**
+     * When to load the bodies of `<ShortcutsModal>`, `<Omnibar>` and
+     * `<LookupModal>`, which are separate files of the ESM build, so they stay
+     * out of the app's first load (default: `'idle'`):
+     * - `'idle'`: after the page's first paint, when the browser is idle, or
+     *   earlier on intent;
+     * - `'intent'`: on intent only: hovering or focusing the SpeedDial, or the
+     *   first key of a modal's binding (e.g. `Meta` for `meta+k`);
+     * - `'none'`: when a modal first opens. It may then take a moment to show.
+     */
+    preload?: ModalPreload;
 }
+/** See `HotkeysConfig.preload`. */
+type ModalPreload = 'idle' | 'intent' | 'none';
 /**
  * Context value for hotkeys.
  */
@@ -1440,6 +1428,8 @@ interface HotkeysContextValue {
     storageKey: string;
     /** Group name for built-in actions (shortcuts modal, omnibar, key lookup) */
     builtinGroup: string;
+    /** When the modals' bodies load (`HotkeysConfig.preload`) */
+    preload: ModalPreload;
     /** The actions registry */
     registry: ActionsRegistryValue;
     /** The omnibar endpoints registry */
@@ -2191,14 +2181,49 @@ declare function KbdOmnibar(props: BuiltinKbdProps): react_jsx_runtime.JSX.Eleme
  */
 declare function KbdLookup(props: BuiltinKbdProps): react_jsx_runtime.JSX.Element;
 
-interface LookupModalProps {
-    /**
-     * Default keybinding to open lookup modal (default: 'meta+shift+k').
-     * Users can override this in the shortcuts modal.
-     * Set to empty string to disable.
-     */
-    defaultBinding?: string;
-}
+/**
+ * Modal for displaying and editing keyboard shortcuts. Opens with `?` (its
+ * `defaultBinding`) or `openModal()` from `useHotkeysContext()`.
+ *
+ * Its body (the list, the binding editor) loads on demand; see `HotkeysConfig.preload`.
+ */
+declare function ShortcutsModal(props: ShortcutsModalProps): react_jsx_runtime.JSX.Element | null;
+/**
+ * Command palette for searching and executing actions by name.
+ *
+ * Opens by default with `⌘K` (macOS) or `Ctrl+K` (Windows/Linux). Type to search
+ * across all registered actions by label, then press Enter to execute.
+ *
+ * Features:
+ * - **Fuzzy search**: Matches action labels (e.g., "nav tab" finds "Navigate to Table")
+ * - **Keyboard navigation**: Arrow keys to select, Enter to execute, Escape to close
+ * - **Binding display**: Shows keyboard shortcuts next to each result
+ * - **Sequence support**: Can also match and execute key sequences
+ *
+ * Unlike ShortcutsModal (shows all shortcuts organized by group) or LookupModal
+ * (type keys to filter by binding), Omnibar is search-first by action name/label.
+ *
+ * Styled via CSS custom properties: --kbd-bg, --kbd-text, --kbd-accent, etc.
+ * Its body (search, results) loads on demand; see `HotkeysConfig.preload`.
+ *
+ * @example
+ * ```tsx
+ * // Basic usage with HotkeysProvider (recommended)
+ * <HotkeysProvider>
+ *   <App />
+ *   <Omnibar />
+ * </HotkeysProvider>
+ *
+ * // Standalone with explicit props
+ * <Omnibar
+ *   actions={ACTIONS}
+ *   handlers={HANDLERS}
+ *   keymap={KEYMAP}
+ *   onExecute={(id) => console.log('Executed:', id)}
+ * />
+ * ```
+ */
+declare function Omnibar(props: OmnibarProps): react_jsx_runtime.JSX.Element | null;
 /**
  * Modal for browsing and looking up keyboard shortcuts by typing key sequences.
  *
@@ -2210,6 +2235,8 @@ interface LookupModalProps {
  * - Press Enter to execute selected action
  * - Press Escape to close or clear filter
  * - Press Backspace to remove last key from filter
+ *
+ * Its body loads on demand; see `HotkeysConfig.preload`.
  */
 declare function LookupModal({ defaultBinding }?: LookupModalProps): react_jsx_runtime.JSX.Element | null;
 
@@ -2557,4 +2584,4 @@ declare const DEFAULT_BUILTIN_GROUP = "Meta";
  */
 declare const ACTION_MODE_PREFIX = "__mode:";
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionHandler, ActionHref, type ActionPairConfig, type ActionPairEntry, ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, ActionRegistry, ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, BindingBadge, type BindingInfo, BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Direction, Down, EndpointPagination, type EndpointPaginationInfo, EndpointPaginationMode, type EndpointQueryResult, Enter, EntrySnippet, FLOAT_PLACEHOLDER, FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, KeyCombination, KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, MatchField, MatchTier, MobileFAB, type MobileFABProps, ModeConfig, ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, ModifierName, type ModifierType, type MoveTarget, Omnibar, OmnibarEndpointAsyncConfig, OmnibarEndpointConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, OmnibarEntry, OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarPreviewState, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSelection, OmnibarSnippet, Option, type PendingAction, RecordHotkeyOptions, RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultPreview, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, createTwoColumnRenderer, entrySnippets, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionHandler, ActionHref, type ActionPairConfig, type ActionPairEntry, ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, ActionRegistry, ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, BindingBadge, type BindingInfo, BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Direction, Down, EndpointPagination, type EndpointPaginationInfo, EndpointPaginationMode, type EndpointQueryResult, Enter, EntrySnippet, FLOAT_PLACEHOLDER, FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, KeyCombination, KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type LookupModalProps, MatchField, MatchTier, MobileFAB, type MobileFABProps, type ModalPreload, ModeConfig, ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, ModifierName, type ModifierType, type MoveTarget, Omnibar, OmnibarEndpointAsyncConfig, OmnibarEndpointConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, OmnibarEntry, OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarPreviewState, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSelection, OmnibarSnippet, Option, type PendingAction, RecordHotkeyOptions, RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultPreview, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, createTwoColumnRenderer, entrySnippets, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
