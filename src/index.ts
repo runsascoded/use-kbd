@@ -59,9 +59,10 @@ export type { ActionPairShortcut, ActionShortcut, ActionTripletShortcut, ArrowGr
 export type { TwoColumnConfig, TwoColumnRow } from './TwoColumnRenderer'
 export { createTwoColumnRenderer } from './TwoColumnRenderer'
 export type { OmnibarPreviewState, OmnibarProps, OmnibarRenderProps, OmnibarResultRenderState } from './Omnibar'
+export type { LookupModalProps } from './LookupModal'
 
 // HotkeysProvider (high-level integration with dynamic action registration)
-export type { HotkeysConfig, HotkeysContextValue, HotkeysProviderProps, SequenceStateValue } from './HotkeysProvider'
+export type { HotkeysConfig, HotkeysContextValue, HotkeysProviderProps, ModalPreload, SequenceStateValue } from './HotkeysProvider'
 export { HotkeysProvider, useHotkeysContext, useMaybeHotkeysContext, useSequenceState, useMaybeSequenceState } from './HotkeysProvider'
 
 // Action registration
@@ -114,7 +115,7 @@ export { HOST_TOGGLE_KEYWORDS, HostToggle, isDevHost, isLocalHost, otherHostUrl,
 export { Kbd, Kbds, Key, KbdModal, KbdOmnibar, KbdLookup } from './Kbd'
 export type { KbdProps } from './Kbd'
 export { KeybindingEditor } from './KeybindingEditor'
-export { LookupModal } from './LookupModal'
+export { LookupModal, Omnibar, ShortcutsModal } from './lazyModals'
 export { ModeIndicator } from './ModeIndicator'
 export type { ModeIndicatorPosition, ModeIndicatorProps } from './ModeIndicator'
 export { MobileFAB } from './MobileFAB'
@@ -123,11 +124,9 @@ export { SpeedDial } from './SpeedDial'
 export type { SpeedDialAction, SpeedDialProps, SpeedDialTooltipProps } from './SpeedDial'
 export { SearchTrigger, SearchIcon } from './SearchTrigger'
 export type { SearchTriggerProps } from './SearchTrigger'
-export { Omnibar } from './Omnibar'
 export { BindingBadge, Highlight, ResultSnippet, EntrySnippet, ResultContext, ResultPreview, contextMatch, entrySnippets, SNIPPET_FIELDS } from './OmnibarResultContent'
 export type { ResultContextHit } from './OmnibarResultContent'
 export { SequenceModal } from './SequenceModal'
-export { ShortcutsModal } from './ShortcutsModal'
 export {
   Command,
   Ctrl,

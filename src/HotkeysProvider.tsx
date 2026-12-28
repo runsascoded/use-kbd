@@ -50,7 +50,22 @@ export interface HotkeysConfig {
    * (users' changes still apply on top); `false` drops the action.
    */
   actions?: ActionPatches
+
+  /**
+   * When to load the bodies of `<ShortcutsModal>`, `<Omnibar>` and
+   * `<LookupModal>`, which are separate files of the ESM build, so they stay
+   * out of the app's first load (default: `'idle'`):
+   * - `'idle'`: after the page's first paint, when the browser is idle, or
+   *   earlier on intent;
+   * - `'intent'`: on intent only: hovering or focusing the SpeedDial, or the
+   *   first key of a modal's binding (e.g. `Meta` for `meta+k`);
+   * - `'none'`: when a modal first opens. It may then take a moment to show.
+   */
+  preload?: ModalPreload
 }
+
+/** See `HotkeysConfig.preload`. */
+export type ModalPreload = 'idle' | 'intent' | 'none'
 
 /**
  * Context value for hotkeys.
@@ -60,6 +75,8 @@ export interface HotkeysContextValue {
   storageKey: string
   /** Group name for built-in actions (shortcuts modal, omnibar, key lookup) */
   builtinGroup: string
+  /** When the modals' bodies load (`HotkeysConfig.preload`) */
+  preload: ModalPreload
   /** The actions registry */
   registry: ActionsRegistryValue
   /** The omnibar endpoints registry */
@@ -159,6 +176,7 @@ const DEFAULT_CONFIG: Required<HotkeysConfig> = {
   enableOnTouch: false,
   urlParams: true,
   actions: {},
+  preload: 'idle',
 }
 
 export interface HotkeysProviderProps {
@@ -511,6 +529,7 @@ export function HotkeysProvider({
   const value = useMemo<HotkeysContextValue>(() => ({
     storageKey: config.storageKey,
     builtinGroup: config.builtinGroup,
+    preload: config.preload,
     registry,
     endpointsRegistry,
     isEnabled,
@@ -544,6 +563,7 @@ export function HotkeysProvider({
   }), [
     config.storageKey,
     config.builtinGroup,
+    config.preload,
     registry,
     endpointsRegistry,
     isEnabled,

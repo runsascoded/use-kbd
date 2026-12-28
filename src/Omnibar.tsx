@@ -1,14 +1,13 @@
-import { Fragment, KeyboardEvent, MouseEvent, ReactNode, RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ACTION_MODE_PREFIX, ACTION_OMNIBAR, DEFAULT_BUILTIN_GROUP } from './constants'
+import { Fragment, KeyboardEvent, MouseEvent, ReactNode, RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ACTION_MODE_PREFIX } from './constants'
 import { useMaybeHotkeysContext } from './HotkeysProvider'
-import { useAction } from './useAction'
 import { useCloseOnFocusLoss } from './useCloseOnFocusLoss'
+import { useOmnibarCloseKeys } from './useOmnibarCloseKeys'
 import { useOmnibar, RemoteOmnibarResult, EndpointPaginationInfo, type OmnibarSelection } from './useOmnibar'
 import { useParamEntry } from './useParamEntry'
-import { getActionBindings, isSequence, parseHotkeyString } from './utils'
 import type { OmnibarEntry } from './types'
 import type { ActionRegistry, ActionSearchResult, HotkeySequence, SequenceCompletion } from './types'
-import { combinationsMatch, eventToCombination, type HandlerMap, type HotkeyMap } from './useHotkeys'
+import type { HandlerMap, HotkeyMap } from './useHotkeys'
 import { resolveHref, type OmnibarExecutionEvent } from './omnibarNavigation'
 import { BindingBadge, EntrySnippet, ResultMain } from './OmnibarResultContent'
 import { OmnibarNewTabHint, OmnibarResultRow } from './OmnibarResultRow'
@@ -166,44 +165,20 @@ export interface OmnibarRenderProps {
 }
 
 /**
- * Command palette for searching and executing actions by name.
- *
- * Opens by default with `⌘K` (macOS) or `Ctrl+K` (Windows/Linux). Type to search
- * across all registered actions by label, then press Enter to execute.
- *
- * Features:
- * - **Fuzzy search**: Matches action labels (e.g., "nav tab" finds "Navigate to Table")
- * - **Keyboard navigation**: Arrow keys to select, Enter to execute, Escape to close
- * - **Binding display**: Shows keyboard shortcuts next to each result
- * - **Sequence support**: Can also match and execute key sequences
- *
- * Unlike ShortcutsModal (shows all shortcuts organized by group) or LookupModal
- * (type keys to filter by binding), Omnibar is search-first by action name/label.
- *
- * Styled via CSS custom properties: --kbd-bg, --kbd-text, --kbd-accent, etc.
- *
- * @example
- * ```tsx
- * // Basic usage with HotkeysProvider (recommended)
- * <HotkeysProvider>
- *   <App />
- *   <Omnibar />
- * </HotkeysProvider>
- *
- * // Standalone with explicit props
- * <Omnibar
- *   actions={ACTIONS}
- *   handlers={HANDLERS}
- *   keymap={KEYMAP}
- *   onExecute={(id) => console.log('Executed:', id)}
- * />
- * ```
+ * Props of the omnibar's body. The shell (`Omnibar` in `lazyModals.tsx`) owns
+ * the trigger action, and passes what was typed into its placeholder input
+ * before the body loaded.
  */
-export function Omnibar({
+export type OmnibarBodyProps = OmnibarProps & {
+  initialQuery?: string
+  initialFocus?: boolean
+}
+
+/** The omnibar's body: loaded on demand by `Omnibar` (`lazyModals.tsx`). */
+export function OmnibarBody({
   actions: actionsProp,
   handlers: handlersProp,
   keymap: keymapProp,
-  defaultBinding = 'meta+k',
   isOpen: isOpenProp,
   onOpen: onOpenProp,
   onClose: onCloseProp,
@@ -220,7 +195,9 @@ export function Omnibar({
   backdropClassName = 'kbd-omnibar-backdrop',
   omnibarClassName = 'kbd-omnibar',
   inline = false,
-}: OmnibarProps) {
+  initialQuery,
+  initialFocus,
+}: OmnibarBodyProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
@@ -230,15 +207,6 @@ export function Omnibar({
   // Use context values with prop overrides
   const actions = actionsProp ?? ctx?.registry.actionRegistry ?? {}
   const keymap = keymapProp ?? ctx?.registry.keymap ?? EMPTY_KEYMAP
-
-  // Register the omnibar trigger action (only works within HotkeysProvider)
-  useAction(ACTION_OMNIBAR, {
-    label: 'Command palette',
-    group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
-    sortOrder: 1,
-    defaultBindings: defaultBinding ? [defaultBinding] : [],
-    handler: useCallback(() => ctx?.toggleOmnibar(), [ctx?.toggleOmnibar]),
-  })
 
   // Create execute handler that falls back to context
   const handleExecute = useCallback((actionId: string, captures?: number[], event?: globalThis.KeyboardEvent) => {
@@ -306,7 +274,7 @@ export function Omnibar({
     actions,
     handlers: handlersProp,
     keymap,
-    openKey: '', // Trigger is handled via useAction, not useOmnibar
+    openKey: '', // The trigger action is the shell's, not useOmnibar's
     enabled: false,
     onOpen: handleOpen,
     onClose: handleClose,
@@ -318,10 +286,22 @@ export function Omnibar({
     isEnabled: ctx?.registry.isActionEnabled,
     // Re-read live `enabled` state each time the (externally owned) omnibar opens
     refreshKey: isOpenProp ?? ctx?.isOmnibarOpen,
+    initialQuery,
   })
 
   // Use prop, then context, then internal state
   const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? internalIsOpen
+
+  // Mounting in place of the shell's placeholder input (which had the focus, or
+  // text: `initialQuery` above): take over its focus in the same commit, so no
+  // keystroke falls between the two
+  useLayoutEffect(() => {
+    const input = inputRef.current
+    if (!input || (!initialQuery && !initialFocus)) return
+    input.focus()
+    input.setSelectionRange(input.value.length, input.value.length)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // An inline palette isn't a modal: the provider skips back-button history for it
   const registerInlineOmnibar = ctx?.registerInlineOmnibar
@@ -481,29 +461,7 @@ export function Omnibar({
     return () => observer.disconnect()
   }, [isOpen, hasMoreLocal, results.length])
 
-  // The omnibar's own modifier bindings (⌘K) close it again. Provider hotkeys are paused while it's open, so the
-  // toggle action can't. Plain-key bindings are left alone: they're typed into the query.
-  const closeCombos = useMemo(() => (getActionBindings(keymap).get(ACTION_OMNIBAR) ?? [])
-    .filter(b => !isSequence(b))
-    .map(b => parseHotkeyString(b)[0])
-    .filter(c => c.modifiers.ctrl || c.modifiers.meta), [keymap])
-
-  // Global Escape / ⌘K handler to close omnibar (works even if input loses focus)
-  useEffect(() => {
-    if (!isOpen) return
-
-    const handleGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' || closeCombos.some(c => combinationsMatch(eventToCombination(e), c))) {
-        e.preventDefault()
-        e.stopPropagation()
-        close()
-      }
-    }
-
-    // Use capture phase to catch ESC before other handlers
-    document.addEventListener('keydown', handleGlobalKeyDown, true)
-    return () => document.removeEventListener('keydown', handleGlobalKeyDown, true)
-  }, [isOpen, close, closeCombos])
+  useOmnibarCloseKeys(isOpen, keymap, close)
 
   // Escape swallowed by an extension (Vimium) blurs the input instead; close then too. Inline closes on any blur.
   useCloseOnFocusLoss(isOpen && !inline, containerRef, close, inputRef)

@@ -1,5 +1,6 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react'
 import { useMaybeHotkeysContext } from './HotkeysProvider'
+import { preloadModals } from './lazyModals'
 import { SearchIcon } from './SearchTrigger'
 
 export interface SpeedDialTooltipProps {
@@ -219,8 +220,13 @@ export function SpeedDial({
         [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
         [horizontalProp]: `${horizontalVal}px`,
       }}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setIsHovered(true) }}
+      onPointerEnter={(e) => {
+        preloadModals()
+        if (e.pointerType === 'mouse') setIsHovered(true)
+      }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') setIsHovered(false) }}
+      onPointerDown={preloadModals}
+      onFocus={preloadModals}
     >
       {/* DOM order = visual bottom-to-top via column-reverse */}
 

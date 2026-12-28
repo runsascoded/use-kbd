@@ -102,6 +102,8 @@ export interface UseOmnibarOptions {
    * `isEnabled` is ref-backed, so its changes don't otherwise trigger a recompute.
    */
   refreshKey?: unknown
+  /** The query to start with, e.g. what was typed before the omnibar's code loaded */
+  initialQuery?: string
 }
 
 export interface UseOmnibarResult {
@@ -229,10 +231,11 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
     recentActionIds = [],
     isEnabled,
     refreshKey,
+    initialQuery = '',
   } = options
 
   const [isOpen, setIsOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [selectedIndex, setSelectedIndex] = useState(0)
   // Per-endpoint pagination state
   const [endpointStates, setEndpointStates] = useState<Map<string, EndpointState>>(new Map())

@@ -25,8 +25,8 @@
     "src/styles.css"
   ],
   "scripts": {
-    "build": "tsup",
-    "check:dist": "node scripts/check-dist-imports.mjs",
+    "build": "rm -rf dist && tsup",
+    "check:dist": "node scripts/check-dist-imports.mjs && node scripts/check-lazy-bodies.mjs",
     "dev": "tsup --watch",
     "test": "pnpm -C site test",
     "lint": "eslint src"

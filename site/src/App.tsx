@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import {
   HotkeysProvider,
   LookupModal,
+  type ModalPreload,
   Omnibar,
   SequenceModal,
   useAction,
@@ -24,6 +25,11 @@ import { SearchBoxDemo } from './routes/SearchBoxDemo'
 import { CmdkDemo } from './routes/CmdkDemo'
 import { LibraryActionsDemo } from './routes/LibraryActionsDemo'
 import { SiteSearchDemo } from './routes/SiteSearchDemo'
+
+// `?preload=idle|intent|none`: when the modals' bodies load (e2e checks they're lazy)
+const PRELOADS: ModalPreload[] = ['idle', 'intent', 'none']
+const preloadParam = new URLSearchParams(window.location.search).get('preload')
+const PRELOAD = PRELOADS.find(p => p === preloadParam)
 
 // Routes that render their own palette instead of the global <Omnibar>
 const OWN_PALETTE_ROUTES = ['/omnibar-links', '/slide-search', '/search-box', '/cmdk', '/site-search']
@@ -150,6 +156,7 @@ export default function App() {
         config={{
           storageKey: 'use-kbd-demo',
           sequenceTimeout: Infinity,
+          ...PRELOAD && { preload: PRELOAD },
           // The app's changes to a library's actions (the /library-actions demo's stand-in)
           actions: {
             'demo-lib:reset': { defaultBindings: ['shift+r'], label: 'Reset pager' },

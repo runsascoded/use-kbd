@@ -1,11 +1,10 @@
 import { ComponentType, createContext, Fragment, MouseEvent, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { ACTION_MODAL, ACTION_MODE_PREFIX, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT } from './constants'
+import { ACTION_MODE_PREFIX, DEFAULT_SEQUENCE_TIMEOUT } from './constants'
 import { dbg } from './debug'
 import { useMaybeHotkeysContext } from './HotkeysProvider'
 import { renderModifierIcons, renderKeyContent } from './KeyElements'
 import { Left, Right, Up, Down, ArrowsMove, ArrowsDpad, ArrowsDouble } from './KeyIcons'
 import type { KeyIconProps } from './KeyIcons'
-import { useAction } from './useAction'
 import { useHotkeys } from './useHotkeys'
 import { useRecordHotkey } from './useRecordHotkey'
 import { findConflicts, formatBinding, formatCombination, getActionBindings, parseHotkeyString, parseKeySeq } from './utils'
@@ -256,6 +255,12 @@ export interface ShortcutsModalProps {
     importInputRef: React.RefObject<HTMLInputElement>
     handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   }) => ReactNode
+}
+
+/** The shell (`ShortcutsModal` in `lazyModals.tsx`) owns the open state and the trigger action. */
+export type ShortcutsModalBodyProps = Omit<ShortcutsModalProps, 'isOpen' | 'onClose' | 'defaultBinding'> & {
+  isOpen: boolean
+  onClose: () => void
 }
 
 export interface ShortcutsModalRenderProps {
@@ -1465,7 +1470,8 @@ function ModesSection({ modeGroups, modes, editable, allowNewModes, registry, ac
   )
 }
 
-export function ShortcutsModal({
+/** The shortcuts modal's body: loaded on demand by `ShortcutsModal` (`lazyModals.tsx`). */
+export function ShortcutsModalBody({
   keymap: keymapProp,
   defaults: defaultsProp,
   labels: labelsProp,
@@ -1473,9 +1479,8 @@ export function ShortcutsModal({
   groups: groupNamesProp,
   groupOrder,
   groupRenderers,
-  isOpen: isOpenProp,
-  onClose: onCloseProp,
-  defaultBinding = '?',
+  isOpen,
+  onClose,
   editable: editableProp = false,
   userModes: userModesProp,
   onBindingChange,
@@ -1494,7 +1499,7 @@ export function ShortcutsModal({
   TooltipComponent: TooltipComponentProp = DefaultTooltip,
   arrowIcon: arrowIconProp,
   footerContent,
-}: ShortcutsModalProps) {
+}: ShortcutsModalBodyProps) {
   // Try to get context (returns null if not within HotkeysProvider)
   const ctx = useMaybeHotkeysContext()
 
@@ -1633,10 +1638,6 @@ export function ShortcutsModal({
     }
   }, [handleImport])
 
-  const [internalIsOpen, setInternalIsOpen] = useState(false)
-  // Use prop, then context, then internal state
-  const isOpen = isOpenProp ?? ctx?.isModalOpen ?? internalIsOpen
-
   // Editing state - use key-based tracking (not index-based)
   const [editingAction, setEditingAction] = useState<string | null>(null)
   const [editingKey, setEditingKey] = useState<string | null>(null)
@@ -1668,7 +1669,6 @@ export function ShortcutsModal({
   const actionBindings = useMemo(() => getActionBindings(keymap), [keymap])
 
   const close = useCallback(() => {
-    setInternalIsOpen(false)
     setEditingAction(null)
     setEditingKey(null)
     setAddingAction(null)
@@ -1681,31 +1681,10 @@ export function ShortcutsModal({
     arrowGroupEditRef.current = null
     setArrowGroupEditState(null)
     setArrowGroupActiveKeys(null)
-    // Use prop callback, then context, then nothing
-    if (onCloseProp) {
-      onCloseProp()
-    } else if (ctx?.closeModal) {
-      ctx.closeModal()
-    }
-  }, [onCloseProp, ctx])
+    onClose()
+  }, [onClose])
 
   // Note: Browser back button handling is centralized in HotkeysProvider
-
-  // Register the shortcuts modal trigger action
-  useAction(ACTION_MODAL, {
-    label: 'Show shortcuts',
-    group: ctx?.builtinGroup ?? DEFAULT_BUILTIN_GROUP,
-    defaultBindings: defaultBinding ? [defaultBinding] : [],
-    sortOrder: 0,
-    protected: true, // Prevent users from removing the only way to edit shortcuts
-    handler: useCallback(() => {
-      if (ctx) {
-        ctx.toggleModal()
-      } else {
-        setInternalIsOpen(prev => !prev)
-      }
-    }, [ctx]),
-  })
 
   // Check if a new binding would conflict
   const checkConflict = useCallback((newKey: string, forAction: string): string[] | null => {
@@ -2152,7 +2131,7 @@ export function ShortcutsModal({
     addingAction,
   }), [renderCell, renderEditableKbd, renderAddButton, startEditingBinding, startAddingBinding, removeBinding, isRecording, editingAction, editingKey, addingAction])
 
-  // Register Escape to close modal (trigger is handled via useAction)
+  // Register Escape to close modal (the trigger action is the shell's)
   useHotkeys(
     { escape: 'closeShortcuts' },
     { closeShortcuts: close },

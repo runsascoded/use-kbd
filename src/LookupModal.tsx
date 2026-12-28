@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ACTION_LOOKUP } from './constants'
 import { useHotkeysContext } from './HotkeysProvider'
 import { renderKeySeq, renderSeqElem } from './KeyElements'
-import { useAction } from './useAction'
 import { useCloseOnFocusLoss } from './useCloseOnFocusLoss'
 import { useParamEntry } from './useParamEntry'
 import type { HotkeySequence, KeyCombination, KeySeq } from './types'
@@ -26,37 +24,15 @@ export interface LookupModalProps {
   defaultBinding?: string
 }
 
-/**
- * Modal for browsing and looking up keyboard shortcuts by typing key sequences.
- *
- * Unlike SequenceModal (which auto-executes when a complete sequence is entered),
- * LookupModal lets you browse all available shortcuts and select one to execute.
- *
- * - Press keys to filter to matching sequences
- * - Use arrow keys to navigate results
- * - Press Enter to execute selected action
- * - Press Escape to close or clear filter
- * - Press Backspace to remove last key from filter
- */
-export function LookupModal({ defaultBinding = 'meta+shift+k' }: LookupModalProps = {}) {
+/** The lookup modal's body: loaded on demand by `LookupModal` (`lazyModals.tsx`), which owns the trigger action. */
+export function LookupModalBody() {
   const {
-    builtinGroup,
     isLookupOpen,
     lookupInitialKeys,
     closeLookup,
-    toggleLookup,
     registry,
     executeAction,
   } = useHotkeysContext()
-
-  // Register the lookup modal trigger action
-  useAction(ACTION_LOOKUP, {
-    label: 'Key lookup',
-    group: builtinGroup,
-    sortOrder: 2,
-    defaultBindings: defaultBinding ? [defaultBinding] : [],
-    handler: useCallback(() => toggleLookup(), [toggleLookup]),
-  })
 
   // Internal pending keys state (separate from global)
   const [pendingKeys, setPendingKeys] = useState<HotkeySequence>([])

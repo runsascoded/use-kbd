@@ -508,6 +508,7 @@ Wrap your app to enable the hotkeys system:
   disableConflicts: false,    // Disable keys with multiple actions (default: false)
   enableOnTouch: false,       // Enable hotkeys on touch devices (default: false)
   builtinGroup: 'Meta',       // Group name for built-in actions (default: 'Meta')
+  preload: 'idle',            // When the modals' code loads: 'idle' (default), 'intent' or 'none'; see below
   actions: {                  // Change or drop actions registered elsewhere, e.g. by libraries
     'file-tree:next-page': { defaultBindings: ['n'], group: 'Tree' },
     'file-tree:debug': false,
@@ -518,6 +519,16 @@ Wrap your app to enable the hotkeys system:
 ```
 
 Note: Modal/omnibar trigger bindings are configured via component props (`defaultBinding`), not provider config.
+
+#### Modals load on demand <a id="lazy-modals"></a>
+
+`<ShortcutsModal>`, `<Omnibar>` and `<LookupModal>` render a small shell where you put them, which registers the modal's hotkey and knows whether it's open. The rest of each modal (the list and binding editor, the search and results, the lookup) is a separate file of the ESM build, so your bundler keeps it out of your app's first chunk: about 60 KB minified (16 KB gzipped) for an app that renders all three. Each loads when its modal first opens, or earlier, per `preload`:
+
+- `'idle'` (default): after the page's first paint, when the browser is idle, or earlier on intent.
+- `'intent'`: when the user hovers or focuses the `<SpeedDial>`, or presses the first key of a modal's binding (e.g. `Meta`, for `⌘K`).
+- `'none'`: when the modal first opens; it may take a moment to appear.
+
+A modal opened before its code arrives shows its backdrop (the omnibar: its input, so the first keys typed aren't lost) until it does. `<Omnibar inline>` and a shortcuts modal left open (restored on reload) load at once. The CommonJS build (`require`) is still one file.
 
 ### `<ShortcutsModal>`
 
