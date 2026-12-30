@@ -55,3 +55,70 @@
   }
 }
 
+
+// `/speed-dial`: things the dial keeps clear of
+.demo-bottom-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-secondary);
+
+  // The slider gets a row of its own, reaching the corner
+  label {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input[type='range'] {
+    flex: 1;
+  }
+}
+
+.demo-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+}
+
+.demo-banner {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  max-width: 320px;
+  padding: 12px 16px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-secondary);
+  cursor: pointer;
+}
+
+.demo-corner-widget {
+  position: fixed;
+  right: 12px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+}
+
+// Above the dial's footprint, from its clearance variable
+.demo-corner-widget-lifted {
+  bottom: var(--speed-dial-clear-bottom, 12px);
+}
+
+// In the corner, under the dial; it tucks (`avoid`)
+.demo-corner-widget-avoided {
+  bottom: 12px;
+}

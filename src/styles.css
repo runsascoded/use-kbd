@@ -2028,7 +2028,8 @@ mark.kbd-omnibar-match {
     background-color 200ms ease,
     color 200ms ease,
     opacity 200ms ease,
-    border-color 200ms ease;
+    border-color 200ms ease,
+    transform 200ms ease;
 }
 
 .kbd-speed-dial-chevron:hover {
@@ -2092,6 +2093,131 @@ mark.kbd-omnibar-match {
   width: 20px;
   height: 20px;
   font-size: 11px;
+}
+
+/* Tucked: the FAB slides off its screen edge, and a tab at the edge takes its place */
+.kbd-speed-dial-tucked {
+  min-width: var(--kbd-speed-dial-size);
+  min-height: var(--kbd-speed-dial-size);
+}
+
+.kbd-speed-dial-tucked > .kbd-speed-dial-primary,
+.kbd-speed-dial-tucked > .kbd-speed-dial-chevron {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--kbd-speed-dial-offset, 20px) + 100% + 16px));
+}
+
+.kbd-speed-dial-tucked > .kbd-speed-dial-chevron {
+  right: calc((var(--kbd-speed-dial-size) - var(--kbd-speed-dial-size-sm)) / 2);
+  bottom: calc(var(--kbd-speed-dial-size) + var(--kbd-speed-dial-gap));
+}
+
+.kbd-speed-dial-left.kbd-speed-dial-tucked > .kbd-speed-dial-primary,
+.kbd-speed-dial-left.kbd-speed-dial-tucked > .kbd-speed-dial-chevron {
+  right: auto;
+  left: 0;
+  transform: translateX(calc(-1 * (var(--kbd-speed-dial-offset, 20px) + 100% + 16px)));
+}
+
+.kbd-speed-dial-left.kbd-speed-dial-tucked > .kbd-speed-dial-chevron {
+  left: calc((var(--kbd-speed-dial-size) - var(--kbd-speed-dial-size-sm)) / 2);
+}
+
+/* The tab's tap target is 44px square, at the screen edge; its handle is smaller */
+.kbd-speed-dial-tab {
+  position: absolute;
+  right: calc(-1 * var(--kbd-speed-dial-offset, 20px));
+  bottom: calc((var(--kbd-speed-dial-size) - 44px) / 2);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kbd-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  animation: kbd-speed-dial-tab-in 200ms ease both;
+}
+
+.kbd-speed-dial-left .kbd-speed-dial-tab {
+  right: auto;
+  left: calc(-1 * var(--kbd-speed-dial-offset, 20px));
+  justify-content: flex-start;
+}
+
+.kbd-speed-dial-tab:focus {
+  outline: none;
+}
+
+.kbd-speed-dial-tab-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 36px;
+  background-color: var(--kbd-speed-dial-primary-bg);
+  color: var(--kbd-speed-dial-primary-color);
+  border: 1px solid var(--kbd-border);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  opacity: 0.85;
+  transition:
+    width 150ms ease,
+    opacity 150ms ease;
+}
+
+.kbd-speed-dial-left .kbd-speed-dial-tab-handle {
+  border-right: 1px solid var(--kbd-border);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.kbd-speed-dial-tab-pill { width: 8px; }
+.kbd-speed-dial-tab-caret { width: 20px; }
+.kbd-speed-dial-tab-dots { width: 14px; }
+
+.kbd-speed-dial-tab-handle svg {
+  height: 14px;
+  width: auto;
+}
+
+.kbd-speed-dial-tab:hover .kbd-speed-dial-tab-handle,
+.kbd-speed-dial-tab:focus-visible .kbd-speed-dial-tab-handle,
+.kbd-speed-dial-tab[aria-expanded='true'] .kbd-speed-dial-tab-handle {
+  opacity: 1;
+}
+
+.kbd-speed-dial-tab:hover .kbd-speed-dial-tab-pill,
+.kbd-speed-dial-tab:focus-visible .kbd-speed-dial-tab-pill {
+  width: 12px;
+}
+
+.kbd-speed-dial-tab:focus-visible .kbd-speed-dial-tab-handle {
+  outline: 2px solid var(--kbd-accent);
+  outline-offset: 1px;
+}
+
+@keyframes kbd-speed-dial-tab-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kbd-speed-dial-primary,
+  .kbd-speed-dial-chevron,
+  .kbd-speed-dial-action,
+  .kbd-speed-dial-tab,
+  .kbd-speed-dial-tab-handle {
+    transition: none;
+    animation: none;
+  }
 }
 
 @keyframes kbd-speed-dial-pop-in {

@@ -886,9 +886,23 @@ An action runs its `onClick`, follows its `href`, or runs a registered action by
 A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.
 
 It reports what happens in it, and can let the app hold its state ([speed dial demo]):
-- `onOpenChange(open, reason)`: each time it would open or close, with why: `'chevron'`, `'long-press'`, `'hover'`, `'action'`, `'outside'` or `'escape'`.
+- `onOpenChange(open, reason)`: each time it would open or close, with why: `'chevron'`, `'long-press'`, `'hover'`, `'action'`, `'outside'`, `'escape'` or `'tab'` (its tucked form's tab).
 - `onAction(key, event)`: each action run, the built-in Shortcuts one (`_kbd_shortcuts`) included.
 - `open`: set it to hold the dial's state in the app. The dial then only asks to change, via `onOpenChange`. An `open` it didn't ask for stays until it's closed, as if pinned. `defaultOpen` sets the initial state when the dial holds its own.
+
+#### Staying out of the way
+
+The dial keeps clear of what shares its corner ([speed dial demo]):
+- **Clearance variables.** It publishes its footprint on `:root` as `--speed-dial-clear-bottom` and `--speed-dial-clear-right` (or `-top` / `-left`, for its corner): its offset, size and safe-area inset, plus 8px. Lift what shares the corner with them, e.g. `.maplibregl-ctrl-bottom-right { margin-bottom: var(--speed-dial-clear-bottom, 0px) }`. They describe the full button even while it's tucked, so layout built on them never makes it tuck.
+- **Tucking.** While an element to avoid overlaps it, it slides off its screen edge and leaves a tab: a small handle (`tabHandle`: `'pill'`, `'caret'` or `'dots'`) with a 44px tap target. Clicking the tab opens the menu, search first. It comes back when nothing overlaps it. Register elements with `useSpeedDialAvoid(ref)`, the `data-speed-dial-avoid` attribute (for DOM not rendered through React), or `avoid` selectors (for third-party widgets: `avoid={['.maplibregl-ctrl-bottom-right']}`). `useSpeedDialHidden(active)` tucks it for other reasons (a drawing mode, fullscreen). `:root`'s `data-speed-dial-form` is `fab` or `tab`.
+
+```tsx
+function ColorPanel() {
+  const ref = useRef<HTMLDivElement>(null)
+  useSpeedDialAvoid(ref)  // on a phone, where it reaches the corner, the dial tucks while it's open
+  return <div ref={ref} className="color-panel">…</div>
+}
+```
 
 Pass `TooltipRenderer` (`{ title, anchor }`) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does.
 

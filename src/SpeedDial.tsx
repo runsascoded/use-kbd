@@ -2,6 +2,7 @@ import { type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type Mous
 import { useMaybeHotkeysContext } from './HotkeysProvider'
 import { preloadModals } from './lazyModals'
 import { SearchIcon } from './SearchTrigger'
+import { type ViewportBox, useSpeedDialTuck } from './speedDialAvoid'
 
 export interface SpeedDialTooltipProps {
   /** Tooltip text */
@@ -24,6 +25,11 @@ export type SpeedDialOpenReason =
   | 'outside'
   /** Escape, with focus in the dial */
   | 'escape'
+  /** The tab (its tucked form) was clicked */
+  | 'tab'
+
+/** What the tucked dial's tab shows at the screen edge (its tap target is larger) */
+export type SpeedDialTabHandle = 'pill' | 'caret' | 'dots'
 
 export interface SpeedDialAction {
   /** Unique key for React rendering */
@@ -95,7 +101,17 @@ export interface SpeedDialProps {
   /** Called when any action runs (the built-in Shortcuts one included, key
    *  `_kbd_shortcuts`), after its own handler and before the dial collapses */
   onAction?: (key: string, event: ReactMouseEvent<HTMLElement>) => void
+  /** Selectors for elements to keep clear of, e.g. third-party widgets
+   *  (`['.maplibregl-ctrl-bottom-right']`): while one overlaps the dial, it
+   *  tucks into a tab at its screen edge. See also `useSpeedDialAvoid`,
+   *  `data-speed-dial-avoid` and `useSpeedDialHidden`. */
+  avoid?: string[]
+  /** What the tucked dial's tab shows (default 'pill') */
+  tabHandle?: SpeedDialTabHandle
 }
+
+/** Space past the FAB that the clearance variables include */
+const CLEARANCE_GAP = 8
 
 /** How the dial is open, beyond `open` itself */
 interface DialFacts {
@@ -123,6 +139,19 @@ function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
     >
       <path d={d} />
     </svg>
+  )
+}
+
+function TabHandle({ kind, side }: { kind: SpeedDialTabHandle; side: 'left' | 'right' }) {
+  return (
+    <span className={`kbd-speed-dial-tab-handle kbd-speed-dial-tab-${kind}`} aria-hidden>
+      {kind === 'caret' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d={side === 'right' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} />
+      </svg>}
+      {kind === 'dots' && <svg viewBox="0 0 8 24" fill="currentColor">
+        <circle cx="4" cy="5" r="2" /><circle cx="4" cy="12" r="2" /><circle cx="4" cy="19" r="2" />
+      </svg>}
+    </span>
   )
 }
 
@@ -158,6 +187,8 @@ export function SpeedDial({
   onOpenChange,
   closeOnAction = true,
   onAction,
+  avoid,
+  tabHandle = 'pill',
 }: SpeedDialProps) {
   const ctx = useMaybeHotkeysContext()
   const controlled = openProp !== undefined
@@ -179,6 +210,78 @@ export function SpeedDial({
   const containerRef = useRef<HTMLDivElement>(null)
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
   const chevronRef = useRef<HTMLButtonElement>(null)
+  const tabRef = useRef<HTMLButtonElement>(null)
+
+  const verticalProp = position?.top != null ? 'top' : 'bottom'
+  const verticalVal = position?.top ?? position?.bottom ?? 20
+  const horizontalProp = position?.left != null ? 'left' : 'right'
+  const horizontalVal = position?.left ?? position?.right ?? 20
+
+  // The FAB's footprint (primary button and chevron, collapsed), in the
+  // viewport: what elements to avoid are checked against, and what the
+  // clearance variables publish. Tucking doesn't change it.
+  const [box, setBox] = useState<ViewportBox | null>(null)
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    const primary = primaryBtnRef.current
+    if (!container || !primary) return
+    const measure = () => {
+      const root = document.documentElement
+      const vw = root.clientWidth
+      const vh = root.clientHeight
+      const cs = getComputedStyle(container)
+      const chevron = chevronRef.current
+      const w = Math.max(primary.offsetWidth, chevron?.offsetWidth ?? 0)
+      const h = primary.offsetHeight + (chevron
+        ? (parseFloat(cs.rowGap) || 0) + chevron.offsetHeight + parseFloat(getComputedStyle(chevron).marginBottom)
+        : 0)
+      const v = parseFloat(cs[verticalProp])
+      const hz = parseFloat(cs[horizontalProp])
+      const top = verticalProp === 'bottom' ? vh - v - h : v
+      const left = horizontalProp === 'right' ? vw - hz - w : hz
+      const next = { top, left, bottom: top + h, right: left + w }
+      setBox(prev => prev && prev.top === next.top && prev.left === next.left && prev.bottom === next.bottom && prev.right === next.right ? prev : next)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(primary)
+    if (chevronRef.current) ro.observe(chevronRef.current)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [verticalProp, verticalVal, horizontalProp, horizontalVal, chevronMode, ctx])
+
+  const tucked = useSpeedDialTuck(box, avoid)
+
+  // Clearance variables, for apps to lift what shares the corner
+  useEffect(() => {
+    if (!box) return
+    const root = document.documentElement
+    const vw = root.clientWidth
+    const vh = root.clientHeight
+    const vars: [string, number][] = [
+      [`--speed-dial-clear-${verticalProp}`, verticalProp === 'bottom' ? vh - box.top : box.bottom],
+      [`--speed-dial-clear-${horizontalProp}`, horizontalProp === 'right' ? vw - box.left : box.right],
+    ]
+    for (const [name, px] of vars) root.style.setProperty(name, `${px + CLEARANCE_GAP}px`)
+    return () => { for (const [name] of vars) root.style.removeProperty(name) }
+  }, [box, verticalProp, horizontalProp])
+
+  useEffect(() => {
+    if (!ctx) return
+    const root = document.documentElement
+    root.dataset.speedDialForm = tucked ? 'tab' : 'fab'
+    return () => { delete root.dataset.speedDialForm }
+  }, [tucked, ctx])
+
+  // Focus on the FAB as it tucks moves to the tab, which takes its place
+  useEffect(() => {
+    if (!tucked) return
+    const active = document.activeElement
+    if (active && (active === primaryBtnRef.current || active === chevronRef.current)) tabRef.current?.focus()
+  }, [tucked])
 
   const openOf = ({ pinned, hovered, hoverBlocked }: DialFacts) => openProp ?? (pinned || (hovered && !hoverBlocked))
   const isExpanded = openOf(facts)
@@ -234,7 +337,7 @@ export function SpeedDial({
   useEffect(() => { latest.current = { currentOpen, change } })
 
   /** Where focus goes when the dial closes around it */
-  const focusHome = () => (chevronRef.current ?? primaryBtnRef.current)?.focus()
+  const focusHome = () => (tabRef.current ?? chevronRef.current ?? primaryBtnRef.current)?.focus()
 
   // A pointer down outside closes it
   useEffect(() => {
@@ -321,13 +424,10 @@ export function SpeedDial({
 
   if (!ctx) return null
 
-  const verticalProp = position?.top != null ? 'top' : 'bottom'
-  const verticalVal = position?.top ?? position?.bottom ?? 20
-  const horizontalProp = position?.left != null ? 'left' : 'right'
-  const horizontalVal = position?.left ?? position?.right ?? 20
-
   const containerClasses = ['kbd-speed-dial']
   if (isExpanded) containerClasses.push('kbd-speed-dial-expanded')
+  if (tucked) containerClasses.push('kbd-speed-dial-tucked')
+  if (horizontalProp === 'left') containerClasses.push('kbd-speed-dial-left')
   if (chevronMode === 'badge') containerClasses.push('kbd-speed-dial-badge-mode')
   if (className) containerClasses.push(className)
 
@@ -346,7 +446,17 @@ export function SpeedDial({
     })
   }
 
-  const allSecondaryActions = [...builtinActions, ...(actions ?? [])]
+  // Tucked, the menu leads with what the primary button does
+  const searchAction: SpeedDialAction[] = tucked ? [{
+    key: '_kbd_search',
+    label: ariaLabel,
+    icon: primaryIcon ?? <SearchIcon className="kbd-speed-dial-icon" />,
+    onClick: handlePrimaryClick,
+  }] : []
+  const allSecondaryActions = [...searchAction, ...builtinActions, ...(actions ?? [])]
+  // Tucked, the FAB is off-screen: out of the focus order and the accessibility tree
+  const fabHidden = tucked ? { tabIndex: -1, 'aria-hidden': true } : {}
+  const tabTitle = 'Search and actions'
 
   return (
     <div
@@ -356,10 +466,12 @@ export function SpeedDial({
         position: 'fixed',
         [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
         [horizontalProp]: `${horizontalVal}px`,
-      }}
+        '--kbd-speed-dial-offset': `${horizontalVal}px`,
+      } as React.CSSProperties}
       onPointerEnter={(e) => {
         preloadModals()
-        if (e.pointerType === 'mouse') handlePointerEnter()
+        // Tucked, it opens only from its tab, not on a mouse passing the screen edge
+        if (e.pointerType === 'mouse' && !tucked) handlePointerEnter()
       }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') handlePointerLeave() }}
       onPointerDown={preloadModals}
@@ -368,10 +480,28 @@ export function SpeedDial({
     >
       {/* DOM order = visual bottom-to-top via column-reverse */}
 
+      {/* Tucked: a tab at the screen edge, in the FAB's place */}
+      {tucked && (
+        <button
+          ref={tabRef}
+          type="button"
+          className="kbd-speed-dial-tab"
+          onClick={() => change(!currentOpen(), 'tab')}
+          aria-label={tabTitle}
+          aria-expanded={isExpanded}
+          title={TooltipRenderer ? undefined : tabTitle}
+          onMouseEnter={TooltipRenderer ? (e) => setTooltip({ key: 'tab', title: tabTitle, anchor: e.currentTarget }) : undefined}
+          onMouseLeave={TooltipRenderer ? () => setTooltip(null) : undefined}
+        >
+          <TabHandle kind={tabHandle} side={horizontalProp} />
+        </button>
+      )}
+
       {/* Primary button (bottom) */}
       <button
         ref={primaryBtnRef}
         type="button"
+        {...fabHidden}
         className="kbd-speed-dial-primary"
         onClick={handlePrimaryClick}
         aria-label={ariaLabel}
@@ -389,6 +519,7 @@ export function SpeedDial({
           <button
             ref={chevronRef}
             type="button"
+            {...fabHidden}
             className={chevronClasses.join(' ')}
             onClick={handleChevronClick}
             aria-label={chevronTitle}

@@ -1,7 +1,35 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { MdAdd, MdArrowDownward, MdRestartAlt } from 'react-icons/md'
-import { useAction } from 'use-kbd'
-import type { SpeedDialAction, SpeedDialOpenReason } from 'use-kbd'
+import { SPEED_DIAL_AVOID_ATTR, useAction, useSpeedDialAvoid, useSpeedDialHidden } from 'use-kbd'
+import type { SpeedDialAction, SpeedDialOpenReason, SpeedDialTabHandle } from 'use-kbd'
+
+type CornerWidget = 'none' | 'lifted' | 'avoided'
+
+/** A panel across the bottom of the screen, like a plot's color editor on a phone; it keeps the dial clear */
+function BottomPanel({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useSpeedDialAvoid(ref)
+  const [hue, setHue] = useState(200)
+  return (
+    <div ref={ref} className="demo-bottom-panel" data-testid="panel">
+      <label>
+        Hue <input type="range" min={0} max={360} value={hue} onChange={e => setHue(+e.target.value)} data-testid="hue" />
+      </label>
+      <span className="demo-swatch" style={{ background: `hsl(${hue} 70% 50%)` }} />
+      <button onClick={onClose}>Close the panel</button>
+    </div>
+  )
+}
+
+/** Plain DOM (not React's) that marks itself with `data-speed-dial-avoid` */
+function addBanner() {
+  const el = document.createElement('div')
+  el.className = 'demo-banner'
+  el.setAttribute(SPEED_DIAL_AVOID_ATTR, '')
+  el.textContent = 'A banner added without React (data-speed-dial-avoid). Click to remove it.'
+  el.addEventListener('click', () => el.remove())
+  document.body.append(el)
+}
 import { FloatingControls } from '../components/FloatingControls'
 
 /**
@@ -15,6 +43,11 @@ export function SpeedDialDemo() {
   const [controlled, setControlled] = useState(false)
   const [grant, setGrant] = useState(true)
   const [open, setOpen] = useState(false)
+  const [panel, setPanel] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [widget, setWidget] = useState<CornerWidget>('none')
+  const [tabHandle, setTabHandle] = useState<SpeedDialTabHandle>('pill')
+  useSpeedDialHidden(hidden)
 
   // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
   useAction('demo:count', {
@@ -61,12 +94,41 @@ export function SpeedDialDemo() {
       <ol data-testid="events">
         {events.map((event, i) => <li key={i}>{event}</li>)}
       </ol>
+      <h2>Staying out of the way</h2>
+      <p>
+        While something it should keep clear of overlaps it, the dial tucks into a tab at the screen edge; tapping the tab opens its menu, search first. It comes back when nothing overlaps it.
+      </p>
+      <p>
+        <button onClick={() => setPanel(p => !p)}>{panel ? 'Close' : 'Open'} the panel</button> (<code>useSpeedDialAvoid</code>){' '}
+        <button onClick={addBanner}>Add a banner</button> (plain DOM, <code>data-speed-dial-avoid</code>){' '}
+        <label><input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} /> Hide it (<code>useSpeedDialHidden</code>)</label>
+      </p>
+      <p>
+        <label style={{ marginRight: 12 }}>A corner widget:{' '}
+          <select value={widget} onChange={e => setWidget(e.target.value as CornerWidget)} data-testid="widget">
+            <option value="none">none</option>
+            <option value="lifted">lifted by the clearance variables</option>
+            <option value="avoided">in the corner; the dial avoids it (avoid)</option>
+          </select>
+        </label>
+        <label>The tab's handle:{' '}
+          <select value={tabHandle} onChange={e => setTabHandle(e.target.value as SpeedDialTabHandle)} data-testid="tab-handle">
+            <option value="pill">pill</option>
+            <option value="caret">caret</option>
+            <option value="dots">dots</option>
+          </select>
+        </label>
+      </p>
       <p id="bottom" style={{ marginTop: '150vh' }}>The bottom of the page.</p>
+      {panel && <BottomPanel onClose={() => setPanel(false)} />}
+      {widget !== 'none' && <div className={`demo-corner-widget demo-corner-widget-${widget}`} data-testid="corner-widget">Corner widget</div>}
       <FloatingControls
         actions={actions}
         closeOnAction={closeOnAction}
         onOpenChange={onOpenChange}
         onAction={key => log(`action: ${key}`)}
+        avoid={widget === 'avoided' ? ['.demo-corner-widget'] : undefined}
+        tabHandle={tabHandle}
         {...controlled && { open }}
       />
     </div>

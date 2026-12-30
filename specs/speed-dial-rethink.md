@@ -110,3 +110,15 @@ Detect overlap with an `IntersectionObserver` whose `rootMargin` shrinks the vie
 
 - **path:** registers the year-colors panel with `useSpeedDialAvoid` (or the attribute). On a phone, opening it tucks the dial; closing it brings the dial back.
 - **Map apps:** use the clearance variables for map controls in the dial's corner, or `rest="tab"` for full-screen maps.
+
+## Status
+
+**Part 2, phase 1 (done):** clearance variables, the tab form, and tucking.
+- `useSpeedDialAvoid(ref)`, `data-speed-dial-avoid` (`SPEED_DIAL_AVOID_ATTR`) and the `avoid` prop tuck it while an element overlaps its FAB footprint; `useSpeedDialHidden(active)` tucks it outright. Overlap comes from an `IntersectionObserver` whose root margin is the footprint; registered and marked elements are found again (at most once a frame) by a `MutationObserver`.
+- The tab: a `<button>` (`aria-label` "Search and actions", `aria-expanded`) at the screen edge, 44px square, with a `tabHandle` of `'pill'` (default), `'caret'` or `'dots'`. Clicking it opens the menu (reason `'tab'`) with search first. Hovering it doesn't open the menu. Focus on the FAB as it tucks moves to the tab; the tucked FAB is `tabindex=-1` and `aria-hidden`.
+- `:root` gets `--speed-dial-clear-{bottom,right}` (or `top` / `left`, for its corner) and `data-speed-dial-form`.
+- Reduced motion: no slide.
+- Demo: `/speed-dial`, "Staying out of the way". e2e: `site/e2e/speed-dial-avoid.spec.ts`.
+- `useSpeedDialAvoid` takes no policy yet; `'move'` comes with phase 2.
+
+**Next:** phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Part 1's research is in progress.
