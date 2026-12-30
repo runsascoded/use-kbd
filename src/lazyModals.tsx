@@ -234,14 +234,14 @@ export function Omnibar(props: OmnibarProps) {
   const Body = useLazyBody(omnibarBody, mounted, ctx?.preload ?? 'idle', ctx?.registry.keymap, ACTION_OMNIBAR)
 
   // Typed into the placeholder input before the body loaded; the body starts from it
-  const [draft, setDraft] = useState({ query: '', focused: false })
+  const [draft, setDraft] = useState<OmnibarDraft>(EMPTY_DRAFT)
   const close = useCallback(() => {
-    setDraft({ query: '', focused: false })
+    setDraft(EMPTY_DRAFT)
     if (onCloseProp) onCloseProp()
     else ctx?.closeOmnibar()
   }, [onCloseProp, ctx])
 
-  if (Body && mounted) return <Body {...props} initialQuery={draft.query} initialFocus={draft.focused} />
+  if (Body && mounted) return <Body {...props} initialQuery={draft.query} initialFocus={draft.focused} initialSubmit={draft.submit ?? undefined} />
   if (!(isOpen || inline) || children) return null
   return (
     <OmnibarPlaceholder
@@ -254,6 +254,16 @@ export function Omnibar(props: OmnibarProps) {
     />
   )
 }
+
+/** What was typed into the omnibar's placeholder input, for its body to start from */
+interface OmnibarDraft {
+  query: string
+  focused: boolean
+  /** An Enter pressed there (with its modifiers), for the body to run once it mounts; dropped if more was typed after it */
+  submit: KeyboardEvent | null
+}
+
+const EMPTY_DRAFT: OmnibarDraft = { query: '', focused: false, submit: null }
 
 /** The default omnibar's input, without the search: shown until the body loads, so the first keys typed aren't lost. */
 function OmnibarPlaceholder({
@@ -270,7 +280,7 @@ function OmnibarPlaceholder({
   isOpen: boolean
   keymap: HotkeyMap
   query: string
-  setDraft: (update: (draft: { query: string, focused: boolean }) => { query: string, focused: boolean }) => void
+  setDraft: (update: (draft: OmnibarDraft) => OmnibarDraft) => void
   close: () => void
 }) {
   // Closes as the body would: on Escape or ⌘K anywhere, or when an extension swallows Escape and blurs the input
@@ -286,7 +296,13 @@ function OmnibarPlaceholder({
         type="text"
         className="kbd-omnibar-input"
         value={query}
-        onChange={e => { const { value } = e.target; setDraft(d => ({ ...d, query: value })) }}
+        onChange={e => { const { value } = e.target; setDraft(d => ({ ...d, query: value, submit: null })) }}
+        onKeyDown={e => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+          e.preventDefault()
+          const { nativeEvent } = e
+          setDraft(d => ({ ...d, submit: nativeEvent }))
+        }}
         onFocus={() => setDraft(d => ({ ...d, focused: true }))}
         onBlur={() => setDraft(d => ({ ...d, focused: false }))}
         placeholder={placeholder}

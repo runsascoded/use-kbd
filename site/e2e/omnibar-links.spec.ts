@@ -24,6 +24,8 @@ test.describe('Demo navigation links', () => {
     })
     await page.goto('/table')
     await page.locator('.kbd-speed-dial-primary').click()
+    // Results show once the omnibar's body has loaded (until then, its placeholder input)
+    await expect(page.locator('.kbd-omnibar-result').first()).toBeVisible()
     await page.locator('.kbd-omnibar-input').fill('Canvas')
   })
 
@@ -59,7 +61,8 @@ test.describe('Omnibar links', () => {
     })
     await page.goto('/omnibar-links')
     await page.getByRole('button', { name: 'Open palette' }).click()
-    await expect(page.locator('.kbd-omnibar-input')).toBeVisible()
+    // Results show once the omnibar's body has loaded (until then, its placeholder input)
+    await expect(page.locator('.kbd-omnibar-result').first()).toBeVisible()
   })
 
   test('link rows use neutral text and a configurable subtle indicator', async ({ page }) => {

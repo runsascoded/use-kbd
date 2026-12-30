@@ -172,6 +172,8 @@ export interface OmnibarRenderProps {
 export type OmnibarBodyProps = OmnibarProps & {
   initialQuery?: string
   initialFocus?: boolean
+  /** An Enter pressed in the placeholder input: run the selected result, with its modifiers, once mounted */
+  initialSubmit?: globalThis.KeyboardEvent
 }
 
 /** The omnibar's body: loaded on demand by `Omnibar` (`lazyModals.tsx`). */
@@ -197,6 +199,7 @@ export function OmnibarBody({
   inline = false,
   initialQuery,
   initialFocus,
+  initialSubmit,
 }: OmnibarBodyProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -300,6 +303,16 @@ export function OmnibarBody({
     if (!input || (!initialQuery && !initialFocus)) return
     input.focus()
     input.setSelectionRange(input.value.length, input.value.length)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Enter was pressed before the body loaded: run the result it would have,
+  // once (StrictMode mounts effects twice)
+  const submitted = useRef(false)
+  useEffect(() => {
+    if (!initialSubmit || submitted.current) return
+    submitted.current = true
+    execute(undefined, undefined, initialSubmit)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

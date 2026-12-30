@@ -115,6 +115,46 @@ test.describe('Modal bodies load on demand', () => {
     await expect(omnibarInput(page)).toBeFocused()
   })
 
+  test('Enter pressed before the omnibar body loads runs the top result once it does', async ({ page }) => {
+    const release = await holdOmnibarBody(page)
+    await page.goto('/?preload=none')
+    await expect(page.locator('.kbd-speed-dial-primary')).toBeVisible()
+    await page.locator('body').click({ position: { x: 10, y: 10 } })
+    await page.keyboard.press('Meta+k')
+    await page.keyboard.type('canvas')
+    await page.keyboard.press('Enter')
+    await expect(omnibarInput(page)).toHaveValue('canvas')
+    release()
+    await expect(page).toHaveURL('/canvas')
+    await expect(page.locator('.kbd-omnibar')).toHaveCount(0)
+  })
+
+  test("…with its modifiers: ⌘Enter opens the top result in a new tab", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true })
+      // Record new-tab links instead of following them
+      const opened: string[][] = []
+      Object.assign(window, { __opened: opened })
+      document.addEventListener('click', event => {
+        const link = event.target
+        if (link instanceof HTMLAnchorElement && link.target === '_blank') {
+          opened.push([link.getAttribute('href') ?? '', link.target, link.rel])
+          event.preventDefault()
+        }
+      }, true)
+    })
+    const release = await holdOmnibarBody(page)
+    await page.goto('/omnibar-links?preload=none')
+    await page.getByRole('button', { name: 'Open palette' }).click()
+    await page.keyboard.type('Link without handler')
+    await page.keyboard.press('Meta+Enter')
+    release()
+    await expect(page.locator('.kbd-omnibar')).toHaveCount(0)
+    expect(await page.evaluate(() => Reflect.get(window, '__opened'))).toEqual([
+      ['/omnibar-links?arrived=1', '_blank', 'noopener'],
+    ])
+  })
+
   for (const [how, close] of [
     ['⌘K', (page: Page) => page.keyboard.press('Meta+k')],
     ['Escape', (page: Page) => page.keyboard.press('Escape')],
