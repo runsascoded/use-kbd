@@ -111,6 +111,64 @@ Detect overlap with an `IntersectionObserver` whose `rootMargin` shrinks the vie
 - **path:** registers the year-colors panel with `useSpeedDialAvoid` (or the attribute). On a phone, opening it tucks the dial; closing it brings the dial back.
 - **Map apps:** use the clearance variables for map controls in the dial's corner, or `rest="tab"` for full-screen maps.
 
+## Part 1: findings and recommendation (for the maintainer)
+
+Researched 2026-12-30: the dial's code, the kits' docs and source (MUI, PrimeReact, Ant Design, Mantine, Radix, React Aria, Ark UI, noVNC and Kasm's fork), and every app under `~/c` that uses the dial.
+
+### Recommendations
+
+1. **Where it lives: keep it in `use-kbd` for now, but keep its core free of use-kbd.** From scratch, I'd make it its own package in this repo, with use-kbd as an adapter. The mechanics (clearance, tucking, dragging, the tab) are general, and a site without hotkeys could want them. But all 20 consumers use use-kbd and keep its search as the primary button, so a second package would cost packaging, publishing and dist branches for no consumer yet.
+   - Inside use-kbd, the dial's own parts already stand alone: `speedDialAvoid.ts` has no use-kbd imports, and every source file is its own ESM entry, so apps that don't render the dial don't load it.
+   - What ties it to use-kbd: the primary button (`openOmnibar`), the Shortcuts button (`openModal`), `actionId` (`executeAction`, plus the registry for labels) and `preloadModals`.
+   - Next step: split `SpeedDial` into a core that takes a `primary` action, plus use-kbd's `SpeedDial`, which fills in those four. Moving the core out later then costs consumers nothing, as long as use-kbd keeps exporting `SpeedDial` and the `.kbd-speed-dial*` classes stay. Five apps' e2e tests select on those classes, so they're public API.
+2. **UI kits: build on none, and copy MUI's accessibility model.** No kit handles overlap, reader dragging or an edge form. Those only appear in tools: noVNC, the Next.js DevTools badge, the Vercel Toolbar, AssistiveTouch.
+   - Wrapping a kit would add our first runtime dependency. Mantine 9 needs React ^19.2, and PrimeReact 11 needs React 19 under a non-MIT license; both would narrow the React ≥18 peer range. MUI brings Emotion, antd CSS-in-JS and about 48 dependencies. Each kit also owns positioning and styling.
+   - A headless primitive just for the menu isn't worth it either. Radix's menu opens on pointerdown and is modal, which fights hover-to-open. React Aria's dependency graph is large. `@floating-ui/react`, the interactions package, is no longer maintained.
+   - What to take from MUI: `aria-haspopup`, `aria-expanded` and `aria-controls` on the trigger (the chevron and the tab); a `menu` role with `aria-orientation`; arrow keys moving between actions; Escape returning focus (we have this). This is a small follow-up.
+   - What to take from noVNC for phase 3: a drag threshold (10px × devicePixelRatio), snapping by zone with faint hints at the other edges, and a hit area larger than the handle on coarse pointers. Unlike noVNC, the handle should be a real button that arrow keys can move, as React Aria's `useMove` does.
+3. **Follow-ups the inventory suggests, by how many apps they'd help:**
+   - **Corner conflicts (12 of 20).** This is Part 2, and apps it fixes are waiting:
+     - njt's `useClearOfSpeedDial` is a hand-built version of tucking. It hides the dial while it overlaps a watched element, using scroll, resize and ResizeObserver.
+     - ctbk lifts the dial's `position` by a panel's reported height.
+     - disky, crashes, path and 380nwk moved their own UI to the lower left.
+     - Nothing handles img-voronoi's control panel, discord-agent's search panel, disky's help card on phones, or elvis's `ModeIndicator`.
+     - **use-kbd's own `ModeIndicator` defaults to the dial's exact spot,** so it should keep clear of the dial by default.
+   - **A built-in tooltip (13 of 20 use native `title`; 7 bring a renderer, always placed left).** The dial sits fixed in a corner, so a tooltip beside it needs no positioning library. `TooltipRenderer` stays as the override.
+   - **Showing an `actionId` action's binding in its tooltip.** Seven apps type their hotkeys into labels ("Cycle theme (Shift+T)").
+   - **`closeOnAction` in the 0.15 release notes, prominently.** 16 of 20 apps put a theme cycler in the dial, so each needs `keepOpen` when it upgrades. None is on 0.14 yet.
+   - **`external` defaulting by origin.** It now defaults to true for any `href`. jc-taxes' internal "Browse the data" and "Back to the map" links open new tabs because its own action type has no `external`. A cross-origin test would fix that.
+   - **Default contrast.** hbt and njt make the badge chevron bigger and more opaque with an identical override. path overrides `--kbd-bg` because the primary button "reads as invisible" on its dark page. No app uses the `--kbd-speed-dial-*` variables.
+   - **Ordering the built-in Shortcuts button.** jc-taxes and mortgage-viz turn it off and re-add it, to change its order and icon.
+   - **Pages contributing actions.** Nine apps wrap the dial (AppSpeedDial, MapSpeedDial, SiteKbd, …), mainly to pass in theme state and per-page actions. A `useSpeedDialActions(actions)` registry would replace most of those wrappers.
+   - **Hiding for captures (7 apps, `?clean` / og).** Conditional rendering already does this. Only path uses CSS (`display: none !important`). Nothing is needed here.
+
+### Inventory (main checkouts)
+
+| App | use-kbd | In the dial, besides search and Shortcuts | Overrides, workarounds |
+|---|---|---|---|
+| 380nwk | dist 0.13 | theme (emoji), audience cycler, GitHub ("GH") | badge; moved `ModeIndicator` to the lower left on `/cams` |
+| awair | 0.12 | GitHub, sign-in, theme | tk tooltip; phone content padding "to scroll above the FAB" |
+| cdf | 0.12 | GitHub, theme | badge; own floating-ui tooltip; `ariaLabel` says what search covers; hidden with `?clean` |
+| disky | dist 0.13 | GitHub, per-page toggles, URL params, theme | tk tooltip; mounted per page with `extra` actions; 3 panels moved to the lower left; help card under the dial on phones |
+| crashes | 0.12 | GitHub, theme | its theme toggle folded in after colliding; map links moved to the lower left |
+| ctbk | dist 0.12 | GitHub, theme; on `/stations`: Home, map tiles | own floating-ui tooltip; `position` lifted by panel + dock height; hidden on 2 routes and in captures; e2e asserts no overlap |
+| electeds | 0.12 | GitHub, theme | badge; a second search button in the header |
+| hbt | dist 0.13 (0.14 in `wt/deck-map`) | GitHub, theme (synthetic Shift+T), button text toggle | badge enlarged by CSS; tk tooltip; `?clean` |
+| ht | 0.13 | theme, HCCS, GitHub | badge; `?clean`; footer repeats the links |
+| njt | 0.12 | GitHub, theme (synthetic Shift+T) | badge enlarged (same CSS as hbt); tk tooltip; `useClearOfSpeedDial` hides it over the replay's controls |
+| path | dist 0.13 | theme, button text toggle, `/live`, HCCS, GitHub | badge; tk tooltip with an arrow; four CSS overrides (visibility on dark, SVG shrink, link color, `?clean`); attribution moved to the lower left |
+| jc-taxes | dist 0.13 | own Shortcuts button, theme, page links, Bluesky, GitHub | rendered inline in the map's bottom bar (`position: relative !important`); internal links open new tabs |
+| geo-sankey | 0.12 | GitHub, theme | |
+| discord-agent | dist 0.12 | (none) | search panel runs under it |
+| elvis | dist 0.10 | GitHub | `ModeIndicator` in the same spot |
+| MarinMat | 0.12 | theme, GitHub | `position` 16/16; theme toggle folded in |
+| qr | 0.13 | GitHub | |
+| img-voronoi | 0.12 | GitHub | hidden with `#embed`; control panel runs under it |
+| mortgage-viz | 0.12 | theme, own Shortcuts button, GitHub | |
+| watchy | 0.12 | theme, GitHub | badge |
+
+Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`, and its README's "keeps one mounted" note predates the per-button remount. file-tree's help FAB and apvd's own FAB sit elsewhere because "lower-right is where a SpeedDial goes".
+
 ## Status
 
 **Part 2, phase 1 (done):** clearance variables, the tab form, and tucking.
@@ -121,4 +179,4 @@ Detect overlap with an `IntersectionObserver` whose `rootMargin` shrinks the vie
 - Demo: `/speed-dial`, "Staying out of the way". e2e: `site/e2e/speed-dial-avoid.spec.ts`.
 - `useSpeedDialAvoid` takes no policy yet; `'move'` comes with phase 2.
 
-**Next:** phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Part 1's research is in progress.
+**Next:** phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Part 1's recommendation (above) awaits the maintainer.
