@@ -42,6 +42,8 @@ test.describe('preview pane (`renderPreview` + `<ResultPreview>`) in the search 
     await input(page).click()
     await input(page).fill('key')
     await expect(selectedLabel(page)).toHaveText('Key lookup')
+    // The docs endpoint's results arrive after the actions'; wait for them, or the arrows count from a shorter list
+    await expect(page.locator('.kbd-omnibar-dropdown .kbd-omnibar-result-label', { hasText: 'Rotating API keys' })).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('ArrowDown')
