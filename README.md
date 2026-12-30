@@ -135,6 +135,7 @@ function Dashboard() {
 [URL params demo]: https://kbd.rbw.sh/url-params
 [library actions demo]: https://kbd.rbw.sh/library-actions
 [search box demo]: https://kbd.rbw.sh/search-box
+[speed dial demo]: https://kbd.rbw.sh/speed-dial
 [details demo]: https://kbd.rbw.sh/search-box?details=context
 [preview demo]: https://kbd.rbw.sh/search-box?preview
 [site search demo]: https://kbd.rbw.sh/site-search
@@ -873,9 +874,17 @@ Floating action button (FAB) with expandable secondary actions. Opens the omniba
 <SpeedDial
   actions={[
     { key: 'github', label: 'GitHub', icon: <GitHubIcon />, href: 'https://github.com/...' },
+    { key: 'theme', label: 'Cycle theme', icon: <ThemeIcon />, onClick: cycleTheme, keepOpen: true },
   ]}
 />
 ```
+
+A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.
+
+It reports what happens in it, and can let the app hold its state ([speed dial demo]):
+- `onOpenChange(open, reason)`: each time it would open or close, with why: `'chevron'`, `'long-press'`, `'hover'`, `'action'`, `'outside'` or `'escape'`.
+- `onAction(key, event)`: each action run, the built-in Shortcuts one (`_kbd_shortcuts`) included.
+- `open`: set it to hold the dial's state in the app. The dial then only asks to change, via `onOpenChange`. An `open` it didn't ask for stays until it's closed, as if pinned. `defaultOpen` sets the initial state when the dial holds its own.
 
 Pass `TooltipRenderer` (`{ title, anchor }`) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does.
 

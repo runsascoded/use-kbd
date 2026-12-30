@@ -1,5 +1,7 @@
 # SpeedDial: open state and events
 
+Status: done (see "As built" at the end).
+
 From hbt (hudson-transit), whose speed dial gained a "Sources & credits" action that scrolls the page to its footer.
 
 ## Why
@@ -84,3 +86,31 @@ Exact assertions on the state after each step, in the style of the existing `sit
 ## hbt, once it lands
 
 Bump hbt's `use-kbd` pin, and mark `theme` and `controls` `keepOpen`. "Sources & credits" then closes the dial as it scrolls, with no app code.
+
+## As built
+
+**API** as above, except that `SpeedDialOpenReason` has no `'prop'`: a reason the dial never passes would only add a dead case to an app's `switch`. Exported from `use-kbd`. An action's link (`href`) now also gets `onClick`; it calls the action's own `onClick` (if any), then `onAction`, then closes the dial, and the link is still followed.
+
+**The chevron of a hover-opened dial pins it** (as before this change), rather than closing it; clicking a pinned dial's chevron closes it. A mouse user who reaches for the chevron finds the dial already open on hover: toggling it closed would undo what they meant. Pinning doesn't change `open`, so it reports nothing. The chevron's label says what a click will do: "Expand actions" closed, "Keep actions open" hover-opened, "Collapse actions" pinned. So the "click the chevron: open, reason `chevron`" test presses Enter on the focused chevron, and the touch test taps it.
+
+**State.** The dial keeps four facts: pinned, hovered, hover-blocked (closed with the mouse still over it), and, controlled, why it last asked to open. Uncontrolled, `open` is pinned, or hovered and not blocked. Controlled, `open` is the prop. An `open` the app grants to a hover request closes when the mouse leaves. Any other `open` (asked for by the chevron or a long-press, or set by the app on its own) is pinned. A close with the mouse over the dial blocks hovering until the mouse leaves.
+
+Two details came out of the e2e tests:
+- **Handlers read the facts from a ref,** written as each event happens, not from the last render. A click that lands before React renders the hover before it (`pointerenter` isn't a discrete event) otherwise saw the dial still closed and reported a second `open`.
+  - Controlled, the dial can't know whether the app has granted a request it hasn't rendered yet. So such a click asks again (`open (hover)`, then `open (chevron)`), and the dial ends up pinned, which is what the click meant.
+- **A `pointerenter` is a fresh entry: it clears the block.** When an action under the mouse unmounts, Chrome sends the dial no `pointerleave`, but it sends a `pointerenter` when the mouse comes back. Without this, the block stayed on and hovering never reopened the dial.
+
+**Beyond the spec:**
+- An action run from the keyboard (`click` with `detail` 0) that closes the dial hands focus to the chevron (the primary button in `chevronMode="none"`), since the focused action unmounts. Mouse and touch clicks don't move focus.
+- An action's tooltip (`TooltipRenderer`) is cleared when the dial closes, since its button unmounts without a `mouseleave`.
+- Outside presses are detected with `pointerdown` (one event for mouse and touch) instead of `mousedown` + `touchstart`.
+
+**Site:** a new `/speed-dial` demo has an event log, `closeOnAction` and controlled toggles, and "grants its requests" (off: the app ignores them). Its actions are "Count" (`keepOpen`), "Reset the count", and a link to `#bottom`. `FloatingControls` takes `SpeedDialProps`, with a page's actions placed below the site's. The site's theme cycler is `keepOpen`, so the GitHub link closes the dial.
+
+**Tests:**
+- `site/e2e/speed-dial-events.spec.ts`, 11 tests: 9 with a mouse and keyboard, 2 on a Pixel 7. The Pixel 7 tests cover a long-press (sent with CDP `Input.dispatchTouchEvent`), tapping an action, tapping the chevron, and tapping outside. Each asserts the full event log.
+- Reintroducing each bug fails its test: handlers reading the last render's state, no fresh-entry unblock, and no block on close.
+- `speed-dial-tooltip.spec.ts` now expects the hover-opened chevron's label "Keep actions open".
+
+**Compatibility:** `closeOnAction` defaults to true, so this goes in the next release's notes: actions now close the dial, so mark repeat-use actions `keepOpen`. The README documents it. The hbt follow-up (pin bump; `keepOpen` on `theme` and `controls`) is hbt's.
+

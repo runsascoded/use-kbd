@@ -30,7 +30,8 @@ test('each SpeedDial tooltip sits beside its own button', async ({ page }) => {
   }
   expect(seen).toEqual([
     'Open command palette',
-    'Collapse actions',
+    // Hover-opened: clicking it pins the dial open
+    'Keep actions open',
     'Theme: System (light)',
     'View source on GitHub',
     'Shortcuts',

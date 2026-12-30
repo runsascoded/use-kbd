@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { FaGithub } from 'react-icons/fa'
 import { MdBrightnessAuto, MdLightMode, MdDarkMode } from 'react-icons/md'
 import { SpeedDial } from 'use-kbd'
-import type { SpeedDialAction } from 'use-kbd'
+import type { SpeedDialAction, SpeedDialProps } from 'use-kbd'
 import { useTheme } from '../contexts/ThemeContext'
 import { SpeedDialTooltip } from './SpeedDialTooltip'
 
@@ -23,7 +23,8 @@ function ThemeIcon({ theme }: { theme: string }) {
   }
 }
 
-export function FloatingControls() {
+/** The site's speed dial; a page can add `actions` (below the site's) and set its other props. */
+export function FloatingControls({ actions: pageActions = [], ...props }: SpeedDialProps = {}) {
   const { theme, setTheme, resolvedTheme } = useTheme()
   const location = useLocation()
 
@@ -50,8 +51,9 @@ export function FloatingControls() {
       label: `Theme: ${themeLabel}`,
       icon: <ThemeIcon theme={theme} />,
       onClick: cycleTheme,
+      keepOpen: true,
     },
   ]
 
-  return <SpeedDial actions={actions} TooltipRenderer={SpeedDialTooltip} />
+  return <SpeedDial actions={[...pageActions, ...actions]} TooltipRenderer={SpeedDialTooltip} {...props} />
 }

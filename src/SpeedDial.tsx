@@ -1,4 +1,4 @@
-import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react'
+import { type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMaybeHotkeysContext } from './HotkeysProvider'
 import { preloadModals } from './lazyModals'
 import { SearchIcon } from './SearchTrigger'
@@ -9,6 +9,21 @@ export interface SpeedDialTooltipProps {
   /** The anchor element to position relative to */
   anchor: HTMLElement
 }
+
+/** Why the dial opened or closed (`SpeedDialProps.onOpenChange`) */
+export type SpeedDialOpenReason =
+  /** The chevron (or badge) was clicked */
+  | 'chevron'
+  /** The primary button was long-pressed */
+  | 'long-press'
+  /** A mouse entered or left the dial */
+  | 'hover'
+  /** An action ran (`closeOnAction`) */
+  | 'action'
+  /** A pointer went down outside the dial */
+  | 'outside'
+  /** Escape, with focus in the dial */
+  | 'escape'
 
 export interface SpeedDialAction {
   /** Unique key for React rendering */
@@ -23,6 +38,9 @@ export interface SpeedDialAction {
   href?: string
   /** Open link in new tab (defaults to true for links) */
   external?: boolean
+  /** Stay open after this action runs, whatever `closeOnAction` says: for an
+   *  action used several times in a row, like a theme cycler */
+  keepOpen?: boolean
 }
 
 export interface SpeedDialProps {
@@ -56,6 +74,34 @@ export interface SpeedDialProps {
    *  (as `@floating-ui/react`'s `useFloating({ elements: { reference } })`
    *  does). */
   TooltipRenderer?: ComponentType<SpeedDialTooltipProps>
+  /** Whether the dial is expanded. Set it to control the dial; leave it unset
+   *  (and use `defaultOpen`) to let it keep its own state. Controlled, the
+   *  dial only asks to change, via `onOpenChange`; an `open` it didn't ask for
+   *  stays until closed, as if pinned with the chevron. */
+  open?: boolean
+  /** Uncontrolled: whether it starts expanded (default false) */
+  defaultOpen?: boolean
+  /** Called whenever the dial would open or close, with why. Uncontrolled, it
+   *  has already changed; controlled, it's the app's to change. */
+  onOpenChange?: (open: boolean, reason: SpeedDialOpenReason) => void
+  /** Collapse once an action runs (default true). An action's own `keepOpen`
+   *  overrides it. */
+  closeOnAction?: boolean
+  /** Called when any action runs (the built-in Shortcuts one included, key
+   *  `_kbd_shortcuts`), after its own handler and before the dial collapses */
+  onAction?: (key: string, event: ReactMouseEvent<HTMLElement>) => void
+}
+
+/** How the dial is open, beyond `open` itself */
+interface DialFacts {
+  /** Open until closed: by the chevron, a long-press, `defaultOpen`, or an `open` the app set on its own */
+  pinned: boolean
+  /** A mouse is over it (which holds it open, unless `hoverBlocked`) */
+  hovered: boolean
+  /** Closed with the mouse still over it: hovering doesn't reopen it until the mouse leaves */
+  hoverBlocked: boolean
+  /** Controlled: why it last asked to open, so that an `open` granted to a hover still closes when the mouse leaves */
+  openRequest: SpeedDialOpenReason | null
 }
 
 function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
@@ -102,34 +148,102 @@ export function SpeedDial({
   className,
   chevronMode = 'separate',
   TooltipRenderer,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  closeOnAction = true,
+  onAction,
 }: SpeedDialProps) {
   const ctx = useMaybeHotkeysContext()
-  const [isSticky, setIsSticky] = useState(false)
-  const [isHovered, setIsHovered] = useState(false)
+  const controlled = openProp !== undefined
+  const [facts, setFacts] = useState<DialFacts>(() => ({
+    pinned: openProp ?? defaultOpen,
+    hovered: false,
+    hoverBlocked: false,
+    openRequest: null,
+  }))
+  // Handlers read and write the latest facts here: events can arrive before
+  // React renders the previous one's (e.g. a click right after the hover).
+  const factsRef = useRef(facts)
+  const update = useCallback((patch: Partial<DialFacts>) => {
+    factsRef.current = { ...factsRef.current, ...patch }
+    setFacts(factsRef.current)
+  }, [])
   // `key`: one renderer per button (see `TooltipRenderer`)
   const [tooltip, setTooltip] = useState<{ key: string; title: string; anchor: HTMLElement } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
+  const chevronRef = useRef<HTMLButtonElement>(null)
 
-  const isExpanded = isSticky || isHovered
+  const openOf = ({ pinned, hovered, hoverBlocked }: DialFacts) => openProp ?? (pinned || (hovered && !hoverBlocked))
+  const isExpanded = openOf(facts)
+  /** Whether it's open, as of the latest events */
+  const currentOpen = () => openOf(factsRef.current)
 
-  // Click-outside to clear sticky
+  const [prevExpanded, setPrevExpanded] = useState(isExpanded)
+  if (isExpanded !== prevExpanded) {
+    setPrevExpanded(isExpanded)
+    // Its actions unmount without a mouseleave
+    if (!isExpanded && tooltip?.key.startsWith('action:')) setTooltip(null)
+  }
+
+  // Controlled: an `open` it asked for on hover closes when the mouse leaves;
+  // any other is pinned. A close with the mouse over it blocks hovering.
+  const prevOpenProp = useRef(openProp)
+  useLayoutEffect(() => {
+    if (openProp === prevOpenProp.current) return
+    prevOpenProp.current = openProp
+    if (openProp === undefined) return
+    const { openRequest, hovered } = factsRef.current
+    update(openProp ? { pinned: openRequest !== 'hover' } : { pinned: false, hoverBlocked: hovered })
+  }, [openProp, update])
+
+  /** Open or close it, for `reason` (not hovering): uncontrolled, change the state; controlled, only ask */
+  const change = (next: boolean, reason: SpeedDialOpenReason) => {
+    if (next === currentOpen()) return
+    if (controlled) update({ openRequest: next ? reason : null })
+    // A mouse still over it mustn't reopen it at once
+    else update(next ? { pinned: true } : { pinned: false, hoverBlocked: factsRef.current.hovered })
+    onOpenChange?.(next, reason)
+  }
+
+  const handlePointerEnter = () => {
+    const was = currentOpen()
+    // A fresh entry, even if the last leave was missed (it is, when the action
+    // under the mouse unmounts)
+    update({ hovered: true, hoverBlocked: false })
+    if (was) return
+    if (controlled) update({ openRequest: 'hover' })
+    onOpenChange?.(true, 'hover')
+  }
+
+  const handlePointerLeave = () => {
+    const was = currentOpen()
+    const { pinned } = factsRef.current
+    update({ hovered: false, hoverBlocked: false, openRequest: null })
+    if (was && !pinned) onOpenChange?.(false, 'hover')
+  }
+
+  // For listeners outside React's events
+  const latest = useRef({ currentOpen, change })
+  useEffect(() => { latest.current = { currentOpen, change } })
+
+  /** Where focus goes when the dial closes around it */
+  const focusHome = () => (chevronRef.current ?? primaryBtnRef.current)?.focus()
+
+  // A pointer down outside closes it
   useEffect(() => {
-    if (!isSticky) return
-    const handler = (e: MouseEvent | TouchEvent) => {
+    if (!isExpanded) return
+    const handler = (e: PointerEvent) => {
       const target = e.target as Node
       if (!document.contains(target)) return
       if (containerRef.current && !containerRef.current.contains(target)) {
-        setIsSticky(false)
+        latest.current.change(false, 'outside')
       }
     }
-    document.addEventListener('mousedown', handler)
-    document.addEventListener('touchstart', handler)
-    return () => {
-      document.removeEventListener('mousedown', handler)
-      document.removeEventListener('touchstart', handler)
-    }
-  }, [isSticky])
+    document.addEventListener('pointerdown', handler)
+    return () => document.removeEventListener('pointerdown', handler)
+  }, [isExpanded])
 
   // Long-press on primary button (non-passive touch)
   useEffect(() => {
@@ -143,7 +257,8 @@ export function SpeedDial({
       longPressFired = false
       timer = setTimeout(() => {
         longPressFired = true
-        setIsSticky(s => !s)
+        const { currentOpen, change } = latest.current
+        change(!currentOpen(), 'long-press')
       }, longPressDuration)
     }
     const onTouchEnd = (e: TouchEvent) => {
@@ -173,14 +288,30 @@ export function SpeedDial({
     }
   }, [longPressDuration])
 
-  const handlePrimaryClick = useCallback(() => {
-    if (!ctx) return
-    ctx.openOmnibar()
-  }, [ctx])
+  const handlePrimaryClick = () => ctx?.openOmnibar()
 
-  const handleChevronClick = useCallback(() => {
-    setIsSticky(s => !s)
-  }, [])
+  const handleChevronClick = () => {
+    // Opened by hovering: keep it open after the mouse leaves
+    if (currentOpen() && !factsRef.current.pinned) update({ pinned: true })
+    else change(!currentOpen(), 'chevron')
+  }
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || !currentOpen()) return
+    e.preventDefault()
+    e.stopPropagation()
+    focusHome()
+    change(false, 'escape')
+  }
+
+  const runAction = (action: SpeedDialAction, e: ReactMouseEvent<HTMLElement>) => {
+    action.onClick?.()
+    onAction?.(action.key, e)
+    if (!closeOnAction || action.keepOpen) return
+    // Activated by keyboard (`detail` 0): keep focus in the dial as the action unmounts
+    if (e.detail === 0 && containerRef.current?.contains(document.activeElement)) focusHome()
+    change(false, 'action')
+  }
 
   if (!ctx) return null
 
@@ -195,7 +326,7 @@ export function SpeedDial({
   if (className) containerClasses.push(className)
 
   const chevronClasses = ['kbd-speed-dial-chevron']
-  if (isSticky) chevronClasses.push('kbd-speed-dial-sticky')
+  if (isExpanded && facts.pinned) chevronClasses.push('kbd-speed-dial-sticky')
   if (chevronMode === 'badge') chevronClasses.push('kbd-speed-dial-badge')
 
   // Built-in shortcuts action
@@ -222,11 +353,12 @@ export function SpeedDial({
       }}
       onPointerEnter={(e) => {
         preloadModals()
-        if (e.pointerType === 'mouse') setIsHovered(true)
+        if (e.pointerType === 'mouse') handlePointerEnter()
       }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setIsHovered(false) }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') handlePointerLeave() }}
       onPointerDown={preloadModals}
       onFocus={preloadModals}
+      onKeyDown={handleKeyDown}
     >
       {/* DOM order = visual bottom-to-top via column-reverse */}
 
@@ -246,9 +378,10 @@ export function SpeedDial({
 
       {/* Chevron toggle (above primary) */}
       {chevronMode !== 'none' && (() => {
-        const chevronTitle = isExpanded ? 'Collapse actions' : 'Expand actions'
+        const chevronTitle = !isExpanded ? 'Expand actions' : facts.pinned ? 'Collapse actions' : 'Keep actions open'
         return (
           <button
+            ref={chevronRef}
             type="button"
             className={chevronClasses.join(' ')}
             onClick={handleChevronClick}
@@ -277,6 +410,7 @@ export function SpeedDial({
               key={action.key}
               className={cls}
               href={action.href}
+              onClick={e => runAction(action, e)}
               aria-label={action.label}
               {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               {...tipProps}
@@ -290,7 +424,7 @@ export function SpeedDial({
             key={action.key}
             type="button"
             className={cls}
-            onClick={action.onClick}
+            onClick={e => runAction(action, e)}
             aria-label={action.label}
             {...tipProps}
           >
