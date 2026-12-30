@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MdAdd, MdArrowDownward, MdRestartAlt } from 'react-icons/md'
+import { useAction } from 'use-kbd'
 import type { SpeedDialAction, SpeedDialOpenReason } from 'use-kbd'
 import { FloatingControls } from '../components/FloatingControls'
 
@@ -15,6 +16,14 @@ export function SpeedDialDemo() {
   const [grant, setGrant] = useState(true)
   const [open, setOpen] = useState(false)
 
+  // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
+  useAction('demo:count', {
+    label: 'Count',
+    group: 'Speed dial demo',
+    defaultBindings: ['='],
+    handler: () => setCount(c => c + 1),
+  })
+
   const log = (event: string) => setEvents(es => [...es, event])
   const onOpenChange = (next: boolean, reason: SpeedDialOpenReason) => {
     log(`${next ? 'open' : 'close'} (${reason})`)
@@ -22,7 +31,7 @@ export function SpeedDialDemo() {
   }
 
   const actions: SpeedDialAction[] = [
-    { key: 'count', label: 'Count', icon: <MdAdd />, onClick: () => setCount(c => c + 1), keepOpen: true },
+    { key: 'count', actionId: 'demo:count', icon: <MdAdd />, keepOpen: true },
     { key: 'reset', label: 'Reset the count', icon: <MdRestartAlt />, onClick: () => setCount(0) },
     { key: 'bottom', label: 'Jump to the bottom', icon: <MdArrowDownward />, href: '#bottom', external: false },
   ]
@@ -36,6 +45,7 @@ export function SpeedDialDemo() {
       <ul>
         <li>Hovering opens it until the mouse leaves; its chevron, or a long-press of its search button on a phone, opens it until it's closed. Escape (with focus in it) or a click elsewhere closes it.</li>
         <li>Running an action closes it (<code>closeOnAction</code>), except “Count” and the theme cycler, which are used several times in a row (<code>keepOpen</code>).</li>
+        <li>“Count” and the theme cycler run registered actions (<code>actionId</code>), as their hotkeys (<kbd>=</kbd>, <kbd>⇧T</kbd>) do, and they work on phones too, where hotkeys are off.</li>
         <li>Held by the app (<code>open</code>), it only asks to open or close; here the app grants those requests, or ignores them.</li>
       </ul>
       <p>

@@ -876,10 +876,12 @@ Floating action button (FAB) with expandable secondary actions. Opens the omniba
 <SpeedDial
   actions={[
     { key: 'github', label: 'GitHub', icon: <GitHubIcon />, href: 'https://github.com/...' },
-    { key: 'theme', label: 'Cycle theme', icon: <ThemeIcon />, onClick: cycleTheme, keepOpen: true },
+    { key: 'theme', actionId: 'global:theme', icon: <ThemeIcon />, keepOpen: true },
   ]}
 />
 ```
+
+An action runs its `onClick`, follows its `href`, or runs a registered action by id (`actionId`, through `executeAction`), taking that action's label unless it has its own. Prefer `actionId` to dispatching an action's key: hotkeys are off on touch screens (without `enableOnTouch`), so a synthetic keydown there does nothing.
 
 A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.
 

@@ -25,17 +25,11 @@ function ThemeIcon({ theme }: { theme: string }) {
 
 /** The site's speed dial; a page can add `actions` (below the site's) and set its other props. */
 export function FloatingControls({ actions: pageActions = [], ...props }: SpeedDialProps = {}) {
-  const { theme, setTheme, resolvedTheme } = useTheme()
+  const { theme, resolvedTheme } = useTheme()
   const location = useLocation()
 
   const file = ROUTE_FILES[location.pathname] || 'Home.tsx'
   const githubUrl = `${GITHUB_BASE}/${file}`
-
-  const cycleTheme = () => {
-    if (theme === 'light') setTheme('dark')
-    else if (theme === 'dark') setTheme('system')
-    else setTheme('light')
-  }
 
   const themeLabel = theme === 'system' ? `System (${resolvedTheme})` : theme === 'light' ? 'Light' : 'Dark'
 
@@ -50,7 +44,7 @@ export function FloatingControls({ actions: pageActions = [], ...props }: SpeedD
       key: 'theme',
       label: `Theme: ${themeLabel}`,
       icon: <ThemeIcon theme={theme} />,
-      onClick: cycleTheme,
+      actionId: 'global:theme',
       keepOpen: true,
     },
   ]

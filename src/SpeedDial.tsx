@@ -28,10 +28,15 @@ export type SpeedDialOpenReason =
 export interface SpeedDialAction {
   /** Unique key for React rendering */
   key: string
-  /** Accessible label */
-  label: string
+  /** Accessible label (default: the label of `actionId`'s action) */
+  label?: string
   /** Icon element */
   icon: React.ReactNode
+  /** Run this registered action (`useAction`) when clicked, through
+   *  `executeAction`, as its hotkey would. Unlike dispatching its key, this
+   *  works where hotkeys are off, e.g. on touch screens (without
+   *  `enableOnTouch`). `onClick`, if also given, runs after it. */
+  actionId?: string
   /** Click handler (for button actions) */
   onClick?: () => void
   /** Link href (renders as <a> instead of <button>) */
@@ -305,6 +310,7 @@ export function SpeedDial({
   }
 
   const runAction = (action: SpeedDialAction, e: ReactMouseEvent<HTMLElement>) => {
+    if (action.actionId) ctx?.executeAction(action.actionId)
     action.onClick?.()
     onAction?.(action.key, e)
     if (!closeOnAction || action.keepOpen) return
@@ -399,10 +405,13 @@ export function SpeedDial({
       {/* Secondary actions (above chevron, visible when expanded) */}
       {isExpanded && allSecondaryActions.map(action => {
         const cls = 'kbd-speed-dial-action'
+        const label = action.label
+          ?? (action.actionId && ctx.registry.actions.get(action.actionId)?.config.label)
+          ?? action.key
         const tipProps = TooltipRenderer ? {
-          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => setTooltip({ key: `action:${action.key}`, title: action.label, anchor: e.currentTarget }),
+          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => setTooltip({ key: `action:${action.key}`, title: label, anchor: e.currentTarget }),
           onMouseLeave: () => setTooltip(null),
-        } : { title: action.label }
+        } : { title: label }
         if (action.href) {
           const external = action.external ?? true
           return (
@@ -411,7 +420,7 @@ export function SpeedDial({
               className={cls}
               href={action.href}
               onClick={e => runAction(action, e)}
-              aria-label={action.label}
+              aria-label={label}
               {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               {...tipProps}
             >
@@ -425,7 +434,7 @@ export function SpeedDial({
             type="button"
             className={cls}
             onClick={e => runAction(action, e)}
-            aria-label={action.label}
+            aria-label={label}
             {...tipProps}
           >
             {action.icon}

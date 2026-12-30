@@ -3,7 +3,9 @@ import { test, expect, devices, type Page } from '@playwright/test'
 /**
  * `/speed-dial` logs the dial's `onOpenChange` calls ("open (hover)", "close
  * (action)", …) and `onAction` calls ("action: count") in order. Its actions:
- * "Count" (`keepOpen`), "Reset the count", and a link to `#bottom`.
+ * "Count" (`keepOpen`; the registered action `demo:count`, bound to `=`, run
+ * by `actionId`), "Reset the count", and a link to `#bottom`; then the site's
+ * theme cycler (`keepOpen`, `actionId: 'global:theme'`).
  */
 const events = (page: Page) => page.getByTestId('events').locator('li').allTextContents()
 
@@ -137,6 +139,19 @@ test.describe('SpeedDial open state and events (mouse, keyboard)', () => {
     expect(await events(page)).toEqual(['open (chevron)', 'close (escape)', 'open (chevron)', 'action: reset', 'close (action)'])
   })
 
+  test('an `actionId` action runs the registered action, as its hotkey does, and takes its label', async ({ page }) => {
+    const { chevron, count } = dial(page)
+    await page.keyboard.press('=')
+    await expect(page.getByTestId('count')).toHaveText('1')
+    await chevron.focus()
+    await page.keyboard.press('Enter')
+    // Found by the label of `demo:count`; the dial's action has none of its own
+    await count.click()
+    await expect(page.getByTestId('count')).toHaveText('2')
+    await expectOpen(page, true)
+    expect(await events(page)).toEqual(['open (chevron)', 'action: count'])
+  })
+
   test('a pointer down outside closes it', async ({ page }) => {
     const { chevron } = dial(page)
     await chevron.focus()
@@ -216,6 +231,24 @@ test.describe('SpeedDial open state and events (touch)', () => {
     await reset.tap()
     await expectOpen(page, false)
     expect(await events(page)).toEqual(['open (long-press)', 'action: reset', 'close (action)'])
+  })
+
+  test('tapping an `actionId` action runs it, though hotkeys are off on touch', async ({ page }) => {
+    const { chevron, count } = dial(page)
+    // Without hover, hotkeys are off: the action's key does nothing
+    await page.keyboard.press('=')
+    await chevron.tap()
+    await expectOpen(page, true)
+    await count.tap()
+    await count.tap()
+    await expect(page.getByTestId('count')).toHaveText('2')
+
+    const theme = page.getByRole('button', { name: /^Theme: / })
+    await expect(theme).toHaveAccessibleName(/^Theme: System \((light|dark)\)$/)
+    await theme.tap()
+    await expect(theme).toHaveAccessibleName('Theme: Light')
+    await expectOpen(page, true)
+    expect(await events(page)).toEqual(['open (chevron)', 'action: count', 'action: count', 'action: theme'])
   })
 
   test('tapping the chevron opens it; tapping outside closes it', async ({ page }) => {
