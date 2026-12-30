@@ -7,11 +7,12 @@ import { ACTION_MODE_PREFIX, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT } f
 import { useHotkeys } from './useHotkeys'
 import { useMode } from './useMode'
 import { UrlParamsBuiltin } from './UrlParams'
-import { findConflicts, getSequenceCompletions, searchActions } from './utils'
+import { findConflicts, getSequenceCompletions, parseHotkeyString, searchActions } from './utils'
 import type { ActionPatches, ActionsRegistryValue } from './ActionsRegistry'
 import type { ModesRegistryValue } from './ModesRegistry'
 import type { OmnibarEndpointsRegistryValue } from './OmnibarEndpointsRegistry'
 import type { HotkeySequence, RegisteredMode, UserModeConfig } from './types'
+import type { HotkeyMap } from './useHotkeys'
 
 /**
  * Configuration for the HotkeysProvider.
@@ -177,6 +178,19 @@ const DEFAULT_CONFIG: Required<HotkeysConfig> = {
   urlParams: true,
   actions: {},
   preload: 'idle',
+}
+
+/** The shortcuts modal's keys while it's open: those that scroll it, and Escape (which closes it) */
+const MODAL_KEYS = new Set(['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'pageup', 'pagedown', 'home', 'end', 'space', 'escape'])
+
+/** `keymap` without the bindings that start with one of the modal's keys (unmodified, or ⇧Space) */
+function withoutModalKeys(keymap: HotkeyMap): HotkeyMap {
+  return Object.fromEntries(Object.entries(keymap).filter(([binding]) => {
+    const [first] = parseHotkeyString(binding)
+    if (!first || !MODAL_KEYS.has(first.key)) return true
+    const { ctrl, alt, meta, shift } = first.modifiers
+    return ctrl || alt || meta || (shift && first.key !== 'space')
+  }))
 }
 
 export interface HotkeysProviderProps {
@@ -481,6 +495,14 @@ export function HotkeysProvider({
     return map
   }, [registry.actions, activeMode, modesRegistry])
 
+  // While the shortcuts modal is open, the keys that scroll and close it are its
+  // own, not the page's (e.g. arrows or Escape bound to a table behind it);
+  // other keys it lists still run their actions
+  const hotkeysKeymap = useMemo(
+    () => isModalOpen ? withoutModalKeys(effectiveKeymap) : effectiveKeymap,
+    [isModalOpen, effectiveKeymap],
+  )
+
   // Register hotkeys (enabled unless editing a binding, omnibar, or lookup is open)
   const hotkeysEnabled = isEnabled && !isEditingBinding && !isOmnibarOpen && !isLookupOpen
   dbg.modes('hotkeys %s (editing=%s, omnibar=%s, lookup=%s)', hotkeysEnabled ? 'enabled' : 'disabled', isEditingBinding, isOmnibarOpen, isLookupOpen)
@@ -490,7 +512,7 @@ export function HotkeysProvider({
     cancelSequence,
     timeoutStartedAt: sequenceTimeoutStartedAt,
     sequenceTimeout,
-  } = useHotkeys(effectiveKeymap, handlers, {
+  } = useHotkeys(hotkeysKeymap, handlers, {
     enabled: hotkeysEnabled,
     sequenceTimeout: config.sequenceTimeout,
     isActionEnabled: registry.isActionEnabled,

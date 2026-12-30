@@ -21,52 +21,59 @@ test.describe('Global Features', () => {
     await expect(modal).toBeVisible()
   })
 
-  test('shortcuts modal supports keyboard scrolling (PageDown, arrows)', async ({ page }) => {
+  test('shortcuts modal: its scroll keys and Escape are its own, not the page behind it\'s', async ({ page }) => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
-    // Navigate to table page (has many shortcuts, ensuring modal is scrollable)
+    // The table page binds arrows (row selection), and has many shortcuts (a scrollable modal)
     await page.keyboard.press('g')
     await page.waitForTimeout(100)
     await page.keyboard.press('t')
-    await page.waitForTimeout(500)
     await expect(page).toHaveURL('/table')
+    const rows = page.locator('.data-table tbody tr')
+    await rows.nth(2).click()
+    await expect(rows.nth(2)).toHaveClass(/selected/)
 
-    // Open shortcuts modal
     await page.keyboard.press('?')
-    await page.waitForSelector('.kbd-modal', { timeout: 5000 })
-
     const modal = page.locator('.kbd-modal')
-    await expect(modal).toBeVisible()
+    await expect(modal).toBeFocused()
+    const max = await modal.evaluate(el => el.scrollHeight - el.clientHeight)
+    expect(max).toBeGreaterThan(0)
 
-    // Modal should be focused (scrollTop starts at 0)
-    const scrollBefore = await modal.evaluate(el => el.scrollTop)
-    expect(scrollBefore).toBe(0)
+    /** Press `key`, wait for the (smooth) scroll it starts to settle, and return where it did */
+    const scrollAfter = async (key: string) => {
+      await page.keyboard.press(key)
+      let last = -1
+      await expect.poll(async () => {
+        const top = await modal.evaluate(el => el.scrollTop)
+        const settled = top === last
+        last = top
+        return settled
+      }, { intervals: [150] }).toBe(true)
+      return last
+    }
 
-    // Press PageDown — should scroll the modal
-    await page.keyboard.press('PageDown')
-    await page.waitForTimeout(100)
+    const afterPageDown = await scrollAfter('PageDown')
+    expect(afterPageDown).toBeGreaterThan(0)
+    expect(await scrollAfter('ArrowDown')).toBeGreaterThan(afterPageDown)
+    expect(await scrollAfter('End')).toBe(max)
+    expect(await scrollAfter('PageUp')).toBeLessThan(max)
+    expect(await scrollAfter('Home')).toBe(0)
+    expect(await scrollAfter('Space')).toBeGreaterThan(0)
+    expect(await scrollAfter('ArrowUp')).toBeGreaterThanOrEqual(0)
 
-    const scrollAfterPageDown = await modal.evaluate(el => el.scrollTop)
-    expect(scrollAfterPageDown).toBeGreaterThan(0)
+    // The table's row selection, bound to the arrows, didn't move behind the modal
+    await expect(page.locator('.data-table tbody tr.selected')).toHaveCount(1)
+    await expect(rows.nth(2)).toHaveClass(/selected/)
 
-    // Press ArrowDown — should scroll further
-    await page.keyboard.press('ArrowDown')
-    await page.waitForTimeout(100)
-
-    const scrollAfterArrow = await modal.evaluate(el => el.scrollTop)
-    expect(scrollAfterArrow).toBeGreaterThan(scrollAfterPageDown)
-
-    // Press PageUp — should scroll back toward top
-    await page.keyboard.press('PageUp')
-    await page.waitForTimeout(100)
-
-    const scrollAfterPageUp = await modal.evaluate(el => el.scrollTop)
-    expect(scrollAfterPageUp).toBeLessThan(scrollAfterArrow)
-
-    // Clean up
+    // Escape closes the modal, without also running the table's Escape ("Deselect all")
     await page.keyboard.press('Escape')
-    await page.waitForTimeout(200)
     await expect(modal).not.toBeVisible()
+    await expect(page.locator('.data-table tbody tr.selected')).toHaveCount(1)
+    await expect(rows.nth(2)).toHaveClass(/selected/)
+    // With the modal closed, the arrows are the table's again
+    await page.keyboard.press('ArrowDown')
+    await expect(rows.nth(3)).toHaveClass(/selected/)
+    await expect(page.locator('.data-table tbody tr.selected')).toHaveCount(1)
   })
 
   test('shortcuts work while modal is open, modal closes on sequence', async ({ page }) => {

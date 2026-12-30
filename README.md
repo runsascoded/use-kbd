@@ -543,6 +543,8 @@ Displays all registered actions grouped by category. Users can click bindings to
 />
 ```
 
+While it's open, the keys that scroll it (arrows, Page Up/Down, Home/End, Space) and Escape (which closes it) are its own: page hotkeys bound to them, like arrows that move a table's selection or an Escape that clears it, wait until it closes. Other hotkeys still run, so a user can press one they see listed.
+
 ### `<Omnibar>`
 
 Command palette for searching and executing actions:
