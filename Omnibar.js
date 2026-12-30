@@ -5,7 +5,7 @@ import { OmnibarResultRow, OmnibarNewTabHint } from './chunk-FHCHET2R.js';
 import { useParamEntry } from './chunk-NH245BR3.js';
 import { useCloseOnFocusLoss } from './chunk-DXACLWDU.js';
 import './chunk-XK3M6E6R.js';
-import { useMaybeHotkeysContext } from './chunk-ECPGD6ME.js';
+import { useMaybeHotkeysContext } from './chunk-HETXQNFF.js';
 import './chunk-HMKZDVX3.js';
 import './chunk-YD37KDQU.js';
 import './chunk-ZIR3XWBO.js';

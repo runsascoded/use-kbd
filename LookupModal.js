@@ -3,7 +3,7 @@ import { useCloseOnFocusLoss } from './chunk-DXACLWDU.js';
 import { renderSeqElem, renderKeySeq } from './chunk-PZVR3HCN.js';
 import './chunk-XK3M6E6R.js';
 import './chunk-TDRBX75N.js';
-import { useHotkeysContext } from './chunk-ECPGD6ME.js';
+import { useHotkeysContext } from './chunk-HETXQNFF.js';
 import './chunk-HMKZDVX3.js';
 import './chunk-YD37KDQU.js';
 import './chunk-ZIR3XWBO.js';

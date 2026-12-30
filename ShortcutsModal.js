@@ -2,7 +2,7 @@ import { useRecordHotkey } from './chunk-JIU3TKRG.js';
 import { renderModifierIcons, renderKeyContent } from './chunk-PZVR3HCN.js';
 import './chunk-XK3M6E6R.js';
 import { ArrowsDouble, ArrowsDpad, ArrowsMove, Down, Up, Right, Left } from './chunk-TDRBX75N.js';
-import { useMaybeHotkeysContext } from './chunk-ECPGD6ME.js';
+import { useMaybeHotkeysContext } from './chunk-HETXQNFF.js';
 import './chunk-HMKZDVX3.js';
 import './chunk-YD37KDQU.js';
 import { useHotkeys } from './chunk-ZIR3XWBO.js';

@@ -7,7 +7,7 @@ import { useOmnibarEndpointsRegistry, OmnibarEndpointsRegistryContext } from './
 import { useActionsRegistry, ActionsRegistryContext, ActionsRegistryApiContext } from './chunk-3TRNLIS3.js';
 import { DEFAULT_SEQUENCE_TIMEOUT, DEFAULT_BUILTIN_GROUP, ACTION_MODE_PREFIX, ACTION_URL_PARAMS } from './chunk-5YFL4AHB.js';
 import { dbg } from './chunk-LCY56F6V.js';
-import { findConflicts, searchActions, getSequenceCompletions } from './chunk-QYUWLIQT.js';
+import { findConflicts, searchActions, getSequenceCompletions, parseHotkeyString } from './chunk-QYUWLIQT.js';
 import { createContext, useMemo, useState, useEffect, useCallback, useRef, useContext, isValidElement } from 'react';
 import { jsx, jsxs } from 'react/jsx-runtime';
 
@@ -26,6 +26,15 @@ var DEFAULT_CONFIG = {
   actions: {},
   preload: "idle"
 };
+var MODAL_KEYS = /* @__PURE__ */ new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "pageup", "pagedown", "home", "end", "space", "escape"]);
+function withoutModalKeys(keymap) {
+  return Object.fromEntries(Object.entries(keymap).filter(([binding]) => {
+    const [first] = parseHotkeyString(binding);
+    if (!first || !MODAL_KEYS.has(first.key)) return true;
+    const { ctrl, alt, meta, shift } = first.modifiers;
+    return ctrl || alt || meta || shift && first.key !== "space";
+  }));
+}
 function HotkeysProvider({
   config: configProp = {},
   children
@@ -205,6 +214,10 @@ function HotkeysProvider({
     }
     return map;
   }, [registry.actions, activeMode, modesRegistry]);
+  const hotkeysKeymap = useMemo(
+    () => isModalOpen ? withoutModalKeys(effectiveKeymap) : effectiveKeymap,
+    [isModalOpen, effectiveKeymap]
+  );
   const hotkeysEnabled = isEnabled && !isEditingBinding && !isOmnibarOpen && !isLookupOpen;
   dbg.modes("hotkeys %s (editing=%s, omnibar=%s, lookup=%s)", hotkeysEnabled ? "enabled" : "disabled", isEditingBinding, isOmnibarOpen, isLookupOpen);
   const {
@@ -213,7 +226,7 @@ function HotkeysProvider({
     cancelSequence,
     timeoutStartedAt: sequenceTimeoutStartedAt,
     sequenceTimeout
-  } = useHotkeys(effectiveKeymap, handlers, {
+  } = useHotkeys(hotkeysKeymap, handlers, {
     enabled: hotkeysEnabled,
     sequenceTimeout: config.sequenceTimeout,
     isActionEnabled: registry.isActionEnabled
@@ -546,5 +559,5 @@ function UrlParamsBuiltin() {
 }
 
 export { HotkeysProvider, UrlParamsBuiltin, UrlParamsModal, getReflectionHandle, useHotkeysContext, useMaybeHotkeysContext, useMaybeSequenceState, useSequenceState };
-//# sourceMappingURL=chunk-ECPGD6ME.js.map
-//# sourceMappingURL=chunk-ECPGD6ME.js.map
+//# sourceMappingURL=chunk-HETXQNFF.js.map
+//# sourceMappingURL=chunk-HETXQNFF.js.map

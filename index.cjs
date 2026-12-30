@@ -2955,6 +2955,14 @@ var init_UrlParams = __esm({
     words = (s) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   }
 });
+function withoutModalKeys(keymap) {
+  return Object.fromEntries(Object.entries(keymap).filter(([binding]) => {
+    const [first] = parseHotkeyString(binding);
+    if (!first || !MODAL_KEYS.has(first.key)) return true;
+    const { ctrl, alt, meta, shift } = first.modifiers;
+    return ctrl || alt || meta || shift && first.key !== "space";
+  }));
+}
 function HotkeysProvider({
   config: configProp = {},
   children
@@ -3134,6 +3142,10 @@ function HotkeysProvider({
     }
     return map;
   }, [registry.actions, activeMode, modesRegistry]);
+  const hotkeysKeymap = react.useMemo(
+    () => isModalOpen ? withoutModalKeys(effectiveKeymap) : effectiveKeymap,
+    [isModalOpen, effectiveKeymap]
+  );
   const hotkeysEnabled = isEnabled && !isEditingBinding && !isOmnibarOpen && !isLookupOpen;
   dbg.modes("hotkeys %s (editing=%s, omnibar=%s, lookup=%s)", hotkeysEnabled ? "enabled" : "disabled", isEditingBinding, isOmnibarOpen, isLookupOpen);
   const {
@@ -3142,7 +3154,7 @@ function HotkeysProvider({
     cancelSequence,
     timeoutStartedAt: sequenceTimeoutStartedAt,
     sequenceTimeout
-  } = useHotkeys(effectiveKeymap, handlers, {
+  } = useHotkeys(hotkeysKeymap, handlers, {
     enabled: hotkeysEnabled,
     sequenceTimeout: config.sequenceTimeout,
     isActionEnabled: registry.isActionEnabled
@@ -3273,7 +3285,7 @@ function useSequenceState() {
 function useMaybeSequenceState() {
   return react.useContext(SequenceStateContext);
 }
-var HotkeysContext, SequenceStateContext, DEFAULT_CONFIG;
+var HotkeysContext, SequenceStateContext, DEFAULT_CONFIG, MODAL_KEYS;
 var init_HotkeysProvider = __esm({
   "src/HotkeysProvider.tsx"() {
     init_ActionsRegistry();
@@ -3300,6 +3312,7 @@ var init_HotkeysProvider = __esm({
       actions: {},
       preload: "idle"
     };
+    MODAL_KEYS = /* @__PURE__ */ new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "pageup", "pagedown", "home", "end", "space", "escape"]);
   }
 });
 function useEventCallback(fn) {

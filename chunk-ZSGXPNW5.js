@@ -1,6 +1,6 @@
 import { useOmnibarCloseKeys } from './chunk-6M3CGLNF.js';
 import { useCloseOnFocusLoss } from './chunk-DXACLWDU.js';
-import { useMaybeHotkeysContext, useHotkeysContext } from './chunk-ECPGD6ME.js';
+import { useMaybeHotkeysContext, useHotkeysContext } from './chunk-HETXQNFF.js';
 import { useAction } from './chunk-SYAYHN7W.js';
 import { ACTION_MODAL, DEFAULT_BUILTIN_GROUP, ACTION_OMNIBAR, ACTION_LOOKUP } from './chunk-5YFL4AHB.js';
 import { parseHotkeyString, isShiftedSymbol } from './chunk-QYUWLIQT.js';
@@ -238,5 +238,5 @@ function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
 }
 
 export { LookupModal, Omnibar, ShortcutsModal, preloadModals };
-//# sourceMappingURL=chunk-3BIXVBHO.js.map
-//# sourceMappingURL=chunk-3BIXVBHO.js.map
+//# sourceMappingURL=chunk-ZSGXPNW5.js.map
+//# sourceMappingURL=chunk-ZSGXPNW5.js.map
