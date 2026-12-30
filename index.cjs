@@ -6536,7 +6536,8 @@ function OmnibarBody({
   omnibarClassName = "kbd-omnibar",
   inline = false,
   initialQuery,
-  initialFocus
+  initialFocus,
+  initialSubmit
 }) {
   const inputRef = react.useRef(null);
   const containerRef = react.useRef(null);
@@ -6621,6 +6622,12 @@ function OmnibarBody({
     if (!input || !initialQuery && !initialFocus) return;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
+  }, []);
+  const submitted = react.useRef(false);
+  react.useEffect(() => {
+    if (!initialSubmit || submitted.current) return;
+    submitted.current = true;
+    execute(void 0, void 0, initialSubmit);
   }, []);
   const registerInlineOmnibar = ctx?.registerInlineOmnibar;
   react.useEffect(() => inline ? registerInlineOmnibar?.() : void 0, [inline, registerInlineOmnibar]);
@@ -8424,13 +8431,13 @@ function Omnibar(props) {
   const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? false;
   const mounted = useSticky(isOpen || inline);
   const Body = useLazyBody(omnibarBody, mounted, ctx?.preload ?? "idle", ctx?.registry.keymap, exports.ACTION_OMNIBAR);
-  const [draft, setDraft] = react.useState({ query: "", focused: false });
+  const [draft, setDraft] = react.useState(EMPTY_DRAFT);
   const close = react.useCallback(() => {
-    setDraft({ query: "", focused: false });
+    setDraft(EMPTY_DRAFT);
     if (onCloseProp) onCloseProp();
     else ctx?.closeOmnibar();
   }, [onCloseProp, ctx]);
-  if (Body && mounted) return /* @__PURE__ */ jsxRuntime.jsx(Body, { ...props, initialQuery: draft.query, initialFocus: draft.focused });
+  if (Body && mounted) return /* @__PURE__ */ jsxRuntime.jsx(Body, { ...props, initialQuery: draft.query, initialFocus: draft.focused, initialSubmit: draft.submit ?? void 0 });
   if (!(isOpen || inline) || children) return null;
   return /* @__PURE__ */ jsxRuntime.jsx(
     OmnibarPlaceholder,
@@ -8444,6 +8451,7 @@ function Omnibar(props) {
     }
   );
 }
+var EMPTY_DRAFT = { query: "", focused: false, submit: null };
 function OmnibarPlaceholder({
   isOpen,
   keymap,
@@ -8468,7 +8476,13 @@ function OmnibarPlaceholder({
       value: query,
       onChange: (e) => {
         const { value } = e.target;
-        setDraft((d) => ({ ...d, query: value }));
+        setDraft((d) => ({ ...d, query: value, submit: null }));
+      },
+      onKeyDown: (e) => {
+        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        const { nativeEvent } = e;
+        setDraft((d) => ({ ...d, submit: nativeEvent }));
       },
       onFocus: () => setDraft((d) => ({ ...d, focused: true })),
       onBlur: () => setDraft((d) => ({ ...d, focused: false })),
@@ -8713,31 +8727,82 @@ function SpeedDial({
   ariaLabel = "Open command palette",
   className,
   chevronMode = "separate",
-  TooltipRenderer
+  TooltipRenderer,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  closeOnAction = true,
+  onAction
 }) {
   const ctx = useMaybeHotkeysContext();
-  const [isSticky, setIsSticky] = react.useState(false);
-  const [isHovered, setIsHovered] = react.useState(false);
+  const controlled = openProp !== void 0;
+  const [facts, setFacts] = react.useState(() => ({
+    pinned: openProp ?? defaultOpen,
+    hovered: false,
+    hoverBlocked: false,
+    openRequest: null
+  }));
+  const factsRef = react.useRef(facts);
+  const update = react.useCallback((patch) => {
+    factsRef.current = { ...factsRef.current, ...patch };
+    setFacts(factsRef.current);
+  }, []);
   const [tooltip, setTooltip] = react.useState(null);
   const containerRef = react.useRef(null);
   const primaryBtnRef = react.useRef(null);
-  const isExpanded = isSticky || isHovered;
+  const chevronRef = react.useRef(null);
+  const openOf = ({ pinned, hovered, hoverBlocked }) => openProp ?? (pinned || hovered && !hoverBlocked);
+  const isExpanded = openOf(facts);
+  const currentOpen = () => openOf(factsRef.current);
+  const [prevExpanded, setPrevExpanded] = react.useState(isExpanded);
+  if (isExpanded !== prevExpanded) {
+    setPrevExpanded(isExpanded);
+    if (!isExpanded && tooltip?.key.startsWith("action:")) setTooltip(null);
+  }
+  const prevOpenProp = react.useRef(openProp);
+  react.useLayoutEffect(() => {
+    if (openProp === prevOpenProp.current) return;
+    prevOpenProp.current = openProp;
+    if (openProp === void 0) return;
+    const { openRequest, hovered } = factsRef.current;
+    update(openProp ? { pinned: openRequest !== "hover" } : { pinned: false, hoverBlocked: hovered });
+  }, [openProp, update]);
+  const change = (next, reason) => {
+    if (next === currentOpen()) return;
+    if (controlled) update({ openRequest: next ? reason : null });
+    else update(next ? { pinned: true } : { pinned: false, hoverBlocked: factsRef.current.hovered });
+    onOpenChange?.(next, reason);
+  };
+  const handlePointerEnter = () => {
+    const was = currentOpen();
+    update({ hovered: true, hoverBlocked: false });
+    if (was) return;
+    if (controlled) update({ openRequest: "hover" });
+    onOpenChange?.(true, "hover");
+  };
+  const handlePointerLeave = () => {
+    const was = currentOpen();
+    const { pinned } = factsRef.current;
+    update({ hovered: false, hoverBlocked: false, openRequest: null });
+    if (was && !pinned) onOpenChange?.(false, "hover");
+  };
+  const latest = react.useRef({ currentOpen, change });
   react.useEffect(() => {
-    if (!isSticky) return;
+    latest.current = { currentOpen, change };
+  });
+  const focusHome = () => (chevronRef.current ?? primaryBtnRef.current)?.focus();
+  react.useEffect(() => {
+    if (!isExpanded) return;
     const handler = (e) => {
       const target = e.target;
       if (!document.contains(target)) return;
       if (containerRef.current && !containerRef.current.contains(target)) {
-        setIsSticky(false);
+        latest.current.change(false, "outside");
       }
     };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("touchstart", handler);
-    return () => {
-      document.removeEventListener("mousedown", handler);
-      document.removeEventListener("touchstart", handler);
-    };
-  }, [isSticky]);
+    document.addEventListener("pointerdown", handler);
+    return () => document.removeEventListener("pointerdown", handler);
+  }, [isExpanded]);
   react.useEffect(() => {
     const btn = primaryBtnRef.current;
     if (!btn) return;
@@ -8747,7 +8812,8 @@ function SpeedDial({
       longPressFired = false;
       timer = setTimeout(() => {
         longPressFired = true;
-        setIsSticky((s) => !s);
+        const { currentOpen: currentOpen2, change: change2 } = latest.current;
+        change2(!currentOpen2(), "long-press");
       }, longPressDuration);
     };
     const onTouchEnd = (e) => {
@@ -8775,13 +8841,25 @@ function SpeedDial({
       if (timer) clearTimeout(timer);
     };
   }, [longPressDuration]);
-  const handlePrimaryClick = react.useCallback(() => {
-    if (!ctx) return;
-    ctx.openOmnibar();
-  }, [ctx]);
-  const handleChevronClick = react.useCallback(() => {
-    setIsSticky((s) => !s);
-  }, []);
+  const handlePrimaryClick = () => ctx?.openOmnibar();
+  const handleChevronClick = () => {
+    if (currentOpen() && !factsRef.current.pinned) update({ pinned: true });
+    else change(!currentOpen(), "chevron");
+  };
+  const handleKeyDown = (e) => {
+    if (e.key !== "Escape" || !currentOpen()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    focusHome();
+    change(false, "escape");
+  };
+  const runAction = (action, e) => {
+    action.onClick?.();
+    onAction?.(action.key, e);
+    if (!closeOnAction || action.keepOpen) return;
+    if (e.detail === 0 && containerRef.current?.contains(document.activeElement)) focusHome();
+    change(false, "action");
+  };
   if (!ctx) return null;
   const verticalProp = position?.top != null ? "top" : "bottom";
   const verticalVal = position?.top ?? position?.bottom ?? 20;
@@ -8792,7 +8870,7 @@ function SpeedDial({
   if (chevronMode === "badge") containerClasses.push("kbd-speed-dial-badge-mode");
   if (className) containerClasses.push(className);
   const chevronClasses = ["kbd-speed-dial-chevron"];
-  if (isSticky) chevronClasses.push("kbd-speed-dial-sticky");
+  if (isExpanded && facts.pinned) chevronClasses.push("kbd-speed-dial-sticky");
   if (chevronMode === "badge") chevronClasses.push("kbd-speed-dial-badge");
   const builtinActions = [];
   if (showShortcuts) {
@@ -8816,13 +8894,14 @@ function SpeedDial({
       },
       onPointerEnter: (e) => {
         preloadModals();
-        if (e.pointerType === "mouse") setIsHovered(true);
+        if (e.pointerType === "mouse") handlePointerEnter();
       },
       onPointerLeave: (e) => {
-        if (e.pointerType === "mouse") setIsHovered(false);
+        if (e.pointerType === "mouse") handlePointerLeave();
       },
       onPointerDown: preloadModals,
       onFocus: preloadModals,
+      onKeyDown: handleKeyDown,
       children: [
         /* @__PURE__ */ jsxRuntime.jsx(
           "button",
@@ -8839,10 +8918,11 @@ function SpeedDial({
           }
         ),
         chevronMode !== "none" && (() => {
-          const chevronTitle = isExpanded ? "Collapse actions" : "Expand actions";
+          const chevronTitle = !isExpanded ? "Expand actions" : facts.pinned ? "Collapse actions" : "Keep actions open";
           return /* @__PURE__ */ jsxRuntime.jsx(
             "button",
             {
+              ref: chevronRef,
               type: "button",
               className: chevronClasses.join(" "),
               onClick: handleChevronClick,
@@ -8868,6 +8948,7 @@ function SpeedDial({
               {
                 className: cls,
                 href: action.href,
+                onClick: (e) => runAction(action, e),
                 "aria-label": action.label,
                 ...external ? { target: "_blank", rel: "noopener noreferrer" } : {},
                 ...tipProps,
@@ -8881,7 +8962,7 @@ function SpeedDial({
             {
               type: "button",
               className: cls,
-              onClick: action.onClick,
+              onClick: (e) => runAction(action, e),
               "aria-label": action.label,
               ...tipProps,
               children: action.icon

@@ -2332,6 +2332,20 @@ interface SpeedDialTooltipProps {
     /** The anchor element to position relative to */
     anchor: HTMLElement;
 }
+/** Why the dial opened or closed (`SpeedDialProps.onOpenChange`) */
+type SpeedDialOpenReason = 
+/** The chevron (or badge) was clicked */
+'chevron'
+/** The primary button was long-pressed */
+ | 'long-press'
+/** A mouse entered or left the dial */
+ | 'hover'
+/** An action ran (`closeOnAction`) */
+ | 'action'
+/** A pointer went down outside the dial */
+ | 'outside'
+/** Escape, with focus in the dial */
+ | 'escape';
 interface SpeedDialAction {
     /** Unique key for React rendering */
     key: string;
@@ -2345,6 +2359,9 @@ interface SpeedDialAction {
     href?: string;
     /** Open link in new tab (defaults to true for links) */
     external?: boolean;
+    /** Stay open after this action runs, whatever `closeOnAction` says: for an
+     *  action used several times in a row, like a theme cycler */
+    keepOpen?: boolean;
 }
 interface SpeedDialProps {
     /** Extra actions rendered above the built-in shortcuts action */
@@ -2382,8 +2399,24 @@ interface SpeedDialProps {
      *  (as `@floating-ui/react`'s `useFloating({ elements: { reference } })`
      *  does). */
     TooltipRenderer?: ComponentType<SpeedDialTooltipProps>;
+    /** Whether the dial is expanded. Set it to control the dial; leave it unset
+     *  (and use `defaultOpen`) to let it keep its own state. Controlled, the
+     *  dial only asks to change, via `onOpenChange`; an `open` it didn't ask for
+     *  stays until closed, as if pinned with the chevron. */
+    open?: boolean;
+    /** Uncontrolled: whether it starts expanded (default false) */
+    defaultOpen?: boolean;
+    /** Called whenever the dial would open or close, with why. Uncontrolled, it
+     *  has already changed; controlled, it's the app's to change. */
+    onOpenChange?: (open: boolean, reason: SpeedDialOpenReason) => void;
+    /** Collapse once an action runs (default true). An action's own `keepOpen`
+     *  overrides it. */
+    closeOnAction?: boolean;
+    /** Called when any action runs (the built-in Shortcuts one included, key
+     *  `_kbd_shortcuts`), after its own handler and before the dial collapses */
+    onAction?: (key: string, event: MouseEvent$1<HTMLElement>) => void;
 }
-declare function SpeedDial({ actions, showShortcuts, position, longPressDuration, primaryIcon, ariaLabel, className, chevronMode, TooltipRenderer, }: SpeedDialProps): react_jsx_runtime.JSX.Element | null;
+declare function SpeedDial({ actions, showShortcuts, position, longPressDuration, primaryIcon, ariaLabel, className, chevronMode, TooltipRenderer, open: openProp, defaultOpen, onOpenChange, closeOnAction, onAction, }: SpeedDialProps): react_jsx_runtime.JSX.Element | null;
 
 interface SearchTriggerProps {
     /**
@@ -2584,4 +2617,4 @@ declare const DEFAULT_BUILTIN_GROUP = "Meta";
  */
 declare const ACTION_MODE_PREFIX = "__mode:";
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionHandler, ActionHref, type ActionPairConfig, type ActionPairEntry, ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, ActionRegistry, ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, BindingBadge, type BindingInfo, BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Direction, Down, EndpointPagination, type EndpointPaginationInfo, EndpointPaginationMode, type EndpointQueryResult, Enter, EntrySnippet, FLOAT_PLACEHOLDER, FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, KeyCombination, KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type LookupModalProps, MatchField, MatchTier, MobileFAB, type MobileFABProps, type ModalPreload, ModeConfig, ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, ModifierName, type ModifierType, type MoveTarget, Omnibar, OmnibarEndpointAsyncConfig, OmnibarEndpointConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, OmnibarEntry, OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarPreviewState, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSelection, OmnibarSnippet, Option, type PendingAction, RecordHotkeyOptions, RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultPreview, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, createTwoColumnRenderer, entrySnippets, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionHandler, ActionHref, type ActionPairConfig, type ActionPairEntry, ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, ActionRegistry, ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, BindingBadge, type BindingInfo, BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Direction, Down, EndpointPagination, type EndpointPaginationInfo, EndpointPaginationMode, type EndpointQueryResult, Enter, EntrySnippet, FLOAT_PLACEHOLDER, FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, KeyCombination, KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type LookupModalProps, MatchField, MatchTier, MobileFAB, type MobileFABProps, type ModalPreload, ModeConfig, ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, ModifierName, type ModifierType, type MoveTarget, Omnibar, OmnibarEndpointAsyncConfig, OmnibarEndpointConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, OmnibarEntry, OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarPreviewState, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSelection, OmnibarSnippet, Option, type PendingAction, RecordHotkeyOptions, RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultPreview, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SearchIcon, SearchTrigger, type SearchTriggerProps, SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialOpenReason, type SpeedDialProps, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, createTwoColumnRenderer, entrySnippets, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState };

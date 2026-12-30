@@ -44,7 +44,8 @@ function OmnibarBody({
   omnibarClassName = "kbd-omnibar",
   inline = false,
   initialQuery,
-  initialFocus
+  initialFocus,
+  initialSubmit
 }) {
   const inputRef = useRef(null);
   const containerRef = useRef(null);
@@ -129,6 +130,12 @@ function OmnibarBody({
     if (!input || !initialQuery && !initialFocus) return;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
+  }, []);
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!initialSubmit || submitted.current) return;
+    submitted.current = true;
+    execute(void 0, void 0, initialSubmit);
   }, []);
   const registerInlineOmnibar = ctx?.registerInlineOmnibar;
   useEffect(() => inline ? registerInlineOmnibar?.() : void 0, [inline, registerInlineOmnibar]);

@@ -152,13 +152,13 @@ function Omnibar(props) {
   const isOpen = isOpenProp ?? ctx?.isOmnibarOpen ?? false;
   const mounted = useSticky(isOpen || inline);
   const Body = useLazyBody(omnibarBody, mounted, ctx?.preload ?? "idle", ctx?.registry.keymap, ACTION_OMNIBAR);
-  const [draft, setDraft] = useState({ query: "", focused: false });
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
   const close = useCallback(() => {
-    setDraft({ query: "", focused: false });
+    setDraft(EMPTY_DRAFT);
     if (onCloseProp) onCloseProp();
     else ctx?.closeOmnibar();
   }, [onCloseProp, ctx]);
-  if (Body && mounted) return /* @__PURE__ */ jsx(Body, { ...props, initialQuery: draft.query, initialFocus: draft.focused });
+  if (Body && mounted) return /* @__PURE__ */ jsx(Body, { ...props, initialQuery: draft.query, initialFocus: draft.focused, initialSubmit: draft.submit ?? void 0 });
   if (!(isOpen || inline) || children) return null;
   return /* @__PURE__ */ jsx(
     OmnibarPlaceholder,
@@ -172,6 +172,7 @@ function Omnibar(props) {
     }
   );
 }
+var EMPTY_DRAFT = { query: "", focused: false, submit: null };
 function OmnibarPlaceholder({
   isOpen,
   keymap,
@@ -196,7 +197,13 @@ function OmnibarPlaceholder({
       value: query,
       onChange: (e) => {
         const { value } = e.target;
-        setDraft((d) => ({ ...d, query: value }));
+        setDraft((d) => ({ ...d, query: value, submit: null }));
+      },
+      onKeyDown: (e) => {
+        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        const { nativeEvent } = e;
+        setDraft((d) => ({ ...d, submit: nativeEvent }));
       },
       onFocus: () => setDraft((d) => ({ ...d, focused: true })),
       onBlur: () => setDraft((d) => ({ ...d, focused: false })),
@@ -231,5 +238,5 @@ function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
 }
 
 export { LookupModal, Omnibar, ShortcutsModal, preloadModals };
-//# sourceMappingURL=chunk-EQ452GJC.js.map
-//# sourceMappingURL=chunk-EQ452GJC.js.map
+//# sourceMappingURL=chunk-3BIXVBHO.js.map
+//# sourceMappingURL=chunk-3BIXVBHO.js.map
