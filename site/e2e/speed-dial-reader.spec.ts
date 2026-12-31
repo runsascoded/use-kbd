@@ -139,6 +139,24 @@ test.describe('SpeedDial: the reader moves or hides it (mouse, keyboard)', () =>
     expect(await events(page)).toEqual(['open (tab)', 'action: _show', 'close (action)'])
   })
 
+  test('`hideLabel` and `showLabel` name its Hide and Show items', async ({ page }) => {
+    await page.getByRole('textbox', { name: 'Its Hide item (hideLabel)' }).fill('Hide these controls')
+    await page.getByRole('textbox', { name: 'Its Show item (showLabel)' }).fill('Show these controls')
+    await chevron(page).focus()
+    await page.keyboard.press('Enter')
+    expect(await items(page)).toEqual([...MENU, 'Hide these controls'])
+    await page.getByRole('menuitem', { name: 'Hide these controls', exact: true }).click()
+    await expectPlaced(page, 'bottom-right', 'tab')
+    await tab(page).click()
+    expect(await items(page)).toEqual(['Open command palette', ...MENU, 'Show these controls'])
+    await page.getByRole('menuitem', { name: 'Show these controls', exact: true }).click()
+    await expectPlaced(page, 'bottom-right', 'fab')
+    expect(await events(page)).toEqual([
+      'open (chevron)', 'action: _hide', 'close (action)',
+      'open (tab)', 'action: _show', 'close (action)',
+    ])
+  })
+
   test('hidden, dragging its tab out shows it', async ({ page }) => {
     await chevron(page).focus()
     await page.keyboard.press('Enter')

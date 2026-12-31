@@ -137,6 +137,10 @@ export interface SpeedDialCoreProps {
    *  ("Hide button", last in its menu; "Show button" in the tab's menu, or
    *  dragging the tab, brings it back) */
   movable?: boolean
+  /** The label of the menu item (key `_hide`) that hides it (default 'Hide button') */
+  hideLabel?: string
+  /** The label of the tab's menu item (key `_show`) that shows it again (default 'Show button') */
+  showLabel?: string
   /** Where the reader's corner and hidden state persist, in `localStorage`
    *  (default 'use-kbd-speed-dial'); `null` keeps them for the page's life */
   storageKey?: string | null
@@ -279,6 +283,8 @@ export function SpeedDialCore({
   tabLabel = 'Actions',
   onWarm,
   movable = true,
+  hideLabel = 'Hide button',
+  showLabel = 'Show button',
   storageKey = 'use-kbd-speed-dial',
 }: SpeedDialCoreProps) {
   const controlled = openProp !== undefined
@@ -745,8 +751,8 @@ export function SpeedDialCore({
     ...tucked ? [{ ...primary, key: primary.key ?? '_primary' }] : [],
     ...actions ?? [],
     ...!movable ? [] : readerHidden
-      ? [{ key: '_show', label: 'Show button', icon: <EyeIcon />, onClick: () => setHidden(false) }]
-      : [{ key: '_hide', label: 'Hide button', icon: <EyeIcon off />, onClick: () => setHidden(true) }],
+      ? [{ key: '_show', label: showLabel, icon: <EyeIcon />, onClick: () => setHidden(false) }]
+      : [{ key: '_hide', label: hideLabel, icon: <EyeIcon off />, onClick: () => setHidden(true) }],
   ]
   // Tucked, the FAB is off-screen: out of the focus order and the accessibility tree
   const fabHidden = tucked ? { tabIndex: -1, 'aria-hidden': true } : {}

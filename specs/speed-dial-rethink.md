@@ -228,5 +228,6 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
   - The pill handle was an outline on a fill matching a dark page, and it's the only way back to a dial the reader hid. It's now filled with `--kbd-speed-dial-grip` (default `--kbd-text-secondary`: #6b7280, or #9ca3af in dark mode) at full opacity, like a bottom sheet's grabber.
   - App-wide themed `button` rules (path's `:root[data-theme="dark"] button`) repaint the dial's buttons. The dial keeps its one-class rules, so apps can restyle it, and the README now says to leave the dial out of such rules (`button:not(.kbd-speed-dial *)`), for all its buttons, not only the tab.
   - e2e: `speed-dial-contrast.spec.ts` (an app theme against the OS's, both ways; the pill on white and on path's page).
+  - path's own menu item "Show button text" (an icons/text toggle) sat beside "Show button", and readers (and Playwright's default, substring name matching) could mix them up. `hideLabel` and `showLabel` rename the two items; the defaults stay, as the clash is the app's to see. The demo has an input for each; e2e in `speed-dial-reader.spec.ts`.
 
 **Next:** phase 4, `rest="tab"`. Later, from Part 1: a built-in tooltip, ordering the Shortcuts button, `useSpeedDialActions`.

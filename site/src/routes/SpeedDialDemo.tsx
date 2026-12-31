@@ -58,6 +58,8 @@ export function SpeedDialDemo() {
   const [tabHandle, setTabHandle] = useState<SpeedDialTabHandle>('pill')
   const [chevronMode, setChevronMode] = useState<NonNullable<SpeedDialProps['chevronMode']>>('separate')
   const [movable, setMovable] = useState(true)
+  const [hideLabel, setHideLabel] = useState('')
+  const [showLabel, setShowLabel] = useState('')
   useSpeedDialHidden(hidden)
 
   // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
@@ -151,6 +153,14 @@ export function SpeedDialDemo() {
         </label>
         <label><input type="checkbox" checked={movable} onChange={e => setMovable(e.target.checked)} /> The reader can drag it to another corner (<code>movable</code>)</label>
       </p>
+      <p>
+        <label style={{ marginRight: 12 }}>Its Hide item (<code>hideLabel</code>):{' '}
+          <input value={hideLabel} placeholder="Hide button" onChange={e => setHideLabel(e.target.value)} />
+        </label>
+        <label>Its Show item (<code>showLabel</code>):{' '}
+          <input value={showLabel} placeholder="Show button" onChange={e => setShowLabel(e.target.value)} />
+        </label>
+      </p>
       <p id="bottom" style={{ marginTop: '150vh' }}>The bottom of the page.</p>
       {panel && <BottomPanel policy={panelPolicy} onClose={() => setPanel(false)} />}
       {widget !== 'none' && <div className={`demo-corner-widget demo-corner-widget-${widget === 'moved' ? 'avoided' : widget}`} data-testid="corner-widget">Corner widget</div>}
@@ -164,6 +174,8 @@ export function SpeedDialDemo() {
         tabHandle={tabHandle}
         chevronMode={chevronMode}
         movable={movable}
+        hideLabel={hideLabel || undefined}
+        showLabel={showLabel || undefined}
         {...controlled && { open }}
       />
       <ShortcutsModal />
