@@ -1453,6 +1453,7 @@ mark.kbd-omnibar-match {
   --kbd-kbd-bg: #374151;
   --kbd-kbd-border: #4b5563;
   --kbd-kbd-text: #e5e7eb;
+  --kbd-speed-dial-border: #6b7280;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1465,6 +1466,7 @@ mark.kbd-omnibar-match {
     --kbd-kbd-bg: #374151;
     --kbd-kbd-border: #4b5563;
     --kbd-kbd-text: #e5e7eb;
+    --kbd-speed-dial-border: #6b7280;
   }
 }
 
@@ -1955,6 +1957,9 @@ mark.kbd-omnibar-match {
   --kbd-speed-dial-gap: 8px;
   --kbd-speed-dial-primary-bg: var(--kbd-bg);
   --kbd-speed-dial-primary-color: var(--kbd-text);
+  /* Its buttons' outline: in dark mode, 3:1 or more against a dark page, which
+     its fill (`--kbd-bg`) may match */
+  --kbd-speed-dial-border: #d1d5db;
 }
 
 @media (max-width: 768px) {
@@ -1980,7 +1985,7 @@ mark.kbd-omnibar-match {
   border-radius: 50%;
   background-color: var(--kbd-speed-dial-primary-bg);
   color: var(--kbd-speed-dial-primary-color);
-  border: 1px solid var(--kbd-border);
+  border: 1px solid var(--kbd-speed-dial-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   cursor: pointer;
   display: flex;
@@ -1991,7 +1996,7 @@ mark.kbd-omnibar-match {
     transform 200ms ease,
     box-shadow 200ms ease,
     opacity 200ms ease;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .kbd-speed-dial-primary:hover,
@@ -2011,19 +2016,20 @@ mark.kbd-omnibar-match {
   height: 20px;
 }
 
+/* Filled, not see-through, so it reads over a map or plot */
 .kbd-speed-dial-chevron {
   width: var(--kbd-speed-dial-size-sm);
   height: var(--kbd-speed-dial-size-sm);
   border-radius: 50%;
-  background: transparent;
+  background: var(--kbd-speed-dial-primary-bg);
   color: var(--kbd-text-secondary);
-  border: 1px solid var(--kbd-border);
+  border: 1px solid var(--kbd-speed-dial-border);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: var(--kbd-speed-dial-font-sm);
-  opacity: 0.7;
+  opacity: 0.9;
   transition:
     background-color 200ms ease,
     color 200ms ease,
@@ -2061,7 +2067,7 @@ mark.kbd-omnibar-match {
   border-radius: 50%;
   background-color: var(--kbd-bg);
   color: var(--kbd-text);
-  border: 1px solid var(--kbd-border);
+  border: 1px solid var(--kbd-speed-dial-border);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   cursor: pointer;
   display: flex;
@@ -2086,13 +2092,15 @@ mark.kbd-omnibar-match {
   gap: 0;
 }
 
+/* Overlapping the primary button's edge, half over the page: filled like the
+   primary button, and large enough to see and tap */
 .kbd-speed-dial-chevron.kbd-speed-dial-badge {
-  width: 20px;
-  height: 20px;
-  font-size: 11px;
-  margin-bottom: -10px;
+  width: 26px;
+  height: 26px;
+  font-size: 16px;
+  color: var(--kbd-speed-dial-primary-color);
+  margin-bottom: -13px;
   z-index: 1;
-  opacity: 0.5;
   border-width: 1px;
   box-shadow: none;
 }
@@ -2102,9 +2110,7 @@ mark.kbd-omnibar-match {
 }
 
 .kbd-speed-dial-chevron.kbd-speed-dial-badge.kbd-speed-dial-sticky {
-  width: 20px;
-  height: 20px;
-  font-size: 11px;
+  color: white;
 }
 
 /* Tucked: the FAB slides off its screen edge, and a tab at the edge takes its
@@ -2178,7 +2184,7 @@ mark.kbd-omnibar-match {
 
 .kbd-speed-dial-top .kbd-speed-dial-chevron.kbd-speed-dial-badge {
   margin-bottom: 0;
-  margin-top: -10px;
+  margin-top: -13px;
 }
 
 .kbd-speed-dial-top.kbd-speed-dial-tucked {
@@ -2213,7 +2219,7 @@ mark.kbd-omnibar-match {
   height: 36px;
   background-color: var(--kbd-speed-dial-primary-bg);
   color: var(--kbd-speed-dial-primary-color);
-  border: 1px solid var(--kbd-border);
+  border: 1px solid var(--kbd-speed-dial-border);
   border-right: 0;
   border-radius: 8px 0 0 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -2224,7 +2230,7 @@ mark.kbd-omnibar-match {
 }
 
 .kbd-speed-dial-left .kbd-speed-dial-tab-handle {
-  border-right: 1px solid var(--kbd-border);
+  border-right: 1px solid var(--kbd-speed-dial-border);
   border-left: 0;
   border-radius: 0 8px 8px 0;
 }

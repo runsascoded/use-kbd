@@ -212,4 +212,6 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - Tests that found actions as `button`s or `link`s find them as `menuitem`s (hbt's now use `getByLabel`).
 - e2e: `speed-dial-keys.spec.ts`.
 
-**Next:** default contrast; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: a built-in tooltip, ordering the Shortcuts button, `useSpeedDialActions`.
+**Default contrast (done), from Part 1:** `--kbd-speed-dial-border` outlines the dial's buttons (and the tab's handle): #d1d5db, and in dark mode #6b7280, about 3.1:1 against path's #1a1a2e page at the primary button's resting opacity (now 0.9, was 0.85); `--kbd-border` (#4b5563) was about 2.2:1. The separate chevron is filled like the primary button (it was see-through, at 0.7). The badge chevron is filled like the primary button too, 26px (was 20px, see-through, at 0.5), as hbt and njt made theirs; their overrides (`color: #fff`) would now draw a white chevron on a white badge in light mode, so they should drop them. `/speed-dial` has a chevron select (separate, badge, none). e2e: `speed-dial-contrast.spec.ts`.
+
+**Next:** phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: a built-in tooltip, ordering the Shortcuts button, `useSpeedDialActions`.

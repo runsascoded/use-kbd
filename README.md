@@ -944,6 +944,8 @@ Customize with CSS variables:
 
 Dark mode is automatically applied via `[data-theme="dark"]` or `.dark` selectors.
 
+The speed dial has its own: `--kbd-speed-dial-size` (and `-size-sm`, for the chevron and actions), `--kbd-speed-dial-gap`, `--kbd-speed-dial-primary-bg` and `-primary-color` (its primary button's, the badge chevron's and the tab's fill and icon; default `--kbd-bg` and `--kbd-text`), and `--kbd-speed-dial-border`, its buttons' outline (#d1d5db; in dark mode #6b7280, 3:1 or more against a dark page, which the fill may match).
+
 ## Mobile Support <a id="mobile"></a>
 
 While keyboard shortcuts are primarily a desktop feature, use-kbd provides solid mobile UX out of the box. **[Try the demos on your phone →][kbd.rbw.sh]**

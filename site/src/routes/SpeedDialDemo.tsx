@@ -56,6 +56,7 @@ export function SpeedDialDemo() {
   const [hidden, setHidden] = useState(false)
   const [widget, setWidget] = useState<CornerWidget>('none')
   const [tabHandle, setTabHandle] = useState<SpeedDialTabHandle>('pill')
+  const [chevronMode, setChevronMode] = useState<NonNullable<SpeedDialProps['chevronMode']>>('separate')
   useSpeedDialHidden(hidden)
 
   // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
@@ -133,11 +134,18 @@ export function SpeedDialDemo() {
             <option value="top-left">top left</option>
           </select>
         </label>
-        <label>The tab's handle:{' '}
+        <label style={{ marginRight: 12 }}>The tab's handle:{' '}
           <select value={tabHandle} onChange={e => setTabHandle(e.target.value as SpeedDialTabHandle)} data-testid="tab-handle">
             <option value="pill">pill</option>
             <option value="caret">caret</option>
             <option value="dots">dots</option>
+          </select>
+        </label>
+        <label>The chevron:{' '}
+          <select value={chevronMode} onChange={e => setChevronMode(e.target.value as typeof chevronMode)} data-testid="chevron-mode">
+            <option value="separate">separate</option>
+            <option value="badge">badge</option>
+            <option value="none">none</option>
           </select>
         </label>
       </p>
@@ -152,6 +160,7 @@ export function SpeedDialDemo() {
         avoid={widget === 'avoided' ? ['.demo-corner-widget'] : widget === 'moved' ? [{ selector: '.demo-corner-widget', policy: 'move' }] : undefined}
         position={POSITIONS[home]}
         tabHandle={tabHandle}
+        chevronMode={chevronMode}
         {...controlled && { open }}
       />
       <ShortcutsModal />
