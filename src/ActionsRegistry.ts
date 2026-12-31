@@ -13,7 +13,10 @@ const EXPORT_VERSION = '0.8.0'
 
 export interface RegisteredAction {
   config: ActionConfig
+  /** When it registered (`Date.now()`) */
   registeredAt: number
+  /** Its place in registration order: unlike `registeredAt`, never tied */
+  seq: number
 }
 
 /** One `register` call; several can share an id (e.g. a component mounted twice). */
@@ -151,6 +154,8 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
   // latest registration, and every registration of it, oldest first.
   const actionsRef = useRef<Map<string, RegisteredAction>>(new Map())
   const registrationsRef = useRef<Map<string, Registration[]>>(new Map())
+  /** Counts registrations, for `RegisteredAction.seq` */
+  const seqRef = useRef(0)
   const [actionsVersion, setActionsVersion] = useState(0)
 
   // The app's patches. Compared by value: they're plain data, often written
@@ -474,7 +479,7 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
     dbg.registry('register: %s (bindings: %o, group: %s)', id, config.defaultBindings, config.group)
     const registrations = [
       ...registrationsRef.current.get(id) ?? [],
-      { config: patched(id, config) || config, source: config, registeredAt: Date.now() },
+      { config: patched(id, config) || config, source: config, registeredAt: Date.now(), seq: ++seqRef.current },
     ]
     registrationsRef.current.set(id, registrations)
     syncAction(id)

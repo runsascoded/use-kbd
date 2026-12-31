@@ -305,7 +305,7 @@ function organizeShortcuts(
   modesMap?: Map<string, RegisteredMode>,
   activeMode?: string | null,
   getEffectiveMode?: (actionId: string) => string | undefined,
-  registeredActions?: Map<string, { registeredAt: number }>,
+  registeredActions?: Map<string, { seq: number }>,
 ): ShortcutGroup[] {
   // Build action -> bindings map
   const actionBindings = getActionBindings(keymap)
@@ -399,20 +399,20 @@ function organizeShortcuts(
   }
 
   // Sort shortcuts within each group: sortOrder first, then registration order
-  const getSortKey = (entry: ShortcutEntry): { order: number; registeredAt: number } => {
+  const getSortKey = (entry: ShortcutEntry): { order: number; seq: number } => {
     const actionId = entry.type === 'action' ? entry.actionId
       : entry.type === 'arrowGroup' ? entry.actionIds.left
         : entry.actionIds[0]
     const order = actionRegistry?.[actionId]?.sortOrder ?? 0
-    const registeredAt = registeredActions?.get(actionId)?.registeredAt ?? 0
-    return { order, registeredAt }
+    const seq = registeredActions?.get(actionId)?.seq ?? 0
+    return { order, seq }
   }
   for (const group of groupMap.values()) {
     group.shortcuts.sort((a, b) => {
       const ak = getSortKey(a)
       const bk = getSortKey(b)
       if (ak.order !== bk.order) return ak.order - bk.order
-      return ak.registeredAt - bk.registeredAt
+      return ak.seq - bk.seq
     })
   }
 

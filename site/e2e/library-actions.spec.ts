@@ -46,16 +46,30 @@ test.describe('libraries\' actions', () => {
 
     await press(page, '?')
     await expect(page.locator('.kbd-modal')).toBeVisible()
-    // Grouped by owner; "Next item" lost its `n`; "Log pager state" is gone
+    // Grouped by owner, in registration order; "Next item" lost its `n`; "Log pager state" is gone
     expect([await modalGroup(page, 'demo-lib'), await modalGroup(page, 'Notes')]).toEqual([
       [
+        ['Next item', []],
         ['Previous item', ['P']],
         ['Reset pager', ['⇧R']],
-        ['Next item', []],
       ],
       [['New note', ['N']]],
     ])
   })
+
+  // Registrations in one millisecond, or spread over several (a loaded machine)
+  for (const [clock, script] of [
+    ['frozen', 'const t = Date.now(); Date.now = () => t'],
+    ['ticking', 'let t = Date.now(); Date.now = () => ++t'],
+  ] as const) {
+    test(`a group's rows keep registration order, with the clock ${clock}`, async ({ page }) => {
+      await page.addInitScript(script)
+      await page.goto(DEMO)
+      await press(page, '?')
+      await expect(page.locator('.kbd-modal')).toBeVisible()
+      expect((await modalGroup(page, 'demo-lib'))?.map(([label]) => label)).toEqual(['Next item', 'Previous item', 'Reset pager'])
+    })
+  }
 
   test('a dropped action isn\'t searchable; the rest show their owner', async ({ page }) => {
     await page.goto(DEMO)
