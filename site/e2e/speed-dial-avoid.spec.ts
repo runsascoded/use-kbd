@@ -28,6 +28,15 @@ function dial(page: Page) {
 /** Wait for the tab's slide-in (and its handle's transitions) to finish */
 const settled = (tab: Locator) => tab.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
 
+/** What a tap at a point would land on: the dial's tab, the dial's other parts, or the page element's `data-testid` (else its tag) */
+const whatsAt = (page: Page, point: { x: number; y: number }) => page.evaluate(({ x, y }) => {
+  const el = document.elementFromPoint(x, y)
+  if (!el) return null
+  if (el.closest('.kbd-speed-dial-tab')) return 'tab'
+  if (el.closest('.kbd-speed-dial')) return 'dial'
+  return el.closest('[data-testid]')?.getAttribute('data-testid') ?? el.tagName.toLowerCase()
+}, point)
+
 const events = (page: Page) => page.getByTestId('events').locator('li').allTextContents()
 const openPanel = (page: Page) => page.getByRole('button', { name: 'Open the panel' }).click()
 
@@ -201,6 +210,41 @@ test.describe('SpeedDial: staying out of the way (touch)', () => {
     await page.getByTestId('panel').getByRole('button', { name: 'Close the panel' }).tap()
     await expectForm(page, 'fab')
     expect(await events(page)).toEqual(['open (tab)', 'close (outside)'])
+  })
+  test("tucked, only the tab takes taps: not the rest of where the FAB was", async ({ page }) => {
+    const { tab } = dial(page)
+    await page.getByRole('button', { name: 'Open the panel' }).tap()
+    await expectForm(page, 'tab')
+    await settled(tab)
+    const c = (await page.locator('.kbd-speed-dial').boundingBox())!
+    const t = (await tab.boundingBox())!
+    // Left of the tab, in the dial's box (where the primary button was), over the panel
+    const point = { x: c.x + 2, y: t.y + t.height / 2 }
+    expect(point.x).toBeLessThan(t.x)
+    expect(await whatsAt(page, point)).toBe('panel')
+    expect(await whatsAt(page, { x: t.x + t.width / 2, y: point.y })).toBe('tab')
+  })
+
+  test("the menu opened from the tab clears the tab's square, so tapping the tab again closes it", async ({ page }) => {
+    const { tab, items } = dial(page)
+    await page.getByRole('button', { name: 'Open the panel' }).tap()
+    await expectForm(page, 'tab')
+    await tab.tap()
+    expect(await items()).toEqual(TUCKED_MENU)
+    await settled(page.locator('.kbd-speed-dial'))
+    const t = (await tab.boundingBox())!
+    const first = (await page.locator('.kbd-speed-dial-action').first().boundingBox())!
+    // The menu starts a gap (8px) above the tab
+    expect(t.y - (first.y + first.height)).toBe(8)
+    // Every corner of the tab's square, and its center, is the tab's
+    const { x, y, width: w, height: h } = t
+    const points = [[x + 1, y + 1], [x + w - 1, y + 1], [x + 1, y + h - 1], [x + w - 1, y + h - 1], [x + w / 2, y + h / 2]]
+    expect(await Promise.all(points.map(([px, py]) => whatsAt(page, { x: px, y: py })))).toEqual(['tab', 'tab', 'tab', 'tab', 'tab'])
+
+    await tab.tap()
+    await expect(tab).toHaveAttribute('aria-expanded', 'false')
+    expect(await items()).toEqual([])
+    expect(await events(page)).toEqual(['open (tab)', 'close (tab)'])
   })
 })
 
