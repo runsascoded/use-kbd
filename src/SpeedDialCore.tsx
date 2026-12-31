@@ -4,7 +4,7 @@
  * edge tab, and moving to a clear corner. use-kbd's `SpeedDial` fills in
  * search, Shortcuts and `actionId`.
  */
-import { type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentType, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { SPEED_DIAL_CORNERS, type SpeedDialAvoid, type SpeedDialCorner, type ViewportBox, useSpeedDialPlacement } from './speedDialAvoid'
 
 export interface SpeedDialTooltipProps {
@@ -34,6 +34,8 @@ export type SpeedDialOpenReason =
   | 'escape'
   /** The tab (its tucked form) was clicked */
   | 'tab'
+  /** An arrow key moved focus past the chevron (or the tab) into the menu */
+  | 'keyboard'
 
 /** What the tucked dial's tab shows at the screen edge (its tap target is larger) */
 export type SpeedDialTabHandle = 'pill' | 'caret' | 'dots'
@@ -250,6 +252,10 @@ export function SpeedDialCore({
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
   const chevronRef = useRef<HTMLButtonElement>(null)
   const tabRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+  /** Opened from the keyboard: focus its first item once it renders */
+  const focusFirstOnOpen = useRef(false)
 
   const home: SpeedDialCorner = `${position?.top != null ? 'top' : 'bottom'}-${position?.left != null ? 'left' : 'right'}`
   const verticalVal = position?.top ?? position?.bottom ?? 20
@@ -359,6 +365,15 @@ export function SpeedDialCore({
     if (!isExpanded && tooltip?.key.startsWith('action:')) setTooltip(null)
   }
 
+  const menuItems = () => [...menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []]
+
+  // Opened from the keyboard: focus goes to its first item
+  useLayoutEffect(() => {
+    const focusFirst = focusFirstOnOpen.current
+    focusFirstOnOpen.current = false
+    if (isExpanded && focusFirst) menuItems()[0]?.focus()
+  }, [isExpanded])
+
   // Controlled: an `open` it asked for on hover closes when the mouse leaves;
   // any other is pinned. A close with the mouse over it blocks hovering.
   const prevOpenProp = useRef(openProp)
@@ -460,18 +475,73 @@ export function SpeedDialCore({
     }
   }, [longPressDuration])
 
-  const handleChevronClick = () => {
-    // Opened by hovering: keep it open after the mouse leaves
-    if (currentOpen() && !factsRef.current.pinned) update({ pinned: true })
-    else change(!currentOpen(), 'chevron')
+  /** Open or close it from a trigger (the chevron or the tab); opened by
+   *  keyboard (`detail` 0: Enter or Space), focus goes to its first item */
+  const toggleFrom = (reason: SpeedDialOpenReason, e: ReactMouseEvent<HTMLElement>) => {
+    if (!currentOpen() && e.detail === 0) focusFirstOnOpen.current = true
+    change(!currentOpen(), reason)
   }
 
+  const handleChevronClick = (e: ReactMouseEvent<HTMLElement>) => {
+    // Opened by hovering: keep it open after the mouse leaves
+    if (currentOpen() && !factsRef.current.pinned) update({ pinned: true })
+    else toggleFrom('chevron', e)
+  }
+
+  /** Escape closes it. Arrow keys move focus along it: toward the end it
+   *  opens to (up from a bottom corner, down from a top one) goes outward,
+   *  past the last trigger into the menu (opening it); the other way comes
+   *  back. Home and End go to the menu's first and last items. */
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Escape' || !currentOpen()) return
-    e.preventDefault()
-    e.stopPropagation()
-    focusHome()
-    change(false, 'escape')
+    const claim = () => {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    if (e.key === 'Escape') {
+      if (!currentOpen()) return
+      claim()
+      focusHome()
+      change(false, 'escape')
+      return
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    const active = document.activeElement as HTMLElement | null
+    const items = menuItems()
+    const inMenu = !!active && items.includes(active)
+    // Space activates a link item too, as it does a button
+    if (e.key === ' ' && inMenu && active instanceof HTMLAnchorElement) {
+      claim()
+      active.click()
+      return
+    }
+    if (e.key === 'Home' || e.key === 'End') {
+      if (!inMenu) return
+      claim()
+      ;(e.key === 'Home' ? items[0] : items[items.length - 1]).focus()
+      return
+    }
+    const outward = verticalProp === 'top' ? 'ArrowDown' : 'ArrowUp'
+    const inward = verticalProp === 'top' ? 'ArrowUp' : 'ArrowDown'
+    const step = e.key === outward ? 1 : e.key === inward ? -1 : 0
+    if (!step || !active) return
+    const triggers = (tucked ? [tabRef.current] : [primaryBtnRef.current, chevronRef.current]).filter((el): el is HTMLButtonElement => !!el)
+    const seq: HTMLElement[] = [...triggers, ...items]
+    const i = seq.indexOf(active)
+    if (i < 0) return
+    const next = seq[i + step]
+    if (next) {
+      claim()
+      // Into a hover-opened menu: keep it open, as the chevron's click does
+      if (items.includes(next) && !factsRef.current.pinned) update({ pinned: true })
+      next.focus()
+    } else if (step > 0 && !currentOpen()) {
+      claim()
+      focusFirstOnOpen.current = true
+      change(true, 'keyboard')
+    } else if (inMenu) {
+      // At the menu's end: the key stays in the menu, not scrolling the page
+      claim()
+    }
   }
 
   const runAction = (action: SpeedDialCoreAction, e: ReactMouseEvent<HTMLElement>) => {
@@ -511,12 +581,17 @@ export function SpeedDialCore({
     ...isExpanded ? menu.map(action => [`action:${action.key}`, action] as const) : [],
   ])
   const shownTip = tooltip && tips.get(tooltip.key)
-  /** A native `title`, or hover handlers for `TooltipRenderer`: a mouse's
-   *  only, as a tap fires a compatibility mouseenter and no mouseleave */
+  /** A native `title`, or handlers for `TooltipRenderer`: a mouse's hover
+   *  (not a tap's, which fires a compatibility mouseenter and no mouseleave)
+   *  or keyboard focus (`:focus-visible`) shows it */
   const tipProps = (key: string) => TooltipRenderer ? {
     onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') setTooltip({ key, anchor: e.currentTarget }) },
     onPointerLeave: () => setTooltip(null),
+    onFocus: (e: ReactFocusEvent<HTMLElement>) => { if (e.currentTarget.matches(':focus-visible')) setTooltip({ key, anchor: e.currentTarget }) },
+    onBlur: () => setTooltip(t => t?.key === key ? null : t),
   } : { title: tipText(tips.get(key)!) }
+  /** The chevron's and the tab's: what they open */
+  const triggerProps = { 'aria-haspopup': 'menu', 'aria-controls': menuId, 'aria-expanded': isExpanded } as const
 
   return (
     <div
@@ -546,9 +621,9 @@ export function SpeedDialCore({
           ref={tabRef}
           type="button"
           className="kbd-speed-dial-tab"
-          onClick={() => change(!currentOpen(), 'tab')}
+          onClick={e => toggleFrom('tab', e)}
           aria-label={tabLabel}
-          aria-expanded={isExpanded}
+          {...triggerProps}
           {...tipProps('tab')}
         >
           <TabHandle kind={tabHandle} side={horizontalProp} />
@@ -577,7 +652,7 @@ export function SpeedDialCore({
           className={chevronClasses.join(' ')}
           onClick={handleChevronClick}
           aria-label={chevronTitle}
-          aria-expanded={isExpanded}
+          {...triggerProps}
           {...tipProps('chevron')}
         >
           {/* Toward where the menu opens; back toward the corner once open */}
@@ -585,40 +660,54 @@ export function SpeedDialCore({
         </button>
       )}
 
-      {/* Secondary actions (past the chevron, visible when expanded) */}
-      {isExpanded && menu.map(action => {
-        const cls = 'kbd-speed-dial-action'
-        const { label } = action
-        const tip = tipProps(`action:${action.key}`)
-        if (action.href) {
-          const external = action.external ?? isCrossOrigin(action.href)
+      {/* Secondary actions (past the chevron, visible when expanded): a menu,
+          whose items arrow keys move between (out of the Tab order) */}
+      <div
+        ref={menuRef}
+        id={menuId}
+        className="kbd-speed-dial-menu"
+        role="menu"
+        aria-orientation="vertical"
+        aria-label={tucked ? tabLabel : 'Actions'}
+        hidden={!isExpanded}
+      >
+        {isExpanded && menu.map(action => {
+          const cls = 'kbd-speed-dial-action'
+          const { label } = action
+          const tip = tipProps(`action:${action.key}`)
+          const item = { role: 'menuitem', tabIndex: -1 } as const
+          if (action.href) {
+            const external = action.external ?? isCrossOrigin(action.href)
+            return (
+              <a
+                key={action.key}
+                className={cls}
+                href={action.href}
+                onClick={e => runAction(action, e)}
+                aria-label={label}
+                {...item}
+                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                {...tip}
+              >
+                {action.icon}
+              </a>
+            )
+          }
           return (
-            <a
+            <button
               key={action.key}
+              type="button"
               className={cls}
-              href={action.href}
               onClick={e => runAction(action, e)}
               aria-label={label}
-              {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              {...item}
               {...tip}
             >
               {action.icon}
-            </a>
+            </button>
           )
-        }
-        return (
-          <button
-            key={action.key}
-            type="button"
-            className={cls}
-            onClick={e => runAction(action, e)}
-            aria-label={label}
-            {...tip}
-          >
-            {action.icon}
-          </button>
-        )
-      })}
+        })}
+      </div>
 
       {/* Custom tooltip renderer (positioned overlay) */}
       {TooltipRenderer && tooltip && shownTip && (

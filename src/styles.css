@@ -2043,6 +2043,18 @@ mark.kbd-omnibar-match {
   opacity: 1;
 }
 
+/* The actions' menu: laid out as if its items were the dial's own */
+.kbd-speed-dial-menu {
+  display: flex;
+  flex-direction: inherit;
+  align-items: center;
+  gap: inherit;
+}
+
+.kbd-speed-dial-menu[hidden] {
+  display: none;
+}
+
 .kbd-speed-dial-action {
   width: var(--kbd-speed-dial-size-sm);
   height: var(--kbd-speed-dial-size-sm);
@@ -2105,7 +2117,7 @@ mark.kbd-omnibar-match {
 }
 
 .kbd-speed-dial-tucked > .kbd-speed-dial-tab,
-.kbd-speed-dial-tucked > .kbd-speed-dial-action {
+.kbd-speed-dial-tucked .kbd-speed-dial-action {
   pointer-events: auto;
 }
 

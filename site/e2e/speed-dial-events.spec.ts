@@ -10,13 +10,13 @@ import { test, expect, devices, type Page } from '@playwright/test'
 const events = (page: Page) => page.getByTestId('events').locator('li').allTextContents()
 
 function dial(page: Page) {
-  const action = (name: string) => page.getByRole('button', { name, exact: true })
+  const action = (name: string) => page.getByRole('menuitem', { name, exact: true })
   return {
     primary: page.locator('.kbd-speed-dial-primary'),
     chevron: page.locator('.kbd-speed-dial-chevron'),
     count: action('Count'),
     reset: action('Reset the count'),
-    bottom: page.getByRole('link', { name: 'Jump to the bottom' }),
+    bottom: page.getByRole('menuitem', { name: 'Jump to the bottom' }),
   }
 }
 
@@ -243,7 +243,7 @@ test.describe('SpeedDial open state and events (touch)', () => {
     await count.tap()
     await expect(page.getByTestId('count')).toHaveText('2')
 
-    const theme = page.getByRole('button', { name: /^Theme: / })
+    const theme = page.getByRole('menuitem', { name: /^Theme: / })
     await expect(theme).toHaveAccessibleName(/^Theme: System \((light|dark)\)$/)
     await theme.tap()
     await expect(theme).toHaveAccessibleName('Theme: Light')

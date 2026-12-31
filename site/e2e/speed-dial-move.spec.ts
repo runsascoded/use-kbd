@@ -44,7 +44,7 @@ const chevronPoints = (page: Page) => chevron(page).locator('path').evaluate(p =
 } as Record<string, string>)[p.getAttribute('d')!])
 
 /** The dial's buttons' labels, top to bottom on screen */
-const topToBottom = (page: Page) => container(page).locator(':scope > button, :scope > a').evaluateAll(els =>
+const topToBottom = (page: Page) => container(page).locator('.kbd-speed-dial-primary, .kbd-speed-dial-chevron, .kbd-speed-dial-action').evaluateAll(els =>
   els.map(el => [el.getAttribute('aria-label'), el.getBoundingClientRect().top] as const)
     .sort(([, a], [, b]) => a - b)
     .map(([label]) => label))

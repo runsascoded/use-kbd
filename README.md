@@ -889,12 +889,14 @@ An action runs its `onClick`, follows its `href`, or runs a registered action by
 
 Tooltips show the hotkey of the action a button runs: an `actionId`'s, the omnibar's on the primary button, the shortcuts modal's on Shortcuts, e.g. "Count (=)". So labels needn't spell out their keys.
 
-A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.
+A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it.
+
+For a keyboard and a screen reader it's a menu button, as MUI's speed dial is. The chevron (or, tucked, the tab) has `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`, and the actions are a vertical `role="menu"` of `menuitem`s, which are out of the Tab order (find them in tests with `getByRole('menuitem', { name })`). Enter or Space on the chevron opens it and focuses the first item. Arrow keys move along the dial: toward the end it opens to (up from a bottom corner, down from a top one) goes outward, and past the chevron opens the menu; the other way comes back. Home and End go to the menu's ends, Escape closes it and focuses the chevron, and Tab leaves it. With a `TooltipRenderer`, keyboard focus shows a button's tooltip, as a mouse's hover does. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.
 
 It sits in the bottom right by default; `position` picks another corner and its offsets from those edges (default 20), e.g. `position={{ top: 20, left: 20 }}`. In a top corner it opens downward.
 
 It reports what happens in it, and can let the app hold its state ([speed dial demo]):
-- `onOpenChange(open, reason)`: each time it would open or close, with why: `'chevron'`, `'long-press'`, `'hover'`, `'action'`, `'outside'`, `'escape'` or `'tab'` (its tucked form's tab).
+- `onOpenChange(open, reason)`: each time it would open or close, with why: `'chevron'`, `'long-press'`, `'hover'`, `'action'`, `'outside'`, `'escape'`, `'tab'` (its tucked form's tab) or `'keyboard'` (an arrow key past the chevron).
 - `onAction(key, event)`: each action run, the built-in Shortcuts one (`_kbd_shortcuts`) included.
 - `open`: set it to hold the dial's state in the app. The dial then only asks to change, via `onOpenChange`. An `open` it didn't ask for stays until it's closed, as if pinned. `defaultOpen` sets the initial state when the dial holds its own.
 
@@ -914,7 +916,7 @@ function ColorPanel() {
 }
 ```
 
-Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does. Only a mouse's hover mounts it: a tap shows none. Its props follow the button: a click that changes its label (a theme cycler's, the chevron's) changes the open tooltip too.
+Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered (or keyboard-focused) button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does. A mouse's hover or keyboard focus mounts it; a tap shows none. Its props follow the button: a click that changes its label (a theme cycler's, the chevron's) changes the open tooltip too.
 
 The dial's mechanics are `SpeedDialCore`'s, which doesn't need a `HotkeysProvider`: it takes a `primary` action (`{ label, icon, onClick, binding? }`) and `actions` with their labels and hotkeys (`binding`) resolved. `SpeedDial` is `SpeedDialCore` with use-kbd filled in: the omnibar as `primary`, the Shortcuts button, `actionId`, and the modals' preloading. The `.kbd-speed-dial*` classes are the same for both.
 

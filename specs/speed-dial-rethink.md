@@ -205,4 +205,11 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - No consumer uses `move` yet. path keeps `tuck` for the year-colors panel: with the panel open on a phone, the nearest clear corner is the top right, over the plot whose colors the reader is editing, while the edge tab covers nothing.
 - Demo: `/speed-dial` takes the dial's corner, the panel's policy, and a corner widget that moves it. e2e: `site/e2e/speed-dial-move.spec.ts`. 8 of its 9 tests failed before the change: in a top corner, opening pushed the primary button 48px down, and the tucked tab sat at y 356 instead of 22.
 
-**Next:** phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: MUI's menu semantics (`aria-haspopup`, `aria-controls`, `role="menu"`, arrow keys), a built-in tooltip, default contrast, ordering the Shortcuts button, `useSpeedDialActions`.
+**Menu semantics (done), from Part 1:** MUI's model. The chevron (or, tucked, the tab) has `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`; the actions are in a `div.kbd-speed-dial-menu` with `role="menu"` and `aria-orientation="vertical"` (`aria-label` "Actions", or `tabLabel` tucked), hidden while closed, whose items are `menuitem`s with `tabindex=-1`. Its CSS inherits the container's direction and gap, so the layout is unchanged.
+
+- Enter or Space on the chevron or tab opens it and focuses the first item. Arrow keys move along the dial: toward the end it opens to goes outward (past the chevron it opens the menu, reason `'keyboard'`), the other way back to the chevron and primary button; they stop at the ends. Home and End go to the menu's ends; Space runs a link item; Tab leaves the menu; Escape closes it and focuses the chevron (as before). Moving into a hover-opened menu pins it.
+- With a `TooltipRenderer`, keyboard focus (`:focus-visible`) shows a button's tooltip.
+- Tests that found actions as `button`s or `link`s find them as `menuitem`s (hbt's now use `getByLabel`).
+- e2e: `speed-dial-keys.spec.ts`.
+
+**Next:** default contrast; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: a built-in tooltip, ordering the Shortcuts button, `useSpeedDialActions`.

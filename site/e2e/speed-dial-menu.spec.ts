@@ -78,7 +78,7 @@ test.describe('SpeedDial: its menu', () => {
 
     const opened: Page[] = []
     page.context().on('page', p => opened.push(p))
-    await page.getByRole('link', { name: 'Jump to the bottom' }).click()
+    await page.getByRole('menuitem', { name: 'Jump to the bottom' }).click()
     await expect(page).toHaveURL(/\/speed-dial#bottom$/)
     expect(opened).toEqual([])
   })
@@ -99,7 +99,7 @@ test.describe('SpeedDial: its menu (touch)', () => {
     await expect(dial).toHaveClass(/kbd-speed-dial-expanded/)
     await expect(tip).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Count', exact: true }).tap()
+    await page.getByRole('menuitem', { name: 'Count', exact: true }).tap()
     await expect(page.getByTestId('count')).toHaveText('1')
     await expect(tip).toHaveCount(0)
 
