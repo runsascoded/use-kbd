@@ -2,14 +2,14 @@ import { useRecordHotkey } from './chunk-XLZ25MF4.js';
 import { renderModifierIcons, renderKeyContent } from './chunk-RPKPHBTX.js';
 import './chunk-ZLK5R46A.js';
 import { ArrowsDouble, ArrowsDpad, ArrowsMove, Down, Up, Right, Left } from './chunk-TDRBX75N.js';
-import { useMaybeHotkeysContext } from './chunk-4FUZYL72.js';
+import { useMaybeHotkeysContext } from './chunk-C3UTAH72.js';
 import './chunk-HMKZDVX3.js';
 import { useHotkeys } from './chunk-S3VUIQHV.js';
-import './chunk-YDNO5HDE.js';
-import './chunk-LKXVJDOR.js';
+import './chunk-N2SEC7U2.js';
+import './chunk-4PL7MSRB.js';
 import './chunk-HGY4YRW2.js';
 import './chunk-JDM5JXTI.js';
-import './chunk-A4RTXZ4Y.js';
+import './chunk-OG44HBST.js';
 import './chunk-N742TDKS.js';
 import './chunk-YA7LI725.js';
 import { DEFAULT_SEQUENCE_TIMEOUT, ACTION_MODE_PREFIX } from './chunk-5YFL4AHB.js';
@@ -112,15 +112,15 @@ function organizeShortcuts(keymap, labels, descriptions, groupNames, groupOrder,
   const getSortKey = (entry) => {
     const actionId = entry.type === "action" ? entry.actionId : entry.type === "arrowGroup" ? entry.actionIds.left : entry.actionIds[0];
     const order = actionRegistry?.[actionId]?.sortOrder ?? 0;
-    const registeredAt = registeredActions?.get(actionId)?.registeredAt ?? 0;
-    return { order, registeredAt };
+    const seq = registeredActions?.get(actionId)?.seq ?? 0;
+    return { order, seq };
   };
   for (const group of groupMap.values()) {
     group.shortcuts.sort((a, b) => {
       const ak = getSortKey(a);
       const bk = getSortKey(b);
       if (ak.order !== bk.order) return ak.order - bk.order;
-      return ak.registeredAt - bk.registeredAt;
+      return ak.seq - bk.seq;
     });
   }
   if (actionRegistry) {

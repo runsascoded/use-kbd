@@ -1,4 +1,4 @@
-export { ActionsRegistryApiContext, ActionsRegistryContext, useActionsRegistry } from './chunk-A4RTXZ4Y.js';
+export { ActionsRegistryApiContext, ActionsRegistryContext, useActionsRegistry } from './chunk-OG44HBST.js';
 import './chunk-N742TDKS.js';
 import './chunk-YA7LI725.js';
 import './chunk-5YFL4AHB.js';

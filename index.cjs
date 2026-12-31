@@ -1184,6 +1184,7 @@ function useActionsRegistry(options = {}) {
   const { storageKey } = options;
   const actionsRef = react.useRef(/* @__PURE__ */ new Map());
   const registrationsRef = react.useRef(/* @__PURE__ */ new Map());
+  const seqRef = react.useRef(0);
   const [actionsVersion, setActionsVersion] = react.useState(0);
   const patchesRef = react.useRef(options.actions);
   patchesRef.current = options.actions;
@@ -1410,7 +1411,7 @@ function useActionsRegistry(options = {}) {
     dbg.registry("register: %s (bindings: %o, group: %s)", id, config.defaultBindings, config.group);
     const registrations = [
       ...registrationsRef.current.get(id) ?? [],
-      { config: patched(id, config) || config, source: config, registeredAt: Date.now() }
+      { config: patched(id, config) || config, source: config, registeredAt: Date.now(), seq: ++seqRef.current }
     ];
     registrationsRef.current.set(id, registrations);
     syncAction(id);
@@ -4680,15 +4681,15 @@ function organizeShortcuts(keymap, labels, descriptions, groupNames, groupOrder,
   const getSortKey = (entry) => {
     const actionId = entry.type === "action" ? entry.actionId : entry.type === "arrowGroup" ? entry.actionIds.left : entry.actionIds[0];
     const order = actionRegistry?.[actionId]?.sortOrder ?? 0;
-    const registeredAt = registeredActions?.get(actionId)?.registeredAt ?? 0;
-    return { order, registeredAt };
+    const seq = registeredActions?.get(actionId)?.seq ?? 0;
+    return { order, seq };
   };
   for (const group of groupMap.values()) {
     group.shortcuts.sort((a, b) => {
       const ak = getSortKey(a);
       const bk = getSortKey(b);
       if (ak.order !== bk.order) return ak.order - bk.order;
-      return ak.registeredAt - bk.registeredAt;
+      return ak.seq - bk.seq;
     });
   }
   if (actionRegistry) {
@@ -8865,6 +8866,27 @@ function useSpeedDialPlacement(boxes, home, avoid) {
 }
 var CLEARANCE_GAP = 8;
 var MOVE_MS = 300;
+var DRAG_THRESHOLD = 8;
+function loadReader(key) {
+  if (!key || typeof window === "undefined") return {};
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? "null");
+    return {
+      ...SPEED_DIAL_CORNERS.includes(v?.corner) && { corner: v.corner },
+      ...v?.hidden === true && { hidden: true }
+    };
+  } catch {
+    return {};
+  }
+}
+function saveReader(key, state) {
+  if (!key) return;
+  try {
+    if (state.corner || state.hidden) localStorage.setItem(key, JSON.stringify(state));
+    else localStorage.removeItem(key);
+  } catch {
+  }
+}
 function safeAreaInsets() {
   const probe = document.createElement("div");
   probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)";
@@ -8897,6 +8919,13 @@ function ChevronIcon({ direction }) {
     }
   );
 }
+function EyeIcon({ off }) {
+  return /* @__PURE__ */ jsxRuntime.jsxs("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", style: { width: "1em", height: "1em" }, "aria-hidden": true, children: [
+    /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" }),
+    /* @__PURE__ */ jsxRuntime.jsx("circle", { cx: "12", cy: "12", r: "3" }),
+    off && /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M3 3l18 18" })
+  ] });
+}
 function TabHandle({ kind, side }) {
   return /* @__PURE__ */ jsxRuntime.jsxs("span", { className: `kbd-speed-dial-tab-handle kbd-speed-dial-tab-${kind}`, "aria-hidden": true, children: [
     kind === "caret" && /* @__PURE__ */ jsxRuntime.jsx("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round", children: /* @__PURE__ */ jsxRuntime.jsx("path", { d: side === "right" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6" }) }),
@@ -8923,7 +8952,9 @@ function SpeedDialCore({
   avoid,
   tabHandle = "pill",
   tabLabel = "Actions",
-  onWarm
+  onWarm,
+  movable = true,
+  storageKey = "use-kbd-speed-dial"
 }) {
   const controlled = openProp !== void 0;
   const [facts, setFacts] = react.useState(() => ({
@@ -8942,7 +8973,21 @@ function SpeedDialCore({
   const primaryBtnRef = react.useRef(null);
   const chevronRef = react.useRef(null);
   const tabRef = react.useRef(null);
-  const home = `${position?.top != null ? "top" : "bottom"}-${position?.left != null ? "left" : "right"}`;
+  const menuRef = react.useRef(null);
+  const menuId = react.useId();
+  const focusFirstOnOpen = react.useRef(false);
+  const appHome = `${position?.top != null ? "top" : "bottom"}-${position?.left != null ? "left" : "right"}`;
+  const [reader, setReader] = react.useState(() => movable ? loadReader(storageKey) : {});
+  react.useEffect(() => {
+    if (movable) saveReader(storageKey, reader);
+  }, [movable, storageKey, reader]);
+  const home = movable && reader.corner || appHome;
+  const readerHidden = movable && !!reader.hidden;
+  const moveTo = (next, show) => setReader((r) => ({
+    ...next !== appHome && { corner: next },
+    ...!show && r.hidden && { hidden: true }
+  }));
+  const setHidden = (hidden) => setReader((r) => ({ ...r.corner && { corner: r.corner }, ...hidden && { hidden: true } }));
   const verticalVal = position?.top ?? position?.bottom ?? 20;
   const horizontalVal = position?.left ?? position?.right ?? 20;
   const [boxes, setBoxes] = react.useState(null);
@@ -8980,23 +9025,48 @@ function SpeedDialCore({
       window.removeEventListener("resize", measure);
     };
   }, [verticalVal, horizontalVal, chevronMode]);
-  const { corner, tucked } = useSpeedDialPlacement(boxes, home, avoid);
+  const placement = useSpeedDialPlacement(boxes, home, avoid);
+  const corner = readerHidden ? home : placement.corner;
+  const tucked = readerHidden || placement.tucked;
   const [verticalProp, horizontalProp] = corner.split("-");
   const box = boxes?.[corner] ?? null;
   const placed = react.useRef({ corner, tucked });
+  const droppedAt = react.useRef(null);
+  const dropping = react.useRef(false);
   react.useLayoutEffect(() => {
     const prev = placed.current;
     placed.current = { corner, tucked };
+    const dropped = droppedAt.current;
+    droppedAt.current = null;
+    if (dropped) dropping.current = false;
     const container = containerRef.current;
-    if (prev.corner === corner || prev.tucked || tucked || !boxes || !container) return;
+    const primaryBtn = primaryBtnRef.current;
+    if (tucked || !boxes || !container || !primaryBtn) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const from = boxes[prev.corner];
-    const to = boxes[corner];
-    container.animate(
-      [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: "0 0" }],
+    let dx;
+    let dy;
+    if (dropped) {
+      const now = primaryBtn.getBoundingClientRect();
+      dx = Math.round(dropped.left + dropped.width / 2 - (now.left + now.width / 2));
+      dy = Math.round(dropped.top + dropped.height / 2 - (now.top + now.height / 2));
+    } else {
+      if (prev.corner === corner || prev.tucked) return;
+      dx = boxes[prev.corner].left - boxes[corner].left;
+      dy = boxes[prev.corner].top - boxes[corner].top;
+    }
+    if (!dx && !dy) return;
+    const slide = container.animate(
+      [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }],
       { duration: MOVE_MS, easing: "ease-in-out" }
     );
-  }, [corner, tucked, boxes]);
+    if (dropped) {
+      dropping.current = true;
+      const done = () => {
+        dropping.current = false;
+      };
+      slide.finished.then(done, done);
+    }
+  });
   react.useEffect(() => {
     if (!box) return;
     const root = document.documentElement;
@@ -9033,6 +9103,12 @@ function SpeedDialCore({
     setPrevExpanded(isExpanded);
     if (!isExpanded && tooltip?.key.startsWith("action:")) setTooltip(null);
   }
+  const menuItems = () => [...menuRef.current?.querySelectorAll('[role="menuitem"]') ?? []];
+  react.useLayoutEffect(() => {
+    const focusFirst = focusFirstOnOpen.current;
+    focusFirstOnOpen.current = false;
+    if (isExpanded && focusFirst) menuItems()[0]?.focus();
+  }, [isExpanded]);
   const prevOpenProp = react.useRef(openProp);
   react.useLayoutEffect(() => {
     if (openProp === prevOpenProp.current) return;
@@ -9048,6 +9124,7 @@ function SpeedDialCore({
     onOpenChange?.(next, reason);
   };
   const handlePointerEnter = () => {
+    if (dropping.current) return;
     const was = currentOpen();
     update({ hovered: true, hoverBlocked: false });
     if (was) return;
@@ -9086,6 +9163,7 @@ function SpeedDialCore({
       longPressFired = false;
       timer = setTimeout(() => {
         longPressFired = true;
+        longPressed.current = true;
         const { currentOpen: currentOpen2, change: change2 } = latest.current;
         change2(!currentOpen2(), "long-press");
       }, longPressDuration);
@@ -9115,16 +9193,126 @@ function SpeedDialCore({
       if (timer) clearTimeout(timer);
     };
   }, [longPressDuration]);
-  const handleChevronClick = () => {
+  const drag = react.useRef(null);
+  const [dragZone, setDragZone] = react.useState(null);
+  const [, setDrops] = react.useState(0);
+  const suppressClick = react.useRef(false);
+  const longPressed = react.useRef(false);
+  const zoneAt = (x, y) => {
+    const root = document.documentElement;
+    return `${y < root.clientHeight / 2 ? "top" : "bottom"}-${x < root.clientWidth / 2 ? "left" : "right"}`;
+  };
+  const endDrag = (e, drop) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (!d.dragging) return;
+    setDragZone(null);
+    if (drop) {
+      suppressClick.current = true;
+      setTimeout(() => {
+        suppressClick.current = false;
+      });
+      droppedAt.current = (d.from === "tab" ? tabRef : primaryBtnRef).current?.getBoundingClientRect() ?? null;
+      dropping.current = true;
+      moveTo(zoneAt(e.clientX, e.clientY), d.from === "tab");
+    }
+    containerRef.current?.style.removeProperty("translate");
+    setDrops((n) => n + 1);
+  };
+  const dragProps = (from) => movable ? {
+    onPointerDown: (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      longPressed.current = false;
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from, dragging: false };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e) => {
+      const d = drag.current;
+      const container = containerRef.current;
+      if (!d || d.id !== e.pointerId || !container) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.dragging) {
+        if (longPressed.current || Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        d.dragging = true;
+        setTooltip(null);
+        const was = currentOpen();
+        update({ hoverBlocked: true, ...controlled && !factsRef.current.pinned && { openRequest: null } });
+        if (was && !factsRef.current.pinned) onOpenChange?.(false, "hover");
+      }
+      container.style.translate = `${dx}px ${dy}px`;
+      const zone = zoneAt(e.clientX, e.clientY);
+      setDragZone((z) => z === zone ? z : zone);
+    },
+    onPointerUp: (e) => endDrag(e, true),
+    onPointerCancel: (e) => endDrag(e, false)
+  } : {};
+  const toggleFrom = (reason, e) => {
+    if (!currentOpen() && e.detail === 0) focusFirstOnOpen.current = true;
+    change(!currentOpen(), reason);
+  };
+  const handleChevronClick = (e) => {
     if (currentOpen() && !factsRef.current.pinned) update({ pinned: true });
-    else change(!currentOpen(), "chevron");
+    else toggleFrom("chevron", e);
   };
   const handleKeyDown = (e) => {
-    if (e.key !== "Escape" || !currentOpen()) return;
-    e.preventDefault();
-    e.stopPropagation();
-    focusHome();
-    change(false, "escape");
+    const claim = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    if (e.key === "Escape") {
+      if (!currentOpen()) return;
+      claim();
+      focusHome();
+      change(false, "escape");
+      return;
+    }
+    if (movable && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const [v, h] = home.split("-");
+      const next2 = { ArrowUp: `top-${h}`, ArrowDown: `bottom-${h}`, ArrowLeft: `${v}-left`, ArrowRight: `${v}-right` }[e.key];
+      const focused = document.activeElement;
+      if (next2 && focused && [primaryBtnRef.current, chevronRef.current, tabRef.current].includes(focused)) {
+        claim();
+        if (next2 !== home) moveTo(next2, false);
+        return;
+      }
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const active = document.activeElement;
+    const items = menuItems();
+    const inMenu = !!active && items.includes(active);
+    if (e.key === " " && inMenu && active instanceof HTMLAnchorElement) {
+      claim();
+      active.click();
+      return;
+    }
+    if (e.key === "Home" || e.key === "End") {
+      if (!inMenu) return;
+      claim();
+      (e.key === "Home" ? items[0] : items[items.length - 1]).focus();
+      return;
+    }
+    const outward = verticalProp === "top" ? "ArrowDown" : "ArrowUp";
+    const inward = verticalProp === "top" ? "ArrowUp" : "ArrowDown";
+    const step = e.key === outward ? 1 : e.key === inward ? -1 : 0;
+    if (!step || !active) return;
+    const triggers = (tucked ? [tabRef.current] : [primaryBtnRef.current, chevronRef.current]).filter((el) => !!el);
+    const seq = [...triggers, ...items];
+    const i = seq.indexOf(active);
+    if (i < 0) return;
+    const next = seq[i + step];
+    if (next) {
+      claim();
+      if (items.includes(next) && !factsRef.current.pinned) update({ pinned: true });
+      next.focus();
+    } else if (step > 0 && !currentOpen()) {
+      claim();
+      focusFirstOnOpen.current = true;
+      change(true, "keyboard");
+    } else if (inMenu) {
+      claim();
+    }
   };
   const runAction = (action, e) => {
     action.onClick?.();
@@ -9139,13 +9327,16 @@ function SpeedDialCore({
   if (verticalProp === "top") containerClasses.push("kbd-speed-dial-top");
   if (horizontalProp === "left") containerClasses.push("kbd-speed-dial-left");
   if (chevronMode === "badge") containerClasses.push("kbd-speed-dial-badge-mode");
+  if (movable) containerClasses.push("kbd-speed-dial-movable");
+  if (dragZone) containerClasses.push("kbd-speed-dial-dragging");
   if (className) containerClasses.push(className);
   const chevronClasses = ["kbd-speed-dial-chevron"];
   if (isExpanded && facts.pinned) chevronClasses.push("kbd-speed-dial-sticky");
   if (chevronMode === "badge") chevronClasses.push("kbd-speed-dial-badge");
   const menu = [
     ...tucked ? [{ ...primary, key: primary.key ?? "_primary" }] : [],
-    ...actions ?? []
+    ...actions ?? [],
+    ...!movable ? [] : readerHidden ? [{ key: "_show", label: "Show button", icon: /* @__PURE__ */ jsxRuntime.jsx(EyeIcon, {}), onClick: () => setHidden(false) }] : [{ key: "_hide", label: "Hide button", icon: /* @__PURE__ */ jsxRuntime.jsx(EyeIcon, { off: true }), onClick: () => setHidden(true) }]
   ];
   const fabHidden = tucked ? { tabIndex: -1, "aria-hidden": true } : {};
   const chevronTitle = !isExpanded ? "Expand actions" : facts.pinned ? "Collapse actions" : "Keep actions open";
@@ -9160,107 +9351,151 @@ function SpeedDialCore({
     onPointerEnter: (e) => {
       if (e.pointerType === "mouse") setTooltip({ key, anchor: e.currentTarget });
     },
-    onPointerLeave: () => setTooltip(null)
+    onPointerLeave: () => setTooltip(null),
+    onFocus: (e) => {
+      if (e.currentTarget.matches(":focus-visible")) setTooltip({ key, anchor: e.currentTarget });
+    },
+    onBlur: () => setTooltip((t) => t?.key === key ? null : t)
   } : { title: tipText(tips.get(key)) };
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "div",
-    {
-      ref: containerRef,
-      className: containerClasses.join(" "),
-      style: {
-        position: "fixed",
-        [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
-        [horizontalProp]: `${horizontalVal}px`,
-        "--kbd-speed-dial-offset": `${horizontalVal}px`
-      },
-      onPointerEnter: (e) => {
-        onWarm?.();
-        if (e.pointerType === "mouse" && !tucked) handlePointerEnter();
-      },
-      onPointerLeave: (e) => {
-        if (e.pointerType === "mouse") handlePointerLeave();
-      },
-      onPointerDown: onWarm,
-      onFocus: onWarm,
-      onKeyDown: handleKeyDown,
-      children: [
-        tucked && /* @__PURE__ */ jsxRuntime.jsx(
-          "button",
-          {
-            ref: tabRef,
-            type: "button",
-            className: "kbd-speed-dial-tab",
-            onClick: () => change(!currentOpen(), "tab"),
-            "aria-label": tabLabel,
-            "aria-expanded": isExpanded,
-            ...tipProps("tab"),
-            children: /* @__PURE__ */ jsxRuntime.jsx(TabHandle, { kind: tabHandle, side: horizontalProp })
-          }
-        ),
-        /* @__PURE__ */ jsxRuntime.jsx(
-          "button",
-          {
-            ref: primaryBtnRef,
-            type: "button",
-            ...fabHidden,
-            className: "kbd-speed-dial-primary",
-            onClick: primary.onClick,
-            "aria-label": primary.label,
-            ...tipProps("primary"),
-            children: primary.icon
-          }
-        ),
-        chevronMode !== "none" && /* @__PURE__ */ jsxRuntime.jsx(
-          "button",
-          {
-            ref: chevronRef,
-            type: "button",
-            ...fabHidden,
-            className: chevronClasses.join(" "),
-            onClick: handleChevronClick,
-            "aria-label": chevronTitle,
-            "aria-expanded": isExpanded,
-            ...tipProps("chevron"),
-            children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded === (verticalProp === "top") ? "up" : "down" })
-          }
-        ),
-        isExpanded && menu.map((action) => {
-          const cls = "kbd-speed-dial-action";
-          const { label } = action;
-          const tip = tipProps(`action:${action.key}`);
-          if (action.href) {
-            const external = action.external ?? isCrossOrigin(action.href);
-            return /* @__PURE__ */ jsxRuntime.jsx(
-              "a",
-              {
-                className: cls,
-                href: action.href,
-                onClick: (e) => runAction(action, e),
-                "aria-label": label,
-                ...external ? { target: "_blank", rel: "noopener noreferrer" } : {},
-                ...tip,
-                children: action.icon
-              },
-              action.key
-            );
-          }
-          return /* @__PURE__ */ jsxRuntime.jsx(
+  const triggerProps = { "aria-haspopup": "menu", "aria-controls": menuId, "aria-expanded": isExpanded };
+  return /* @__PURE__ */ jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [
+    dragZone && boxes && SPEED_DIAL_CORNERS.map((c) => {
+      const b = boxes[c];
+      return /* @__PURE__ */ jsxRuntime.jsx(
+        "div",
+        {
+          className: `kbd-speed-dial-drop${c === dragZone ? " kbd-speed-dial-drop-target" : ""}`,
+          "data-corner": c,
+          style: { top: b.top, left: b.left, width: b.right - b.left, height: b.bottom - b.top },
+          "aria-hidden": true
+        },
+        c
+      );
+    }),
+    /* @__PURE__ */ jsxRuntime.jsxs(
+      "div",
+      {
+        ref: containerRef,
+        className: containerClasses.join(" "),
+        style: {
+          position: "fixed",
+          [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
+          [horizontalProp]: `${horizontalVal}px`,
+          "--kbd-speed-dial-offset": `${horizontalVal}px`
+        },
+        onPointerEnter: (e) => {
+          onWarm?.();
+          if (e.pointerType === "mouse" && !tucked) handlePointerEnter();
+        },
+        onPointerLeave: (e) => {
+          if (e.pointerType === "mouse") handlePointerLeave();
+        },
+        onPointerDown: onWarm,
+        onFocus: onWarm,
+        onKeyDown: handleKeyDown,
+        onClickCapture: (e) => {
+          if (!suppressClick.current) return;
+          suppressClick.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        },
+        children: [
+          tucked && /* @__PURE__ */ jsxRuntime.jsx(
             "button",
             {
+              ref: tabRef,
               type: "button",
-              className: cls,
-              onClick: (e) => runAction(action, e),
-              "aria-label": label,
-              ...tip,
-              children: action.icon
-            },
-            action.key
-          );
-        }),
-        TooltipRenderer && tooltip && shownTip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tipText(shownTip), label: shownTip.label, binding: shownTip.binding, anchor: tooltip.anchor }, tooltip.key)
-      ]
-    }
-  );
+              className: "kbd-speed-dial-tab",
+              onClick: (e) => toggleFrom("tab", e),
+              "aria-label": tabLabel,
+              ...triggerProps,
+              ...tipProps("tab"),
+              ...dragProps("tab"),
+              children: /* @__PURE__ */ jsxRuntime.jsx(TabHandle, { kind: tabHandle, side: horizontalProp })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntime.jsx(
+            "button",
+            {
+              ref: primaryBtnRef,
+              type: "button",
+              ...fabHidden,
+              className: "kbd-speed-dial-primary",
+              onClick: primary.onClick,
+              "aria-label": primary.label,
+              ...tipProps("primary"),
+              ...dragProps("fab"),
+              children: primary.icon
+            }
+          ),
+          chevronMode !== "none" && /* @__PURE__ */ jsxRuntime.jsx(
+            "button",
+            {
+              ref: chevronRef,
+              type: "button",
+              ...fabHidden,
+              className: chevronClasses.join(" "),
+              onClick: handleChevronClick,
+              "aria-label": chevronTitle,
+              ...triggerProps,
+              ...tipProps("chevron"),
+              ...dragProps("fab"),
+              children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded === (verticalProp === "top") ? "up" : "down" })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntime.jsx(
+            "div",
+            {
+              ref: menuRef,
+              id: menuId,
+              className: "kbd-speed-dial-menu",
+              role: "menu",
+              "aria-orientation": "vertical",
+              "aria-label": tucked ? tabLabel : "Actions",
+              hidden: !isExpanded,
+              children: isExpanded && menu.map((action) => {
+                const cls = "kbd-speed-dial-action";
+                const { label } = action;
+                const tip = tipProps(`action:${action.key}`);
+                const item = { role: "menuitem", tabIndex: -1 };
+                if (action.href) {
+                  const external = action.external ?? isCrossOrigin(action.href);
+                  return /* @__PURE__ */ jsxRuntime.jsx(
+                    "a",
+                    {
+                      className: cls,
+                      href: action.href,
+                      onClick: (e) => runAction(action, e),
+                      "aria-label": label,
+                      ...item,
+                      ...external ? { target: "_blank", rel: "noopener noreferrer" } : {},
+                      ...tip,
+                      children: action.icon
+                    },
+                    action.key
+                  );
+                }
+                return /* @__PURE__ */ jsxRuntime.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: cls,
+                    onClick: (e) => runAction(action, e),
+                    "aria-label": label,
+                    ...item,
+                    ...tip,
+                    children: action.icon
+                  },
+                  action.key
+                );
+              })
+            }
+          ),
+          TooltipRenderer && tooltip && shownTip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tipText(shownTip), label: shownTip.label, binding: shownTip.binding, anchor: tooltip.anchor }, tooltip.key)
+        ]
+      }
+    )
+  ] });
 }
 
 // src/SpeedDial.tsx

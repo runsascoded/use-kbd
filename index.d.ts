@@ -1261,7 +1261,10 @@ declare function useActions(actions: Record<string, ActionConfig>): void;
 
 interface RegisteredAction {
     config: ActionConfig;
+    /** When it registered (`Date.now()`) */
     registeredAt: number;
+    /** Its place in registration order: unlike `registeredAt`, never tied */
+    seq: number;
 }
 interface ActionsRegistryValue {
     /**
@@ -2400,7 +2403,9 @@ type SpeedDialOpenReason =
 /** Escape, with focus in the dial */
  | 'escape'
 /** The tab (its tucked form) was clicked */
- | 'tab';
+ | 'tab'
+/** An arrow key moved focus past the chevron (or the tab) into the menu */
+ | 'keyboard';
 /** What the tucked dial's tab shows at the screen edge (its tap target is larger) */
 type SpeedDialTabHandle = 'pill' | 'caret' | 'dots';
 /** A button in the dial's menu */
@@ -2498,8 +2503,16 @@ interface SpeedDialCoreProps {
     /** Called as a pointer enters or presses the dial, or it takes focus: to
      *  start loading what its buttons open */
     onWarm?: () => void;
+    /** Whether the reader can move it (default true): drag it, or press
+     *  Shift+arrow keys on it, to another corner, and hide it into its tab
+     *  ("Hide button", last in its menu; "Show button" in the tab's menu, or
+     *  dragging the tab, brings it back) */
+    movable?: boolean;
+    /** Where the reader's corner and hidden state persist, in `localStorage`
+     *  (default 'use-kbd-speed-dial'); `null` keeps them for the page's life */
+    storageKey?: string | null;
 }
-declare function SpeedDialCore({ primary, actions, position, longPressDuration, className, chevronMode, TooltipRenderer, open: openProp, defaultOpen, onOpenChange, closeOnAction, onAction, avoid, tabHandle, tabLabel, onWarm, }: SpeedDialCoreProps): react_jsx_runtime.JSX.Element;
+declare function SpeedDialCore({ primary, actions, position, longPressDuration, className, chevronMode, TooltipRenderer, open: openProp, defaultOpen, onOpenChange, closeOnAction, onAction, avoid, tabHandle, tabLabel, onWarm, movable, storageKey, }: SpeedDialCoreProps): react_jsx_runtime.JSX.Element;
 
 interface SpeedDialAction extends Omit<SpeedDialCoreAction, 'label' | 'binding'> {
     /** Accessible label (default: the label of `actionId`'s action) */
