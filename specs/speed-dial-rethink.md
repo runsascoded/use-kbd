@@ -202,6 +202,7 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - The clearance variables and `data-speed-dial-corner` follow it.
 - Top corners didn't work before (the container is `column-reverse`, so opening pushed the primary button down). Now `.kbd-speed-dial-top` opens downward: the chevron points down (up once open), the badge overlaps the primary's bottom edge, and the tucked tab's menu opens below the tab.
 - Not done: a prop to limit which corners it may move to. Apps register what it mustn't cover (e.g. a header's links) instead; the README says so.
+- No consumer uses `move` yet. path keeps `tuck` for the year-colors panel: with the panel open on a phone, the nearest clear corner is the top right, over the plot whose colors the reader is editing, while the edge tab covers nothing.
 - Demo: `/speed-dial` takes the dial's corner, the panel's policy, and a corner widget that moves it. e2e: `site/e2e/speed-dial-move.spec.ts`. 8 of its 9 tests failed before the change: in a top corner, opening pushed the primary button 48px down, and the tucked tab sat at y 356 instead of 22.
 
 **Next:** phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: MUI's menu semantics (`aria-haspopup`, `aria-controls`, `role="menu"`, arrow keys), a built-in tooltip, default contrast, ordering the Shortcuts button, `useSpeedDialActions`.
