@@ -1,6 +1,6 @@
 {
   "name": "use-kbd",
-  "version": "0.14.0-dist.0209d31",
+  "version": "0.14.0-dist.a8f5a70",
   "description": "Omnibars, editable hotkeys, search, and keyboard-navigation for React apps",
   "type": "module",
   "main": "./index.cjs",

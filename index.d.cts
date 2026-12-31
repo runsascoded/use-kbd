@@ -212,7 +212,7 @@ interface UseOmnibarOptions {
     handlers?: HandlerMap;
     /** Current keymap (to show bindings in results) */
     keymap?: HotkeyMap;
-    /** Hotkey to open omnibar (default: 'meta+k') */
+    /** Hotkey to open omnibar (default: 'mod+k': ⌘K on a Mac, Ctrl+K elsewhere) */
     openKey?: string;
     /** Whether omnibar hotkey is enabled (default: true) */
     enabled?: boolean;
@@ -713,7 +713,7 @@ interface OmnibarProps {
      */
     keymap?: HotkeyMap;
     /**
-     * Default keybinding to open omnibar (default: 'meta+k').
+     * Default keybinding to open omnibar (default: 'mod+k': ⌘K on a Mac, Ctrl+K elsewhere).
      * Users can override this in the shortcuts modal.
      * Set to empty string to disable.
      */
@@ -841,7 +841,7 @@ interface OmnibarRenderProps {
 
 interface LookupModalProps {
     /**
-     * Default keybinding to open lookup modal (default: 'meta+shift+k').
+     * Default keybinding to open lookup modal (default: 'mod+shift+k': ⌘⇧K on a Mac, Ctrl+Shift+K elsewhere).
      * Users can override this in the shortcuts modal.
      * Set to empty string to disable.
      */
@@ -857,6 +857,12 @@ declare function isShiftedSymbol(key: string): boolean;
  * Detect if running on macOS/iOS
  */
 declare function isMac(): boolean;
+/**
+ * The platform's main modifier, which `mod` in a binding stands for: `meta`
+ * (⌘) on a Mac, `ctrl` elsewhere. Off a Mac, `meta` is the Windows or Super
+ * key, whose combinations the OS or desktop mostly takes.
+ */
+declare function modModifier(): 'meta' | 'ctrl';
 /**
  * Normalize a key name to a canonical form.
  * Handles browser event key names (ArrowUp) and user-friendly aliases (up, left).
@@ -885,10 +891,11 @@ declare function formatCombination(combo: KeyCombination): KeyCombinationDisplay
 declare function formatCombination(sequence: HotkeySequence): KeyCombinationDisplay;
 /**
  * Format a binding string for display.
- * Takes a binding like "meta+k" or "2 w" and returns a display string like "⌘K" or "2 W".
+ * Takes a binding like "mod+k" or "2 w" and returns a display string like "⌘K" or "2 W".
  *
  * @example
- * formatBinding('meta+k') // "⌘K" on Mac, "Ctrl+K" on Windows
+ * formatBinding('mod+k')  // "⌘K" on a Mac, "Ctrl+K" elsewhere
+ * formatBinding('meta+k') // "⌘K" on a Mac, "Win+K" elsewhere
  * formatBinding('2 w')    // "2 W"
  * formatBinding('?')      // "?"
  */
@@ -901,6 +908,16 @@ declare function isModifierKey(key: string): boolean;
  * Check if a hotkey string represents a sequence (space-separated keys)
  */
 declare function isSequence(hotkeyStr: string): boolean;
+/**
+ * Replace `mod` in a binding with the platform's main modifier
+ * (`modModifier`), so it's stored, compared and shown as the key it is.
+ *
+ * @example
+ * resolveModifiers('mod+k')       // "meta+k" on a Mac, "ctrl+k" elsewhere
+ * resolveModifiers('mod+shift+k') // "meta+shift+k" on a Mac, "ctrl+shift+k" elsewhere
+ * resolveModifiers('g h')         // "g h"
+ */
+declare function resolveModifiers(binding: string): string;
 /**
  * Parse a hotkey string to a HotkeySequence.
  * Handles both single keys ("ctrl+k") and sequences ("2 w", "ctrl+k ctrl+c")
@@ -1542,7 +1559,7 @@ interface HotkeysProviderProps {
  *   useAction('doc:save', {
  *     label: 'Save document',
  *     group: 'Document',
- *     defaultBindings: ['meta+s'],
+ *     defaultBindings: ['mod+s'],
  *     handler: save,
  *   })
  *
@@ -2326,6 +2343,38 @@ interface MobileFABProps {
  */
 declare function MobileFAB({ target, visibility, hideOnScroll, scrollIdleDelay, className, ariaLabel, icon, }: MobileFABProps): react_jsx_runtime.JSX.Element | null;
 
+/** A screen corner the dial can sit in */
+type SpeedDialCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+/**
+ * What the dial does while an element overlaps it:
+ * - `'tuck'`: slide into a tab at its screen edge.
+ * - `'move'`: go to the nearest corner clear of every element it avoids (or
+ *   tuck, if none is).
+ */
+type SpeedDialAvoidPolicy = 'tuck' | 'move';
+/** A selector for elements to avoid (they tuck it), or one with its policy */
+type SpeedDialAvoid = string | {
+    selector: string;
+    policy?: SpeedDialAvoidPolicy;
+};
+/** The attribute that marks DOM the app doesn't render through React; `="move"` for that policy */
+declare const SPEED_DIAL_AVOID_ATTR = "data-speed-dial-avoid";
+/**
+ * Keep the speed dial clear of `ref`'s element. While it overlaps the dial,
+ * the dial tucks into a small tab at its screen edge (`policy` `'tuck'`, the
+ * default), or goes to the nearest clear corner (`'move'`), and comes back
+ * when nothing overlaps it. For DOM not rendered through React, set the
+ * `data-speed-dial-avoid` attribute instead (`="move"` to move), or pass
+ * selectors to `<SpeedDial avoid>`.
+ */
+declare function useSpeedDialAvoid(ref: RefObject<Element | null>, policy?: SpeedDialAvoidPolicy): void;
+/**
+ * Tuck the speed dial while `active` (default true), for reasons that aren't
+ * about where things are: a drawing mode, fullscreen, a video playing. Calls
+ * are counted: the dial stays tucked while any is active.
+ */
+declare function useSpeedDialHidden(active?: boolean): void;
+
 interface SpeedDialTooltipProps {
     /** Tooltip text: `label`, then `binding` in parentheses if there is one */
     title: string;
@@ -2392,7 +2441,9 @@ interface SpeedDialCoreProps {
     primary: SpeedDialPrimary;
     /** The menu's buttons, nearest the FAB first */
     actions?: SpeedDialCoreAction[];
-    /** Position offset from viewport edges */
+    /** Its corner (`top` or `bottom`, `left` or `right`; default bottom right)
+     *  and offsets from those edges (default 20). Moved to another corner (an
+     *  element to avoid with the `'move'` policy), it keeps the same offsets. */
     position?: {
         top?: number;
         bottom?: number;
@@ -2436,9 +2487,10 @@ interface SpeedDialCoreProps {
     onAction?: (key: string, event: MouseEvent$1<HTMLElement>) => void;
     /** Selectors for elements to keep clear of, e.g. third-party widgets
      *  (`['.maplibregl-ctrl-bottom-right']`): while one overlaps the dial, it
-     *  tucks into a tab at its screen edge. See also `useSpeedDialAvoid`,
-     *  `data-speed-dial-avoid` and `useSpeedDialHidden`. */
-    avoid?: string[];
+     *  tucks into a tab at its screen edge. `{ selector, policy: 'move' }`
+     *  moves it to the nearest clear corner instead. See also
+     *  `useSpeedDialAvoid`, `data-speed-dial-avoid` and `useSpeedDialHidden`. */
+    avoid?: readonly SpeedDialAvoid[];
     /** What the tucked dial's tab shows (default 'pill') */
     tabHandle?: SpeedDialTabHandle;
     /** The tucked dial's tab's accessible label (default 'Actions') */
@@ -2478,23 +2530,6 @@ interface SpeedDialProps extends Omit<SpeedDialCoreProps, 'primary' | 'actions' 
  * `HotkeysProvider`. The mechanics are `SpeedDialCore`'s.
  */
 declare function SpeedDial({ actions, showShortcuts, primaryIcon, ariaLabel, ...props }: SpeedDialProps): react_jsx_runtime.JSX.Element | null;
-
-/** The attribute that marks DOM the app doesn't render through React */
-declare const SPEED_DIAL_AVOID_ATTR = "data-speed-dial-avoid";
-/**
- * Keep the speed dial clear of `ref`'s element: while it overlaps the dial,
- * the dial tucks into a small tab at its screen edge, and comes back when
- * nothing overlaps it. For DOM not rendered through React, set the
- * `data-speed-dial-avoid` attribute instead, or pass selectors to
- * `<SpeedDial avoid>`.
- */
-declare function useSpeedDialAvoid(ref: RefObject<Element | null>): void;
-/**
- * Tuck the speed dial while `active` (default true), for reasons that aren't
- * about where things are: a drawing mode, fullscreen, a video playing. Calls
- * are counted: the dial stays tucked while any is active.
- */
-declare function useSpeedDialHidden(active?: boolean): void;
 
 interface SearchTriggerProps {
     /**
@@ -2695,4 +2730,4 @@ declare const DEFAULT_BUILTIN_GROUP = "Meta";
  */
 declare const ACTION_MODE_PREFIX = "__mode:";
 
-export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionHandler, ActionHref, type ActionPairConfig, type ActionPairEntry, ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, ActionRegistry, ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, BindingBadge, type BindingInfo, BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Direction, Down, EndpointPagination, type EndpointPaginationInfo, EndpointPaginationMode, type EndpointQueryResult, Enter, EntrySnippet, FLOAT_PLACEHOLDER, FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, KeyCombination, KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type LookupModalProps, MatchField, MatchTier, MobileFAB, type MobileFABProps, type ModalPreload, ModeConfig, ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, ModifierName, type ModifierType, type MoveTarget, Omnibar, OmnibarEndpointAsyncConfig, OmnibarEndpointConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, OmnibarEntry, OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarPreviewState, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSelection, OmnibarSnippet, Option, type PendingAction, RecordHotkeyOptions, RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultPreview, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SPEED_DIAL_AVOID_ATTR, SearchIcon, SearchTrigger, type SearchTriggerProps, SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, SpeedDialCore, type SpeedDialCoreAction, type SpeedDialCoreProps, type SpeedDialOpenReason, type SpeedDialPrimary, type SpeedDialProps, type SpeedDialTabHandle, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, createTwoColumnRenderer, entrySnippets, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState, useSpeedDialAvoid, useSpeedDialHidden };
+export { ACTION_LOOKUP, ACTION_MODAL, ACTION_MODE_PREFIX, ACTION_OMNIBAR, ACTION_URL_PARAMS, type ActionConfig, type ActionHandler, ActionHref, type ActionPairConfig, type ActionPairEntry, ActionPairMeta, type ActionPairShortcut, type ActionPatch, type ActionPatches, ActionRegistry, ActionSearchResult, type ActionShortcut, type ActionTripletConfig, type ActionTripletEntry, ActionTripletMeta, type ActionTripletShortcut, ActionsRegistryContext, type ActionsRegistryValue, Alt, type ArrowGroupConfig, type ArrowGroupShortcut, ArrowsDouble, ArrowsDpad, ArrowsMove, Backspace, BindingBadge, type BindingInfo, BindingsExport, Command, Ctrl, DEFAULT_BUILTIN_GROUP, DEFAULT_SEQUENCE_TIMEOUT, DIGITS_PLACEHOLDER, DIGIT_PLACEHOLDER, Direction, Down, EndpointPagination, type EndpointPaginationInfo, EndpointPaginationMode, type EndpointQueryResult, Enter, EntrySnippet, FLOAT_PLACEHOLDER, FieldMatch, type FuzzyMatchResult, type GroupRenderer, type GroupRendererProps, HOST_TOGGLE_KEYWORDS, type HandlerMap, Highlight, type HostPair, HostToggle, type HostToggleOptions, type HostToggleProps, type HotkeyHandler, type HotkeyMap, HotkeySequence, type HotkeysConfig, type HotkeysContextValue, HotkeysProvider, type HotkeysProviderProps, Kbd, KbdLookup, KbdModal, KbdOmnibar, type KbdProps, Kbds, Key, KeyCombination, KeyCombinationDisplay, type KeyConflict, type KeyIconProps, type KeyIconType, KeySeq, KeybindingEditor, type KeybindingEditorProps, type KeybindingEditorRenderProps, Left, LookupModal, type LookupModalProps, MatchField, MatchTier, MobileFAB, type MobileFABProps, type ModalPreload, ModeConfig, ModeCustomizations, ModeIndicator, type ModeIndicatorPosition, type ModeIndicatorProps, ModeState, ModesRegistryContext, type ModesRegistryValue, ModifierIcon, type ModifierIconProps, ModifierName, type ModifierType, type MoveTarget, Omnibar, OmnibarEndpointAsyncConfig, OmnibarEndpointConfig, OmnibarEndpointsRegistryContext, type OmnibarEndpointsRegistryValue, OmnibarEntry, OmnibarEntrySnippet, type OmnibarExecutionEvent, type OmnibarPreviewState, type OmnibarProps, type OmnibarRenderProps, type OmnibarResultRenderState, type OmnibarSelection, OmnibarSnippet, Option, type PendingAction, RecordHotkeyOptions, RecordHotkeyResult, type RegisteredAction, type RegisteredEndpoint, RegisteredMode, type RemoteOmnibarResult, ResultContext, type ResultContextHit, ResultPreview, ResultSnippet, Right, type RowSelectionKeyAction, type RowSelectionRowProps, type RowSelectionState, SNIPPET_FIELDS, SPEED_DIAL_AVOID_ATTR, SearchIcon, SearchTrigger, type SearchTriggerProps, SequenceCompletion, SequenceModal, type SequenceStateValue, Shift, type ShortcutEntry, type ShortcutGroup, ShortcutsModal, type ShortcutsModalProps, type ShortcutsModalRenderProps, type Snippet, type SnippetOptions, SpeedDial, type SpeedDialAction, type SpeedDialAvoid, type SpeedDialAvoidPolicy, SpeedDialCore, type SpeedDialCoreAction, type SpeedDialCoreProps, type SpeedDialCorner, type SpeedDialOpenReason, type SpeedDialPrimary, type SpeedDialProps, type SpeedDialTabHandle, type SpeedDialTooltipProps, type TooltipComponent, type TooltipProps, type TwoColumnConfig, type TwoColumnRow, Up, type UseActionsRegistryOptions, type UseEditableHotkeysOptions, type UseEditableHotkeysResult, type UseHotkeysOptions, type UseHotkeysResult, type UseOmnibarOptions, type UseOmnibarResult, type UseParamEntryOptions, type UseParamEntryReturn, type UseRowSelectionKeysOptions, type UseRowSelectionOptions, type UseRowSelectionResult, UserModeConfig, bindingHasPlaceholders, bindingsCollide, computeSelected, contextMatch, createTwoColumnRenderer, entrySnippets, findConflicts, formatBinding, formatCombination, formatKeyForDisplay, formatKeySeq, fuzzyMatch, getActionBindings, getConflictsArray, getKeyIcon, getModifierIcon, getSequenceCompletions, hasAnyPlaceholderBindings, hasConflicts, hasDigitPlaceholders, hotkeySequenceToKeySeq, isDevHost, isLocalHost, isMac, isModifierKey, isPlaceholderSentinel, isSequence, isShiftedSymbol, keySeqToHotkeySequence, markedSnippet, modModifier, normalizeKey, otherHostUrl, parseHotkeyString, parseKeySeq, parseQueryNumbers, resolveModifiers, searchActions, snippet, strictMatch, subscribeLocation, termRanges, urlLabel, useAction, useActionPair, useActionTriplet, useActions, useActionsRegistry, useArrowGroup, useEditableHotkeys, useHostToggle, useHotkeys, useHotkeysContext, useLocationHref, useMaybeHotkeysContext, useMaybeSequenceState, useMode, useModesRegistry, useOmnibar, useOmnibarEndpoint, useOmnibarEndpointsRegistry, useParamEntry, useRecordHotkey, useRowSelection, useRowSelectionKeys, useSequenceState, useSpeedDialAvoid, useSpeedDialHidden };

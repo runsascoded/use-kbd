@@ -88,6 +88,9 @@ function isMac() {
   }
   return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 }
+function modModifier() {
+  return isMac() ? "meta" : "ctrl";
+}
 function normalizeKey(key) {
   const keyMap = {
     " ": "space",
@@ -225,6 +228,23 @@ function splitCombination(str) {
   if (str.endsWith("++")) return [...str.slice(0, -2).split("+"), "+"];
   return str.split("+");
 }
+function parseModifiers(parts) {
+  const mod = parts.slice(0, -1).includes("mod") ? modModifier() : null;
+  return {
+    ctrl: parts.includes("ctrl") || parts.includes("control") || mod === "ctrl",
+    alt: parts.includes("alt") || parts.includes("option"),
+    shift: parts.includes("shift"),
+    meta: parts.includes("meta") || parts.includes("cmd") || parts.includes("command") || mod === "meta"
+  };
+}
+function resolveModifiers(binding) {
+  if (!/(^|[+\s])mod\+/i.test(binding)) return binding;
+  const mod = modModifier();
+  return binding.trim().split(/\s+/).map((combo) => {
+    const parts = splitCombination(combo);
+    return parts.map((part, i) => i < parts.length - 1 && part.toLowerCase() === "mod" ? mod : part).join("+");
+  }).join(" ");
+}
 function parseSingleCombination(str) {
   if (str.length === 1 && /^[A-Z]$/.test(str)) {
     return {
@@ -235,15 +255,7 @@ function parseSingleCombination(str) {
   const parts = splitCombination(str.toLowerCase());
   const rawKey = parts[parts.length - 1];
   const key = normalizeKey(rawKey);
-  return {
-    key,
-    modifiers: {
-      ctrl: parts.includes("ctrl") || parts.includes("control"),
-      alt: parts.includes("alt") || parts.includes("option"),
-      shift: parts.includes("shift"),
-      meta: parts.includes("meta") || parts.includes("cmd") || parts.includes("command")
-    }
-  };
+  return { key, modifiers: parseModifiers(parts) };
 }
 function parseHotkeyString(hotkeyStr) {
   if (!hotkeyStr.trim()) return [];
@@ -270,16 +282,7 @@ function parseSeqElem(str) {
   const parts = splitCombination(str.toLowerCase());
   const rawKey = parts[parts.length - 1];
   const key = normalizeKey(rawKey);
-  return {
-    type: "key",
-    key,
-    modifiers: {
-      ctrl: parts.includes("ctrl") || parts.includes("control"),
-      alt: parts.includes("alt") || parts.includes("option"),
-      shift: parts.includes("shift"),
-      meta: parts.includes("meta") || parts.includes("cmd") || parts.includes("command")
-    }
-  };
+  return { type: "key", key, modifiers: parseModifiers(parts) };
 }
 function parseKeySeq(hotkeyStr) {
   if (!hotkeyStr.trim()) return [];
@@ -1188,9 +1191,12 @@ function useActionsRegistry(options = {}) {
   const patched = (id, source) => {
     const patch = patchesRef.current?.[id];
     if (patch === false) return false;
-    if (!patch) return source;
+    const bindings = (patch && patch.defaultBindings) ?? source.defaultBindings;
+    const resolved = bindings?.map(resolveModifiers);
+    const changed = !!bindings && resolved.some((b, i) => b !== bindings[i]);
+    if (!patch && !changed) return source;
     const config = Object.defineProperties({}, Object.getOwnPropertyDescriptors(source));
-    return Object.assign(config, patch);
+    return Object.assign(config, patch, changed ? { defaultBindings: resolved } : {});
   };
   const syncAction = (id) => {
     const registrations = registrationsRef.current.get(id);
@@ -3598,7 +3604,7 @@ function useOmnibar(options) {
     actions,
     handlers,
     keymap = {},
-    openKey = "meta+k",
+    openKey = "mod+k",
     enabled = true,
     onExecute,
     onExecuteRemote,
@@ -3629,7 +3635,7 @@ function useOmnibar(options) {
   currentQueryRef.current = query;
   const omnibarKeymap = react.useMemo(() => {
     if (!enabled) return {};
-    return { [openKey]: "omnibar:toggle" };
+    return { [resolveModifiers(openKey)]: "omnibar:toggle" };
   }, [enabled, openKey]);
   const { pendingKeys, isAwaitingSequence } = useHotkeys(
     omnibarKeymap,
@@ -7679,10 +7685,10 @@ var SPECS = {
   "down-n": { label: "Down N rows", bindings: ["\\d+ j", "\\d+ arrowdown"], numeric: true, run: (sel, n) => sel.moveCursor(n) },
   "extend-up-n": { label: "Extend up N rows", bindings: ["\\d+ shift+k", "\\d+ shift+arrowup"], numeric: true, run: (sel, n) => sel.moveCursor(-n, true) },
   "extend-down-n": { label: "Extend down N rows", bindings: ["\\d+ shift+j", "\\d+ shift+arrowdown"], numeric: true, run: (sel, n) => sel.moveCursor(n, true) },
-  "first": { label: "First row", bindings: ["meta+arrowup"], run: (sel) => sel.moveCursor("first") },
-  "last": { label: "Last row", bindings: ["meta+arrowdown"], run: (sel) => sel.moveCursor("last") },
-  "extend-first": { label: "Select to first", bindings: ["meta+shift+arrowup"], run: (sel) => sel.moveCursor("first", true) },
-  "extend-last": { label: "Select to last", bindings: ["meta+shift+arrowdown"], run: (sel) => sel.moveCursor("last", true) },
+  "first": { label: "First row", bindings: ["mod+arrowup"], run: (sel) => sel.moveCursor("first") },
+  "last": { label: "Last row", bindings: ["mod+arrowdown"], run: (sel) => sel.moveCursor("last") },
+  "extend-first": { label: "Select to first", bindings: ["mod+shift+arrowup"], run: (sel) => sel.moveCursor("first", true) },
+  "extend-last": { label: "Select to last", bindings: ["mod+shift+arrowdown"], run: (sel) => sel.moveCursor("last", true) },
   "all": { label: "Select all", bindings: ["ctrl+a"], selection: true, run: (sel) => sel.selectPage() },
   "clear": { label: "Deselect all", bindings: ["escape"], selection: true, run: (sel) => sel.clear() }
 };
@@ -8432,7 +8438,7 @@ function ShortcutsModal(props) {
   } }) : null;
 }
 function Omnibar(props) {
-  const { isOpen: isOpenProp, defaultBinding = "meta+k", inline = false, onClose: onCloseProp, children } = props;
+  const { isOpen: isOpenProp, defaultBinding = "mod+k", inline = false, onClose: onCloseProp, children } = props;
   const ctx = useMaybeHotkeysContext();
   useAction(exports.ACTION_OMNIBAR, {
     label: "Command palette",
@@ -8515,7 +8521,7 @@ function OmnibarPlaceholder({
     if (e.target === e.currentTarget) close();
   }, children: /* @__PURE__ */ jsxRuntime.jsx("div", { ref: containerRef, className: omnibarClassName, role: "dialog", "aria-modal": "true", "aria-label": "Command palette", children: header }) });
 }
-function LookupModal({ defaultBinding = "meta+shift+k" } = {}) {
+function LookupModal({ defaultBinding = "mod+shift+k" } = {}) {
   const { builtinGroup, isLookupOpen, toggleLookup, preload, registry } = useHotkeysContext();
   useAction(exports.ACTION_LOOKUP, {
     label: "Key lookup",
@@ -8698,7 +8704,9 @@ function SearchTrigger({
     }
   );
 }
-var registered = /* @__PURE__ */ new Set();
+var { hypot } = Math;
+var SPEED_DIAL_CORNERS = ["bottom-right", "bottom-left", "top-right", "top-left"];
+var registered = /* @__PURE__ */ new Map();
 var hiddenCount = 0;
 var version = 0;
 var listeners = /* @__PURE__ */ new Set();
@@ -8713,14 +8721,14 @@ var subscribe = (l) => {
   };
 };
 var SPEED_DIAL_AVOID_ATTR = "data-speed-dial-avoid";
-function useSpeedDialAvoid(ref) {
+function useSpeedDialAvoid(ref, policy = "tuck") {
   const current = react.useRef(null);
   react.useEffect(() => {
     const el = ref.current;
-    if (el === current.current) return;
-    if (current.current) registered.delete(current.current);
+    if (el === current.current && (!el || registered.get(el) === policy)) return;
+    if (current.current && current.current !== el) registered.delete(current.current);
     current.current = el;
-    if (el) registered.add(el);
+    if (el) registered.set(el, policy);
     notify();
   });
   react.useEffect(() => () => {
@@ -8741,38 +8749,94 @@ function useSpeedDialHidden(active = true) {
     };
   }, [active]);
 }
-function useSpeedDialTuck(box, selectors) {
+var split = (c) => c.split("-");
+function placeSpeedDial(home, overlaps, boxes) {
+  const { tuck, move } = overlaps[home];
+  if (!tuck && !move) return { corner: home, tucked: false };
+  if (tuck) return { corner: home, tucked: true };
+  const center = ({ top, right, bottom, left }) => [(left + right) / 2, (top + bottom) / 2];
+  const [x0, y0] = center(boxes[home]);
+  const distance = (c) => {
+    const [x, y] = center(boxes[c]);
+    return hypot(x - x0, y - y0);
+  };
+  const sameEdge = (c) => split(c)[0] === split(home)[0] ? 0 : 1;
+  const clear = SPEED_DIAL_CORNERS.filter((c) => c !== home && !overlaps[c].tuck && !overlaps[c].move).sort((a, b) => distance(a) - distance(b) || sameEdge(a) - sameEdge(b));
+  return clear.length ? { corner: clear[0], tucked: false } : { corner: home, tucked: true };
+}
+var noOverlaps = () => ({
+  "bottom-right": { tuck: false, move: false },
+  "bottom-left": { tuck: false, move: false },
+  "top-right": { tuck: false, move: false },
+  "top-left": { tuck: false, move: false }
+});
+var sameOverlaps = (a, b) => SPEED_DIAL_CORNERS.every((c) => a[c].tuck === b[c].tuck && a[c].move === b[c].move);
+function useSpeedDialPlacement(boxes, home, avoid) {
   react.useSyncExternalStore(subscribe, () => version, () => 0);
-  const [overlapping, setOverlapping] = react.useState(false);
-  const selectorKey = selectors?.join(",") ?? "";
+  const [overlaps, setOverlaps] = react.useState(noOverlaps);
+  const selectors = (avoid ?? []).map((a) => typeof a === "string" ? [a, "tuck"] : [a.selector, a.policy ?? "tuck"]);
+  const selectorKey = JSON.stringify(selectors);
+  const boxesKey = boxes && JSON.stringify(SPEED_DIAL_CORNERS.map((c) => boxes[c]));
   react.useEffect(() => {
-    if (!box) return;
+    if (!boxes) return;
+    const selectors2 = JSON.parse(selectorKey);
     const root = document.documentElement;
     const vw = root.clientWidth;
     const vh = root.clientHeight;
-    const intersecting = /* @__PURE__ */ new Map();
-    const recompute = () => setOverlapping([...intersecting.values()].some(Boolean));
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) intersecting.set(e.target, e.isIntersecting);
-      recompute();
-    }, {
-      rootMargin: `${-box.top}px ${-(vw - box.right)}px ${-(vh - box.bottom)}px ${-box.left}px`
+    const policies = /* @__PURE__ */ new Map();
+    const hits = /* @__PURE__ */ new Map();
+    const recompute = () => {
+      const next = noOverlaps();
+      for (const [el, corners] of hits) {
+        const policy = policies.get(el);
+        for (const c of corners) next[c][policy] = true;
+      }
+      setOverlaps((prev) => sameOverlaps(prev, next) ? prev : next);
+    };
+    const observers = SPEED_DIAL_CORNERS.map((corner) => {
+      const box = boxes[corner];
+      return new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          const corners = hits.get(e.target);
+          if (!corners) continue;
+          if (e.isIntersecting) corners.add(corner);
+          else corners.delete(corner);
+        }
+        recompute();
+      }, {
+        rootMargin: `${-box.top}px ${-(vw - box.right)}px ${-(vh - box.bottom)}px ${-box.left}px`
+      });
     });
-    const query = [`[${SPEED_DIAL_AVOID_ATTR}]`, ...selectorKey ? [selectorKey] : []].join(",");
+    let first = true;
     const sync = () => {
-      const els = new Set(registered);
-      document.querySelectorAll(query).forEach((el) => els.add(el));
-      for (const el of intersecting.keys()) {
+      const els = new Map(registered);
+      document.querySelectorAll(`[${SPEED_DIAL_AVOID_ATTR}]`).forEach((el) => {
+        if (!els.has(el)) els.set(el, el.getAttribute(SPEED_DIAL_AVOID_ATTR) === "move" ? "move" : "tuck");
+      });
+      for (const [selector, policy] of selectors2) {
+        document.querySelectorAll(selector).forEach((el) => {
+          if (!els.has(el)) els.set(el, policy);
+        });
+      }
+      let changed = first;
+      let added = false;
+      first = false;
+      for (const el of hits.keys()) {
         if (els.has(el)) continue;
-        io.unobserve(el);
-        intersecting.delete(el);
+        observers.forEach((io) => io.unobserve(el));
+        hits.delete(el);
+        policies.delete(el);
+        changed = true;
       }
-      for (const el of els) {
-        if (intersecting.has(el)) continue;
-        intersecting.set(el, false);
-        io.observe(el);
+      for (const [el, policy] of els) {
+        if (policies.get(el) !== policy) changed = true;
+        policies.set(el, policy);
+        if (hits.has(el)) continue;
+        hits.set(el, /* @__PURE__ */ new Set());
+        observers.forEach((io) => io.observe(el));
+        added = true;
       }
-      recompute();
+      if (changed && !added) recompute();
     };
     sync();
     const unsubscribe = subscribe(sync);
@@ -8787,18 +8851,30 @@ function useSpeedDialTuck(box, selectors) {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: selectorKey ? [SPEED_DIAL_AVOID_ATTR, "class", "id"] : [SPEED_DIAL_AVOID_ATTR]
+      attributeFilter: selectors2.length ? [SPEED_DIAL_AVOID_ATTR, "class", "id"] : [SPEED_DIAL_AVOID_ATTR]
     });
     return () => {
-      io.disconnect();
+      observers.forEach((io) => io.disconnect());
       mo.disconnect();
       unsubscribe();
       cancelAnimationFrame(frame);
     };
-  }, [box?.top, box?.right, box?.bottom, box?.left, selectorKey]);
-  return hiddenCount > 0 || overlapping;
+  }, [boxesKey, selectorKey]);
+  if (hiddenCount > 0) return { corner: home, tucked: true };
+  return boxes ? placeSpeedDial(home, overlaps, boxes) : { corner: home, tucked: false };
 }
 var CLEARANCE_GAP = 8;
+var MOVE_MS = 300;
+function safeAreaInsets() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)";
+  document.documentElement.append(probe);
+  const cs = getComputedStyle(probe);
+  const insets = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
+  probe.remove();
+  return insets;
+}
+var sameBoxes = (a, b) => !!a && SPEED_DIAL_CORNERS.every((c) => a[c].top === b[c].top && a[c].left === b[c].left && a[c].bottom === b[c].bottom && a[c].right === b[c].right);
 var tipText = ({ label, binding }) => binding ? `${label} (${binding})` : label;
 function isCrossOrigin(href) {
   if (typeof window === "undefined") return /^https?:\/\//i.test(href);
@@ -8866,11 +8942,10 @@ function SpeedDialCore({
   const primaryBtnRef = react.useRef(null);
   const chevronRef = react.useRef(null);
   const tabRef = react.useRef(null);
-  const verticalProp = position?.top != null ? "top" : "bottom";
+  const home = `${position?.top != null ? "top" : "bottom"}-${position?.left != null ? "left" : "right"}`;
   const verticalVal = position?.top ?? position?.bottom ?? 20;
-  const horizontalProp = position?.left != null ? "left" : "right";
   const horizontalVal = position?.left ?? position?.right ?? 20;
-  const [box, setBox] = react.useState(null);
+  const [boxes, setBoxes] = react.useState(null);
   react.useLayoutEffect(() => {
     const container = containerRef.current;
     const primary2 = primaryBtnRef.current;
@@ -8879,16 +8954,21 @@ function SpeedDialCore({
       const root = document.documentElement;
       const vw = root.clientWidth;
       const vh = root.clientHeight;
-      const cs = getComputedStyle(container);
       const chevron = chevronRef.current;
       const w = Math.max(primary2.offsetWidth, chevron?.offsetWidth ?? 0);
-      const h = primary2.offsetHeight + (chevron ? (parseFloat(cs.rowGap) || 0) + chevron.offsetHeight + parseFloat(getComputedStyle(chevron).marginBottom) : 0);
-      const v = parseFloat(cs[verticalProp]);
-      const hz = parseFloat(cs[horizontalProp]);
-      const top = verticalProp === "bottom" ? vh - v - h : v;
-      const left = horizontalProp === "right" ? vw - hz - w : hz;
-      const next = { top, left, bottom: top + h, right: left + w };
-      setBox((prev) => prev && prev.top === next.top && prev.left === next.left && prev.bottom === next.bottom && prev.right === next.right ? prev : next);
+      let h = primary2.offsetHeight;
+      if (chevron) {
+        const ccs = getComputedStyle(chevron);
+        h += (parseFloat(getComputedStyle(container).rowGap) || 0) + chevron.offsetHeight + parseFloat(ccs.marginTop) + parseFloat(ccs.marginBottom);
+      }
+      const insets = safeAreaInsets();
+      const next = Object.fromEntries(SPEED_DIAL_CORNERS.map((corner2) => {
+        const [v, hz] = corner2.split("-");
+        const top = v === "top" ? verticalVal + insets.top : vh - verticalVal - insets.bottom - h;
+        const left = hz === "left" ? horizontalVal : vw - horizontalVal - w;
+        return [corner2, { top, left, bottom: top + h, right: left + w }];
+      }));
+      setBoxes((prev) => sameBoxes(prev, next) ? prev : next);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -8899,8 +8979,24 @@ function SpeedDialCore({
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [verticalProp, verticalVal, horizontalProp, horizontalVal, chevronMode]);
-  const tucked = useSpeedDialTuck(box, avoid);
+  }, [verticalVal, horizontalVal, chevronMode]);
+  const { corner, tucked } = useSpeedDialPlacement(boxes, home, avoid);
+  const [verticalProp, horizontalProp] = corner.split("-");
+  const box = boxes?.[corner] ?? null;
+  const placed = react.useRef({ corner, tucked });
+  react.useLayoutEffect(() => {
+    const prev = placed.current;
+    placed.current = { corner, tucked };
+    const container = containerRef.current;
+    if (prev.corner === corner || prev.tucked || tucked || !boxes || !container) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = boxes[prev.corner];
+    const to = boxes[corner];
+    container.animate(
+      [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: "0 0" }],
+      { duration: MOVE_MS, easing: "ease-in-out" }
+    );
+  }, [corner, tucked, boxes]);
   react.useEffect(() => {
     if (!box) return;
     const root = document.documentElement;
@@ -9040,6 +9136,7 @@ function SpeedDialCore({
   const containerClasses = ["kbd-speed-dial"];
   if (isExpanded) containerClasses.push("kbd-speed-dial-expanded");
   if (tucked) containerClasses.push("kbd-speed-dial-tucked");
+  if (verticalProp === "top") containerClasses.push("kbd-speed-dial-top");
   if (horizontalProp === "left") containerClasses.push("kbd-speed-dial-left");
   if (chevronMode === "badge") containerClasses.push("kbd-speed-dial-badge-mode");
   if (className) containerClasses.push(className);
@@ -9051,12 +9148,20 @@ function SpeedDialCore({
     ...actions ?? []
   ];
   const fabHidden = tucked ? { tabIndex: -1, "aria-hidden": true } : {};
-  const tipProps = (key, { label, binding }) => TooltipRenderer ? {
+  const chevronTitle = !isExpanded ? "Expand actions" : facts.pinned ? "Collapse actions" : "Keep actions open";
+  const tips = new Map([
+    ...tucked ? [["tab", { label: tabLabel }]] : [],
+    ["primary", primary],
+    ...chevronMode !== "none" ? [["chevron", { label: chevronTitle }]] : [],
+    ...isExpanded ? menu.map((action) => [`action:${action.key}`, action]) : []
+  ]);
+  const shownTip = tooltip && tips.get(tooltip.key);
+  const tipProps = (key) => TooltipRenderer ? {
     onPointerEnter: (e) => {
-      if (e.pointerType === "mouse") setTooltip({ key, label, binding, anchor: e.currentTarget });
+      if (e.pointerType === "mouse") setTooltip({ key, anchor: e.currentTarget });
     },
     onPointerLeave: () => setTooltip(null)
-  } : { title: tipText({ label, binding }) };
+  } : { title: tipText(tips.get(key)) };
   return /* @__PURE__ */ jsxRuntime.jsxs(
     "div",
     {
@@ -9088,7 +9193,7 @@ function SpeedDialCore({
             onClick: () => change(!currentOpen(), "tab"),
             "aria-label": tabLabel,
             "aria-expanded": isExpanded,
-            ...tipProps("tab", { label: tabLabel }),
+            ...tipProps("tab"),
             children: /* @__PURE__ */ jsxRuntime.jsx(TabHandle, { kind: tabHandle, side: horizontalProp })
           }
         ),
@@ -9101,31 +9206,28 @@ function SpeedDialCore({
             className: "kbd-speed-dial-primary",
             onClick: primary.onClick,
             "aria-label": primary.label,
-            ...tipProps("primary", primary),
+            ...tipProps("primary"),
             children: primary.icon
           }
         ),
-        chevronMode !== "none" && (() => {
-          const chevronTitle = !isExpanded ? "Expand actions" : facts.pinned ? "Collapse actions" : "Keep actions open";
-          return /* @__PURE__ */ jsxRuntime.jsx(
-            "button",
-            {
-              ref: chevronRef,
-              type: "button",
-              ...fabHidden,
-              className: chevronClasses.join(" "),
-              onClick: handleChevronClick,
-              "aria-label": chevronTitle,
-              "aria-expanded": isExpanded,
-              ...tipProps("chevron", { label: chevronTitle }),
-              children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded ? "down" : "up" })
-            }
-          );
-        })(),
+        chevronMode !== "none" && /* @__PURE__ */ jsxRuntime.jsx(
+          "button",
+          {
+            ref: chevronRef,
+            type: "button",
+            ...fabHidden,
+            className: chevronClasses.join(" "),
+            onClick: handleChevronClick,
+            "aria-label": chevronTitle,
+            "aria-expanded": isExpanded,
+            ...tipProps("chevron"),
+            children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded === (verticalProp === "top") ? "up" : "down" })
+          }
+        ),
         isExpanded && menu.map((action) => {
           const cls = "kbd-speed-dial-action";
           const { label } = action;
-          const tip = tipProps(`action:${action.key}`, action);
+          const tip = tipProps(`action:${action.key}`);
           if (action.href) {
             const external = action.external ?? isCrossOrigin(action.href);
             return /* @__PURE__ */ jsxRuntime.jsx(
@@ -9155,7 +9257,7 @@ function SpeedDialCore({
             action.key
           );
         }),
-        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tipText(tooltip), label: tooltip.label, binding: tooltip.binding, anchor: tooltip.anchor }, tooltip.key)
+        TooltipRenderer && tooltip && shownTip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tipText(shownTip), label: shownTip.label, binding: shownTip.binding, anchor: tooltip.anchor }, tooltip.key)
       ]
     }
   );
@@ -9441,11 +9543,13 @@ exports.isSequence = isSequence;
 exports.isShiftedSymbol = isShiftedSymbol;
 exports.keySeqToHotkeySequence = keySeqToHotkeySequence;
 exports.markedSnippet = markedSnippet;
+exports.modModifier = modModifier;
 exports.normalizeKey = normalizeKey;
 exports.otherHostUrl = otherHostUrl;
 exports.parseHotkeyString = parseHotkeyString;
 exports.parseKeySeq = parseKeySeq;
 exports.parseQueryNumbers = parseQueryNumbers;
+exports.resolveModifiers = resolveModifiers;
 exports.searchActions = searchActions;
 exports.snippet = snippet;
 exports.strictMatch = strictMatch;

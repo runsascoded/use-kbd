@@ -1,4 +1,4 @@
-import { termRanges } from './chunk-QYUWLIQT.js';
+import { termRanges } from './chunk-33N3GV67.js';
 
 // src/search.ts
 var { log } = Math;
