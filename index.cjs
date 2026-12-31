@@ -8646,6 +8646,7 @@ function MobileFAB({
 }
 
 // src/SpeedDial.tsx
+init_constants();
 init_HotkeysProvider();
 
 // src/SearchTrigger.tsx
@@ -8798,6 +8799,12 @@ function useSpeedDialTuck(box, selectors) {
   return hiddenCount > 0 || overlapping;
 }
 var CLEARANCE_GAP = 8;
+var tipText = ({ label, binding }) => binding ? `${label} (${binding})` : label;
+function isCrossOrigin(href) {
+  if (typeof window === "undefined") return /^https?:\/\//i.test(href);
+  const url = new URL(href, window.location.href);
+  return (url.protocol === "http:" || url.protocol === "https:") && url.origin !== window.location.origin;
+}
 function ChevronIcon({ direction }) {
   const d = direction === "up" ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6";
   return /* @__PURE__ */ jsxRuntime.jsx(
@@ -8824,31 +8831,11 @@ function TabHandle({ kind, side }) {
     ] })
   ] });
 }
-function KeyboardIcon() {
-  return /* @__PURE__ */ jsxRuntime.jsxs(
-    "svg",
-    {
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: "2",
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      style: { width: "1em", height: "1em" },
-      children: [
-        /* @__PURE__ */ jsxRuntime.jsx("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }),
-        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8" })
-      ]
-    }
-  );
-}
-function SpeedDial({
+function SpeedDialCore({
+  primary,
   actions,
-  showShortcuts = true,
   position,
   longPressDuration = 400,
-  primaryIcon,
-  ariaLabel = "Open command palette",
   className,
   chevronMode = "separate",
   TooltipRenderer,
@@ -8858,9 +8845,10 @@ function SpeedDial({
   closeOnAction = true,
   onAction,
   avoid,
-  tabHandle = "pill"
+  tabHandle = "pill",
+  tabLabel = "Actions",
+  onWarm
 }) {
-  const ctx = useMaybeHotkeysContext();
   const controlled = openProp !== void 0;
   const [facts, setFacts] = react.useState(() => ({
     pinned: openProp ?? defaultOpen,
@@ -8885,16 +8873,16 @@ function SpeedDial({
   const [box, setBox] = react.useState(null);
   react.useLayoutEffect(() => {
     const container = containerRef.current;
-    const primary = primaryBtnRef.current;
-    if (!container || !primary) return;
+    const primary2 = primaryBtnRef.current;
+    if (!container || !primary2) return;
     const measure = () => {
       const root = document.documentElement;
       const vw = root.clientWidth;
       const vh = root.clientHeight;
       const cs = getComputedStyle(container);
       const chevron = chevronRef.current;
-      const w = Math.max(primary.offsetWidth, chevron?.offsetWidth ?? 0);
-      const h = primary.offsetHeight + (chevron ? (parseFloat(cs.rowGap) || 0) + chevron.offsetHeight + parseFloat(getComputedStyle(chevron).marginBottom) : 0);
+      const w = Math.max(primary2.offsetWidth, chevron?.offsetWidth ?? 0);
+      const h = primary2.offsetHeight + (chevron ? (parseFloat(cs.rowGap) || 0) + chevron.offsetHeight + parseFloat(getComputedStyle(chevron).marginBottom) : 0);
       const v = parseFloat(cs[verticalProp]);
       const hz = parseFloat(cs[horizontalProp]);
       const top = verticalProp === "bottom" ? vh - v - h : v;
@@ -8904,14 +8892,14 @@ function SpeedDial({
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(primary);
+    ro.observe(primary2);
     if (chevronRef.current) ro.observe(chevronRef.current);
     window.addEventListener("resize", measure);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [verticalProp, verticalVal, horizontalProp, horizontalVal, chevronMode, ctx]);
+  }, [verticalProp, verticalVal, horizontalProp, horizontalVal, chevronMode]);
   const tucked = useSpeedDialTuck(box, avoid);
   react.useEffect(() => {
     if (!box) return;
@@ -8923,18 +8911,19 @@ function SpeedDial({
       [`--speed-dial-clear-${horizontalProp}`, horizontalProp === "right" ? vw - box.left : box.right]
     ];
     for (const [name, px] of vars) root.style.setProperty(name, `${px + CLEARANCE_GAP}px`);
+    root.dataset.speedDialCorner = `${verticalProp}-${horizontalProp}`;
     return () => {
       for (const [name] of vars) root.style.removeProperty(name);
+      delete root.dataset.speedDialCorner;
     };
   }, [box, verticalProp, horizontalProp]);
   react.useEffect(() => {
-    if (!ctx) return;
     const root = document.documentElement;
     root.dataset.speedDialForm = tucked ? "tab" : "fab";
     return () => {
       delete root.dataset.speedDialForm;
     };
-  }, [tucked, ctx]);
+  }, [tucked]);
   react.useEffect(() => {
     if (!tucked) return;
     const active = document.activeElement;
@@ -9030,7 +9019,6 @@ function SpeedDial({
       if (timer) clearTimeout(timer);
     };
   }, [longPressDuration]);
-  const handlePrimaryClick = () => ctx?.openOmnibar();
   const handleChevronClick = () => {
     if (currentOpen() && !factsRef.current.pinned) update({ pinned: true });
     else change(!currentOpen(), "chevron");
@@ -9043,14 +9031,12 @@ function SpeedDial({
     change(false, "escape");
   };
   const runAction = (action, e) => {
-    if (action.actionId) ctx?.executeAction(action.actionId);
     action.onClick?.();
     onAction?.(action.key, e);
     if (!closeOnAction || action.keepOpen) return;
     if (e.detail === 0 && containerRef.current?.contains(document.activeElement)) focusHome();
     change(false, "action");
   };
-  if (!ctx) return null;
   const containerClasses = ["kbd-speed-dial"];
   if (isExpanded) containerClasses.push("kbd-speed-dial-expanded");
   if (tucked) containerClasses.push("kbd-speed-dial-tucked");
@@ -9060,24 +9046,17 @@ function SpeedDial({
   const chevronClasses = ["kbd-speed-dial-chevron"];
   if (isExpanded && facts.pinned) chevronClasses.push("kbd-speed-dial-sticky");
   if (chevronMode === "badge") chevronClasses.push("kbd-speed-dial-badge");
-  const builtinActions = [];
-  if (showShortcuts) {
-    builtinActions.push({
-      key: "_kbd_shortcuts",
-      label: "Shortcuts",
-      icon: /* @__PURE__ */ jsxRuntime.jsx(KeyboardIcon, {}),
-      onClick: () => ctx.openModal()
-    });
-  }
-  const searchAction = tucked ? [{
-    key: "_kbd_search",
-    label: ariaLabel,
-    icon: primaryIcon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, { className: "kbd-speed-dial-icon" }),
-    onClick: handlePrimaryClick
-  }] : [];
-  const allSecondaryActions = [...searchAction, ...builtinActions, ...actions ?? []];
+  const menu = [
+    ...tucked ? [{ ...primary, key: primary.key ?? "_primary" }] : [],
+    ...actions ?? []
+  ];
   const fabHidden = tucked ? { tabIndex: -1, "aria-hidden": true } : {};
-  const tabTitle = "Search and actions";
+  const tipProps = (key, { label, binding }) => TooltipRenderer ? {
+    onPointerEnter: (e) => {
+      if (e.pointerType === "mouse") setTooltip({ key, label, binding, anchor: e.currentTarget });
+    },
+    onPointerLeave: () => setTooltip(null)
+  } : { title: tipText({ label, binding }) };
   return /* @__PURE__ */ jsxRuntime.jsxs(
     "div",
     {
@@ -9090,14 +9069,14 @@ function SpeedDial({
         "--kbd-speed-dial-offset": `${horizontalVal}px`
       },
       onPointerEnter: (e) => {
-        preloadModals();
+        onWarm?.();
         if (e.pointerType === "mouse" && !tucked) handlePointerEnter();
       },
       onPointerLeave: (e) => {
         if (e.pointerType === "mouse") handlePointerLeave();
       },
-      onPointerDown: preloadModals,
-      onFocus: preloadModals,
+      onPointerDown: onWarm,
+      onFocus: onWarm,
       onKeyDown: handleKeyDown,
       children: [
         tucked && /* @__PURE__ */ jsxRuntime.jsx(
@@ -9107,11 +9086,9 @@ function SpeedDial({
             type: "button",
             className: "kbd-speed-dial-tab",
             onClick: () => change(!currentOpen(), "tab"),
-            "aria-label": tabTitle,
+            "aria-label": tabLabel,
             "aria-expanded": isExpanded,
-            title: TooltipRenderer ? void 0 : tabTitle,
-            onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "tab", title: tabTitle, anchor: e.currentTarget }) : void 0,
-            onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
+            ...tipProps("tab", { label: tabLabel }),
             children: /* @__PURE__ */ jsxRuntime.jsx(TabHandle, { kind: tabHandle, side: horizontalProp })
           }
         ),
@@ -9122,12 +9099,10 @@ function SpeedDial({
             type: "button",
             ...fabHidden,
             className: "kbd-speed-dial-primary",
-            onClick: handlePrimaryClick,
-            "aria-label": ariaLabel,
-            title: TooltipRenderer ? void 0 : ariaLabel,
-            onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "primary", title: ariaLabel, anchor: e.currentTarget }) : void 0,
-            onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
-            children: primaryIcon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, { className: "kbd-speed-dial-icon" })
+            onClick: primary.onClick,
+            "aria-label": primary.label,
+            ...tipProps("primary", primary),
+            children: primary.icon
           }
         ),
         chevronMode !== "none" && (() => {
@@ -9142,22 +9117,17 @@ function SpeedDial({
               onClick: handleChevronClick,
               "aria-label": chevronTitle,
               "aria-expanded": isExpanded,
-              title: TooltipRenderer ? void 0 : chevronTitle,
-              onMouseEnter: TooltipRenderer ? (e) => setTooltip({ key: "chevron", title: chevronTitle, anchor: e.currentTarget }) : void 0,
-              onMouseLeave: TooltipRenderer ? () => setTooltip(null) : void 0,
+              ...tipProps("chevron", { label: chevronTitle }),
               children: /* @__PURE__ */ jsxRuntime.jsx(ChevronIcon, { direction: isExpanded ? "down" : "up" })
             }
           );
         })(),
-        isExpanded && allSecondaryActions.map((action) => {
+        isExpanded && menu.map((action) => {
           const cls = "kbd-speed-dial-action";
-          const label = action.label ?? (action.actionId && ctx.registry.actions.get(action.actionId)?.config.label) ?? action.key;
-          const tipProps = TooltipRenderer ? {
-            onMouseEnter: (e) => setTooltip({ key: `action:${action.key}`, title: label, anchor: e.currentTarget }),
-            onMouseLeave: () => setTooltip(null)
-          } : { title: label };
+          const { label } = action;
+          const tip = tipProps(`action:${action.key}`, action);
           if (action.href) {
-            const external = action.external ?? true;
+            const external = action.external ?? isCrossOrigin(action.href);
             return /* @__PURE__ */ jsxRuntime.jsx(
               "a",
               {
@@ -9166,7 +9136,7 @@ function SpeedDial({
                 onClick: (e) => runAction(action, e),
                 "aria-label": label,
                 ...external ? { target: "_blank", rel: "noopener noreferrer" } : {},
-                ...tipProps,
+                ...tip,
                 children: action.icon
               },
               action.key
@@ -9179,14 +9149,86 @@ function SpeedDial({
               className: cls,
               onClick: (e) => runAction(action, e),
               "aria-label": label,
-              ...tipProps,
+              ...tip,
               children: action.icon
             },
             action.key
           );
         }),
-        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tooltip.title, anchor: tooltip.anchor }, tooltip.key)
+        TooltipRenderer && tooltip && /* @__PURE__ */ jsxRuntime.jsx(TooltipRenderer, { title: tipText(tooltip), label: tooltip.label, binding: tooltip.binding, anchor: tooltip.anchor }, tooltip.key)
       ]
+    }
+  );
+}
+
+// src/SpeedDial.tsx
+init_utils();
+function KeyboardIcon() {
+  return /* @__PURE__ */ jsxRuntime.jsxs(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      style: { width: "1em", height: "1em" },
+      children: [
+        /* @__PURE__ */ jsxRuntime.jsx("rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }),
+        /* @__PURE__ */ jsxRuntime.jsx("path", { d: "M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8" })
+      ]
+    }
+  );
+}
+function SpeedDial({
+  actions,
+  showShortcuts = true,
+  primaryIcon,
+  ariaLabel = "Open command palette",
+  ...props
+}) {
+  const ctx = useMaybeHotkeysContext();
+  if (!ctx) return null;
+  const bindingOf = (actionId) => {
+    const binding = actionId && ctx.registry.getFirstBindingForAction(actionId);
+    return binding ? formatBinding(binding) : void 0;
+  };
+  const menu = [];
+  if (showShortcuts) {
+    menu.push({
+      key: "_kbd_shortcuts",
+      label: "Shortcuts",
+      icon: /* @__PURE__ */ jsxRuntime.jsx(KeyboardIcon, {}),
+      onClick: () => ctx.openModal(),
+      binding: bindingOf(exports.ACTION_MODAL)
+    });
+  }
+  for (const { actionId, label, onClick, ...action } of actions ?? []) {
+    menu.push({
+      ...action,
+      label: label ?? (actionId && ctx.registry.actions.get(actionId)?.config.label) ?? action.key,
+      binding: bindingOf(actionId),
+      onClick: actionId ? () => {
+        ctx.executeAction(actionId);
+        onClick?.();
+      } : onClick
+    });
+  }
+  return /* @__PURE__ */ jsxRuntime.jsx(
+    SpeedDialCore,
+    {
+      ...props,
+      primary: {
+        key: "_kbd_search",
+        label: ariaLabel,
+        icon: primaryIcon ?? /* @__PURE__ */ jsxRuntime.jsx(SearchIcon2, { className: "kbd-speed-dial-icon" }),
+        onClick: () => ctx.openOmnibar(),
+        binding: bindingOf(exports.ACTION_OMNIBAR)
+      },
+      actions: menu,
+      tabLabel: "Search and actions",
+      onWarm: preloadModals
     }
   );
 }
@@ -9364,6 +9406,7 @@ exports.SearchTrigger = SearchTrigger;
 exports.SequenceModal = SequenceModal;
 exports.ShortcutsModal = ShortcutsModal;
 exports.SpeedDial = SpeedDial;
+exports.SpeedDialCore = SpeedDialCore;
 exports.Up = Up;
 exports.bindingHasPlaceholders = bindingHasPlaceholders;
 exports.bindingsCollide = bindingsCollide;

@@ -1,4 +1,4 @@
-import { useMaybeHotkeysContext } from './chunk-HETXQNFF.js';
+import { useMaybeHotkeysContext } from './chunk-HWAN7S62.js';
 import { useMemo } from 'react';
 import { jsxs, jsx } from 'react/jsx-runtime';
 
@@ -37,5 +37,5 @@ function ModeIndicator({
 }
 
 export { ModeIndicator };
-//# sourceMappingURL=chunk-EVLEQFFM.js.map
-//# sourceMappingURL=chunk-EVLEQFFM.js.map
+//# sourceMappingURL=chunk-WNBR7G7Q.js.map
+//# sourceMappingURL=chunk-WNBR7G7Q.js.map

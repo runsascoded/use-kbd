@@ -2095,10 +2095,18 @@ mark.kbd-omnibar-match {
   font-size: 11px;
 }
 
-/* Tucked: the FAB slides off its screen edge, and a tab at the edge takes its place */
+/* Tucked: the FAB slides off its screen edge, and a tab at the edge takes its
+   place. Only the tab and the menu take taps; the menu starts a gap above the
+   tab's 44px square. */
 .kbd-speed-dial-tucked {
   min-width: var(--kbd-speed-dial-size);
-  min-height: var(--kbd-speed-dial-size);
+  padding-bottom: calc((var(--kbd-speed-dial-size) + 44px) / 2 + var(--kbd-speed-dial-gap));
+  pointer-events: none;
+}
+
+.kbd-speed-dial-tucked > .kbd-speed-dial-tab,
+.kbd-speed-dial-tucked > .kbd-speed-dial-action {
+  pointer-events: auto;
 }
 
 .kbd-speed-dial-tucked > .kbd-speed-dial-primary,
@@ -2277,6 +2285,17 @@ mark.kbd-omnibar-match {
 .kbd-mode-top-left {
   top: 20px;
   left: 20px;
+}
+
+/* Beside a SpeedDial in the same corner, not under it */
+:root[data-speed-dial-corner='bottom-right'] .kbd-mode-bottom-right,
+:root[data-speed-dial-corner='top-right'] .kbd-mode-top-right {
+  right: var(--speed-dial-clear-right);
+}
+
+:root[data-speed-dial-corner='bottom-left'] .kbd-mode-bottom-left,
+:root[data-speed-dial-corner='top-left'] .kbd-mode-top-left {
+  left: var(--speed-dial-clear-left);
 }
 
 .kbd-mode-indicator-label {
