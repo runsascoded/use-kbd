@@ -242,8 +242,10 @@ export function SpeedDialCore({
     factsRef.current = { ...factsRef.current, ...patch }
     setFacts(factsRef.current)
   }, [])
-  // `key`: one renderer per button (see `TooltipRenderer`)
-  const [tooltip, setTooltip] = useState<Tip & { key: string; anchor: HTMLElement } | null>(null)
+  // The hovered button: its key (one renderer per button, see `TooltipRenderer`)
+  // and element. Its text is looked up as rendered, so a click that changes
+  // the button's label (a theme cycler, the chevron) changes the tip too.
+  const [tooltip, setTooltip] = useState<{ key: string; anchor: HTMLElement } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
   const chevronRef = useRef<HTMLButtonElement>(null)
@@ -500,12 +502,21 @@ export function SpeedDialCore({
   ]
   // Tucked, the FAB is off-screen: out of the focus order and the accessibility tree
   const fabHidden = tucked ? { tabIndex: -1, 'aria-hidden': true } : {}
+  const chevronTitle = !isExpanded ? 'Expand actions' : facts.pinned ? 'Collapse actions' : 'Keep actions open'
+  /** Each rendered button's tooltip, by key */
+  const tips = new Map<string, Tip>([
+    ...tucked ? [['tab', { label: tabLabel }] as const] : [],
+    ['primary', primary],
+    ...chevronMode !== 'none' ? [['chevron', { label: chevronTitle }] as const] : [],
+    ...isExpanded ? menu.map(action => [`action:${action.key}`, action] as const) : [],
+  ])
+  const shownTip = tooltip && tips.get(tooltip.key)
   /** A native `title`, or hover handlers for `TooltipRenderer`: a mouse's
    *  only, as a tap fires a compatibility mouseenter and no mouseleave */
-  const tipProps = (key: string, { label, binding }: Tip) => TooltipRenderer ? {
-    onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') setTooltip({ key, label, binding, anchor: e.currentTarget }) },
+  const tipProps = (key: string) => TooltipRenderer ? {
+    onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') setTooltip({ key, anchor: e.currentTarget }) },
     onPointerLeave: () => setTooltip(null),
-  } : { title: tipText({ label, binding }) }
+  } : { title: tipText(tips.get(key)!) }
 
   return (
     <div
@@ -538,7 +549,7 @@ export function SpeedDialCore({
           onClick={() => change(!currentOpen(), 'tab')}
           aria-label={tabLabel}
           aria-expanded={isExpanded}
-          {...tipProps('tab', { label: tabLabel })}
+          {...tipProps('tab')}
         >
           <TabHandle kind={tabHandle} side={horizontalProp} />
         </button>
@@ -552,36 +563,33 @@ export function SpeedDialCore({
         className="kbd-speed-dial-primary"
         onClick={primary.onClick}
         aria-label={primary.label}
-        {...tipProps('primary', primary)}
+        {...tipProps('primary')}
       >
         {primary.icon}
       </button>
 
       {/* Chevron toggle (past the primary button) */}
-      {chevronMode !== 'none' && (() => {
-        const chevronTitle = !isExpanded ? 'Expand actions' : facts.pinned ? 'Collapse actions' : 'Keep actions open'
-        return (
-          <button
-            ref={chevronRef}
-            type="button"
-            {...fabHidden}
-            className={chevronClasses.join(' ')}
-            onClick={handleChevronClick}
-            aria-label={chevronTitle}
-            aria-expanded={isExpanded}
-            {...tipProps('chevron', { label: chevronTitle })}
-          >
-            {/* Toward where the menu opens; back toward the corner once open */}
-            <ChevronIcon direction={isExpanded === (verticalProp === 'top') ? 'up' : 'down'} />
-          </button>
-        )
-      })()}
+      {chevronMode !== 'none' && (
+        <button
+          ref={chevronRef}
+          type="button"
+          {...fabHidden}
+          className={chevronClasses.join(' ')}
+          onClick={handleChevronClick}
+          aria-label={chevronTitle}
+          aria-expanded={isExpanded}
+          {...tipProps('chevron')}
+        >
+          {/* Toward where the menu opens; back toward the corner once open */}
+          <ChevronIcon direction={isExpanded === (verticalProp === 'top') ? 'up' : 'down'} />
+        </button>
+      )}
 
       {/* Secondary actions (past the chevron, visible when expanded) */}
       {isExpanded && menu.map(action => {
         const cls = 'kbd-speed-dial-action'
         const { label } = action
-        const tip = tipProps(`action:${action.key}`, action)
+        const tip = tipProps(`action:${action.key}`)
         if (action.href) {
           const external = action.external ?? isCrossOrigin(action.href)
           return (
@@ -613,8 +621,8 @@ export function SpeedDialCore({
       })}
 
       {/* Custom tooltip renderer (positioned overlay) */}
-      {TooltipRenderer && tooltip && (
-        <TooltipRenderer key={tooltip.key} title={tipText(tooltip)} label={tooltip.label} binding={tooltip.binding} anchor={tooltip.anchor} />
+      {TooltipRenderer && tooltip && shownTip && (
+        <TooltipRenderer key={tooltip.key} title={tipText(shownTip)} label={shownTip.label} binding={shownTip.binding} anchor={tooltip.anchor} />
       )}
     </div>
   )

@@ -912,7 +912,7 @@ function ColorPanel() {
 }
 ```
 
-Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does. Only a mouse's hover mounts it: a tap shows none.
+Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does. Only a mouse's hover mounts it: a tap shows none. Its props follow the button: a click that changes its label (a theme cycler's, the chevron's) changes the open tooltip too.
 
 The dial's mechanics are `SpeedDialCore`'s, which doesn't need a `HotkeysProvider`: it takes a `primary` action (`{ label, icon, onClick, binding? }`) and `actions` with their labels and hotkeys (`binding`) resolved. `SpeedDial` is `SpeedDialCore` with use-kbd filled in: the omnibar as `primary`, the Shortcuts button, `actionId`, and the modals' preloading. The `.kbd-speed-dial*` classes are the same for both.
 

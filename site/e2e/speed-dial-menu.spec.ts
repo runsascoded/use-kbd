@@ -45,6 +45,27 @@ test.describe('SpeedDial: its menu', () => {
     ])
   })
 
+  test("an open tooltip follows its button's label as a click changes it", async ({ page }) => {
+    const tip = page.locator('.speed-dial-tooltip')
+    const read = async () => [await tip.locator('.speed-dial-tooltip-label').textContent(), await tip.locator('kbd').count() ? await tip.locator('kbd').textContent() : null]
+    const chevron = page.locator('.kbd-speed-dial-chevron')
+    // Hovering opened it, so the chevron would keep it open
+    await chevron.hover()
+    await expect(chevron).toHaveAttribute('aria-label', 'Keep actions open')
+    expect(await read()).toEqual(['Keep actions open', null])
+    await chevron.click()
+    await expect(chevron).toHaveAttribute('aria-label', 'Collapse actions')
+    expect(await read()).toEqual(['Collapse actions', null])
+
+    // The theme cycler stays open (`keepOpen`), and its label names the theme
+    const theme = page.locator('.kbd-speed-dial-action').last()
+    await theme.hover()
+    expect(await read()).toEqual(['Theme: System (dark)', keys.theme])
+    await theme.click()
+    await expect(theme).toHaveAttribute('aria-label', 'Theme: Light')
+    expect(await read()).toEqual(['Theme: Light', keys.theme])
+  })
+
   test('a link opens in a new tab only when it leaves the site', async ({ page }) => {
     const chevron = page.locator('.kbd-speed-dial-chevron')
     await chevron.focus()
