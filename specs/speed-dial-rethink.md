@@ -188,4 +188,8 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - The `/speed-dial` demo renders a `ShortcutsModal`, so its dial's Shortcuts button opens one.
 - e2e: `speed-dial-menu.spec.ts` (tooltips, links), `speed-dial-avoid.spec.ts` (`ModeIndicator`), `speed-dial-tooltip.spec.ts` (hotkeys in the renderer).
 
-**Next:** the core split (so later phases land in the core); then phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`.
+**Core split (done):** `src/SpeedDialCore.tsx` (`SpeedDialCore`, exported) holds the mechanics and imports nothing of use-kbd's but `speedDialAvoid.ts`: open state and its reasons, hover/pin/long-press, measuring, clearance, tucking, the tab, tooltips. It takes `primary` (`{ key?, label, icon, onClick, binding? }`, which leads the tucked menu), `actions` with `label` and `binding` resolved, `tabLabel` (default 'Actions') and `onWarm` (pointer enter/down, focus). `SpeedDial` (`src/SpeedDial.tsx`) is the adapter: the omnibar as `primary` (key `_kbd_search`), the Shortcuts button, `actionId` (label, hotkey, `executeAction`), the tab's label "Search and actions", and `preloadModals` as `onWarm`. Same props, classes and events as before.
+- With it, `speed-dial-touch-tips.md` (from path; in `done/`): a button's tooltip mounts on a mouse pointer only.
+- path's adoption note: an app-wide `button` background rule that excludes the dial's other buttons paints the tab's 44px square too. Documented (`button:not(.kbd-speed-dial *)`) rather than forced with `!important`.
+
+**Next:** phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: MUI's menu semantics (`aria-haspopup`, `aria-controls`, `role="menu"`, arrow keys), a built-in tooltip, default contrast, ordering the Shortcuts button, `useSpeedDialActions`.

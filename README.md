@@ -898,7 +898,7 @@ It reports what happens in it, and can let the app hold its state ([speed dial d
 
 The dial keeps clear of what shares its corner ([speed dial demo]):
 - **Clearance variables.** It publishes its footprint on `:root` as `--speed-dial-clear-bottom` and `--speed-dial-clear-right` (or `-top` / `-left`, for its corner): its offset, size and safe-area inset, plus 8px. Lift what shares the corner with them, e.g. `.maplibregl-ctrl-bottom-right { margin-bottom: var(--speed-dial-clear-bottom, 0px) }`. They describe the full button even while it's tucked, so layout built on them never makes it tuck.
-- **Tucking.** While an element to avoid overlaps it, it slides off its screen edge and leaves a tab: a small handle (`tabHandle`: `'pill'`, `'caret'` or `'dots'`) with a 44px tap target. Clicking the tab opens the menu, search first. It comes back when nothing overlaps it. Register elements with `useSpeedDialAvoid(ref)`, the `data-speed-dial-avoid` attribute (for DOM not rendered through React), or `avoid` selectors (for third-party widgets: `avoid={['.maplibregl-ctrl-bottom-right']}`). `useSpeedDialHidden(active)` tucks it for other reasons (a drawing mode, fullscreen). `:root`'s `data-speed-dial-form` is `fab` or `tab`, and its `data-speed-dial-corner` is e.g. `bottom-right`.
+- **Tucking.** While an element to avoid overlaps it, it slides off its screen edge and leaves a tab: a small handle (`tabHandle`: `'pill'`, `'caret'` or `'dots'`) with a 44px tap target. Clicking the tab opens the menu, search first. It comes back when nothing overlaps it. Register elements with `useSpeedDialAvoid(ref)`, the `data-speed-dial-avoid` attribute (for DOM not rendered through React), or `avoid` selectors (for third-party widgets: `avoid={['.maplibregl-ctrl-bottom-right']}`). `useSpeedDialHidden(active)` tucks it for other reasons (a drawing mode, fullscreen). `:root`'s `data-speed-dial-form` is `fab` or `tab`, and its `data-speed-dial-corner` is e.g. `bottom-right`. The tab is a transparent 44px `button.kbd-speed-dial-tab`: app-wide `button` styles that leave the dial's buttons alone should leave it alone too (e.g. `button:not(.kbd-speed-dial *)`).
 - **`<ModeIndicator>`.** In the dial's corner, it sits beside the dial, using these variables.
 
 ```tsx
@@ -909,7 +909,9 @@ function ColorPanel() {
 }
 ```
 
-Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does.
+Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does. Only a mouse's hover mounts it: a tap shows none.
+
+The dial's mechanics are `SpeedDialCore`'s, which doesn't need a `HotkeysProvider`: it takes a `primary` action (`{ label, icon, onClick, binding? }`) and `actions` with their labels and hotkeys (`binding`) resolved. `SpeedDial` is `SpeedDialCore` with use-kbd filled in: the omnibar as `primary`, the Shortcuts button, `actionId`, and the modals' preloading. The `.kbd-speed-dial*` classes are the same for both.
 
 ## Styling <a id="styling"></a>
 

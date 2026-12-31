@@ -29,3 +29,10 @@ Keyboard focus (`:focus-visible`) showing the tip is a separate question; if it'
 
 - Touch (Pixel 7 emulation): tapping the chevron, an action and the edge tab mounts no tip; after 1s, still none.
 - Mouse: hovering each still shows its tip, and leaving hides it (as now).
+
+## As built
+
+In `SpeedDialCore`'s `tipProps` (the dial's mechanics moved to `src/SpeedDialCore.tsx` at the same time): `onPointerEnter` mounts the tip only for `pointerType === 'mouse'`, and `onPointerLeave` unmounts it. Native `title`s (no `TooltipRenderer`) are unchanged. Keyboard-focus tips weren't added.
+
+Tests: `site/e2e/speed-dial-menu.spec.ts`, "a tap leaves no tooltip open: on the chevron, an action, or the tab" (Pixel 7; failed before the fix, at the chevron), and the mouse tests there and in `speed-dial-tooltip.spec.ts` still show each tip.
+

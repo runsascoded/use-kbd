@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, devices, type Locator, type Page } from '@playwright/test'
 
 /**
  * `/speed-dial`'s dial: its tooltips name the hotkey of the action each button
@@ -60,5 +60,37 @@ test.describe('SpeedDial: its menu', () => {
     await page.getByRole('link', { name: 'Jump to the bottom' }).click()
     await expect(page).toHaveURL(/\/speed-dial#bottom$/)
     expect(opened).toEqual([])
+  })
+})
+
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7']
+
+test.describe('SpeedDial: its menu (touch)', () => {
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, colorScheme: 'dark' })
+
+  // A tap fires a compatibility mouseenter, and no mouseleave until something else is touched
+  test("a tap leaves no tooltip open: on the chevron, an action, or the tab", async ({ page }) => {
+    await page.goto('/speed-dial')
+    const tip = page.locator('.speed-dial-tooltip')
+    const dial = page.locator('.kbd-speed-dial')
+
+    await page.locator('.kbd-speed-dial-chevron').tap()
+    await expect(dial).toHaveClass(/kbd-speed-dial-expanded/)
+    await expect(tip).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Count', exact: true }).tap()
+    await expect(page.getByTestId('count')).toHaveText('1')
+    await expect(tip).toHaveCount(0)
+
+    // Close it first: the logged "close (outside)" moves the page's buttons down mid-tap
+    await page.getByRole('heading', { name: 'Speed dial events' }).tap()
+    await expect(dial).not.toHaveClass(/kbd-speed-dial-expanded/)
+
+    // Tucked: the tab opens the menu
+    await page.getByRole('button', { name: 'Open the panel' }).tap()
+    await expect(page.locator('html')).toHaveAttribute('data-speed-dial-form', 'tab')
+    await page.locator('.kbd-speed-dial-tab').tap()
+    await expect(page.locator('.kbd-speed-dial-tab')).toHaveAttribute('aria-expanded', 'true')
+    await expect(tip).toHaveCount(0)
   })
 })
