@@ -34,6 +34,7 @@ test('each SpeedDial tooltip sits beside its own button', async ({ page }) => {
     ['Open command palette', 'Ctrl+K'],
     // Hover-opened: clicking it pins the dial open
     ['Keep actions open', null],
+    ['Hide button', null],
     ['Theme: System (light)', 'Shift+T'],
     ['View source on GitHub', null],
     ['Shortcuts', '?'],

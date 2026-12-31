@@ -71,7 +71,7 @@ const addAvoided = (page: Page, id: string, policy: '' | 'move', css: string) =>
 }, { id, policy, css })
 const remove = (page: Page, id: string) => page.evaluate(id => document.getElementById(id)!.remove(), id)
 
-const MENU = ['Shortcuts', 'Count', 'Reset the count', 'Jump to the bottom', 'View source on GitHub', 'Theme: System (dark)']
+const MENU = ['Shortcuts', 'Count', 'Reset the count', 'Jump to the bottom', 'View source on GitHub', 'Theme: System (dark)', 'Hide button']
 const TUCKED_MENU = ['Open command palette', ...MENU]
 
 test.describe('SpeedDial: moving to a clear corner, and top corners (mouse)', () => {

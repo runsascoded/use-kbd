@@ -41,7 +41,7 @@ const events = (page: Page) => page.getByTestId('events').locator('li').allTextC
 const openPanel = (page: Page) => page.getByRole('button', { name: 'Open the panel' }).click()
 
 /** The tucked menu: search first, then the FAB's menu */
-const TUCKED_MENU = ['Open command palette', 'Shortcuts', 'Count', 'Reset the count', 'Jump to the bottom', 'View source on GitHub', 'Theme: System (dark)']
+const TUCKED_MENU = ['Open command palette', 'Shortcuts', 'Count', 'Reset the count', 'Jump to the bottom', 'View source on GitHub', 'Theme: System (dark)', 'Hide button']
 
 test.describe('SpeedDial: staying out of the way (mouse, keyboard)', () => {
   test.use({ colorScheme: 'dark' })

@@ -132,12 +132,51 @@ export interface SpeedDialCoreProps {
   /** Called as a pointer enters or presses the dial, or it takes focus: to
    *  start loading what its buttons open */
   onWarm?: () => void
+  /** Whether the reader can move it (default true): drag it, or press
+   *  Shift+arrow keys on it, to another corner, and hide it into its tab
+   *  ("Hide button", last in its menu; "Show button" in the tab's menu, or
+   *  dragging the tab, brings it back) */
+  movable?: boolean
+  /** Where the reader's corner and hidden state persist, in `localStorage`
+   *  (default 'use-kbd-speed-dial'); `null` keeps them for the page's life */
+  storageKey?: string | null
 }
 
 /** Space past the FAB that the clearance variables include */
 const CLEARANCE_GAP = 8
 /** How long moving to another corner takes */
 const MOVE_MS = 300
+/** How far a pointer moves before a press on the dial becomes a drag */
+const DRAG_THRESHOLD = 8
+
+/** What the reader chose: a corner other than the app's, and whether it's hidden */
+interface ReaderState {
+  corner?: SpeedDialCorner
+  hidden?: boolean
+}
+
+function loadReader(key: string | null): ReaderState {
+  if (!key || typeof window === 'undefined') return {}
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null') as ReaderState | null
+    return {
+      ...SPEED_DIAL_CORNERS.includes(v?.corner as SpeedDialCorner) && { corner: v!.corner },
+      ...v?.hidden === true && { hidden: true },
+    }
+  } catch {
+    return {}
+  }
+}
+
+function saveReader(key: string | null, state: ReaderState) {
+  if (!key) return
+  try {
+    if (state.corner || state.hidden) localStorage.setItem(key, JSON.stringify(state))
+    else localStorage.removeItem(key)
+  } catch {
+    // Storage full or blocked: it keeps the choice for the page's life
+  }
+}
 
 /** The safe-area insets at the top and bottom of the screen (notches, home indicators) */
 function safeAreaInsets() {
@@ -199,6 +238,16 @@ function ChevronIcon({ direction }: { direction: 'up' | 'down' }) {
   )
 }
 
+function EyeIcon({ off }: { off?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '1em', height: '1em' }} aria-hidden>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="M3 3l18 18" />}
+    </svg>
+  )
+}
+
 function TabHandle({ kind, side }: { kind: SpeedDialTabHandle; side: 'left' | 'right' }) {
   return (
     <span className={`kbd-speed-dial-tab-handle kbd-speed-dial-tab-${kind}`} aria-hidden>
@@ -229,6 +278,8 @@ export function SpeedDialCore({
   tabHandle = 'pill',
   tabLabel = 'Actions',
   onWarm,
+  movable = true,
+  storageKey = 'use-kbd-speed-dial',
 }: SpeedDialCoreProps) {
   const controlled = openProp !== undefined
   const [facts, setFacts] = useState<DialFacts>(() => ({
@@ -257,7 +308,19 @@ export function SpeedDialCore({
   /** Opened from the keyboard: focus its first item once it renders */
   const focusFirstOnOpen = useRef(false)
 
-  const home: SpeedDialCorner = `${position?.top != null ? 'top' : 'bottom'}-${position?.left != null ? 'left' : 'right'}`
+  /** The app's corner, from `position` */
+  const appHome: SpeedDialCorner = `${position?.top != null ? 'top' : 'bottom'}-${position?.left != null ? 'left' : 'right'}`
+  // The reader's choices, kept in `localStorage`
+  const [reader, setReader] = useState<ReaderState>(() => movable ? loadReader(storageKey) : {})
+  useEffect(() => { if (movable) saveReader(storageKey, reader) }, [movable, storageKey, reader])
+  const home = movable && reader.corner || appHome
+  const readerHidden = movable && !!reader.hidden
+  /** Move home to `next` (at the app's corner, forgetting the reader's); from the tab, it shows too */
+  const moveTo = (next: SpeedDialCorner, show: boolean) => setReader(r => ({
+    ...next !== appHome && { corner: next },
+    ...!show && r.hidden && { hidden: true },
+  }))
+  const setHidden = (hidden: boolean) => setReader(r => ({ ...r.corner && { corner: r.corner }, ...hidden && { hidden: true } }))
   const verticalVal = position?.top ?? position?.bottom ?? 20
   const horizontalVal = position?.left ?? position?.right ?? 20
 
@@ -301,26 +364,54 @@ export function SpeedDialCore({
     }
   }, [verticalVal, horizontalVal, chevronMode])
 
-  const { corner, tucked } = useSpeedDialPlacement(boxes, home, avoid)
+  const placement = useSpeedDialPlacement(boxes, home, avoid)
+  // Hidden by the reader, it's tucked at home
+  const corner = readerHidden ? home : placement.corner
+  const tucked = readerHidden || placement.tucked
   const [verticalProp, horizontalProp] = corner.split('-') as ['top' | 'bottom', 'left' | 'right']
   const box = boxes?.[corner] ?? null
 
-  // Moving to another corner, it slides there (unless tucked before or after,
-  // or the reader prefers reduced motion)
+  // Moving to another corner, it slides there, and dropped from a drag, it
+  // slides from where it was let go (unless tucked after, or before a move
+  // between corners, or the reader prefers reduced motion)
   const placed = useRef({ corner, tucked })
+  /** Where the dragged button (the primary, or the tab) was let go */
+  const droppedAt = useRef<DOMRect | null>(null)
+  /** From a drop until its slide ends: it starts under the pointer, which mustn't open it */
+  const dropping = useRef(false)
   useLayoutEffect(() => {
     const prev = placed.current
     placed.current = { corner, tucked }
+    const dropped = droppedAt.current
+    droppedAt.current = null
+    if (dropped) dropping.current = false
     const container = containerRef.current
-    if (prev.corner === corner || prev.tucked || tucked || !boxes || !container) return
+    const primaryBtn = primaryBtnRef.current
+    if (tucked || !boxes || !container || !primaryBtn) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const from = boxes[prev.corner]
-    const to = boxes[corner]
-    container.animate(
-      [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
+    let dx: number
+    let dy: number
+    if (dropped) {
+      const now = primaryBtn.getBoundingClientRect()
+      // Centers, as the primary button scales while focused or hovered
+      dx = Math.round(dropped.left + dropped.width / 2 - (now.left + now.width / 2))
+      dy = Math.round(dropped.top + dropped.height / 2 - (now.top + now.height / 2))
+    } else {
+      if (prev.corner === corner || prev.tucked) return
+      dx = boxes[prev.corner].left - boxes[corner].left
+      dy = boxes[prev.corner].top - boxes[corner].top
+    }
+    if (!dx && !dy) return
+    const slide = container.animate(
+      [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }],
       { duration: MOVE_MS, easing: 'ease-in-out' },
     )
-  }, [corner, tucked, boxes])
+    if (dropped) {
+      dropping.current = true
+      const done = () => { dropping.current = false }
+      slide.finished.then(done, done)
+    }
+  })
 
   // Clearance variables, for apps to lift what shares the corner
   useEffect(() => {
@@ -395,6 +486,7 @@ export function SpeedDialCore({
   }
 
   const handlePointerEnter = () => {
+    if (dropping.current) return
     const was = currentOpen()
     // A fresh entry, even if the last leave was missed (it is, when the action
     // under the mouse unmounts)
@@ -444,6 +536,7 @@ export function SpeedDialCore({
       longPressFired = false
       timer = setTimeout(() => {
         longPressFired = true
+        longPressed.current = true
         const { currentOpen, change } = latest.current
         change(!currentOpen(), 'long-press')
       }, longPressDuration)
@@ -475,6 +568,74 @@ export function SpeedDialCore({
     }
   }, [longPressDuration])
 
+  // Dragging the FAB (its primary button or chevron) or the tab: past
+  // `DRAG_THRESHOLD`, it follows the pointer, faint footprints mark the
+  // corners, and let go, it snaps to the corner of the screen's quarter the
+  // pointer is in. From the tab, it shows too.
+  const drag = useRef<{ id: number; x: number; y: number; from: 'fab' | 'tab'; dragging: boolean } | null>(null)
+  /** While dragging: the corner it would snap to */
+  const [dragZone, setDragZone] = useState<SpeedDialCorner | null>(null)
+  const [, setDrops] = useState(0)
+  /** The click a drag's release fires isn't one */
+  const suppressClick = useRef(false)
+  /** A long press opened the menu: moving on doesn't drag */
+  const longPressed = useRef(false)
+
+  const zoneAt = (x: number, y: number): SpeedDialCorner => {
+    const root = document.documentElement
+    return `${y < root.clientHeight / 2 ? 'top' : 'bottom'}-${x < root.clientWidth / 2 ? 'left' : 'right'}`
+  }
+
+  const endDrag = (e: ReactPointerEvent<HTMLElement>, drop: boolean) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (!d.dragging) return
+    setDragZone(null)
+    if (drop) {
+      suppressClick.current = true
+      setTimeout(() => { suppressClick.current = false })
+      droppedAt.current = (d.from === 'tab' ? tabRef : primaryBtnRef).current?.getBoundingClientRect() ?? null
+      dropping.current = true
+      moveTo(zoneAt(e.clientX, e.clientY), d.from === 'tab')
+    }
+    containerRef.current?.style.removeProperty('translate')
+    // Render, so a drop in the same corner slides back too
+    setDrops(n => n + 1)
+  }
+
+  const dragProps = (from: 'fab' | 'tab') => movable ? {
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      if (e.button !== 0 || !e.isPrimary) return
+      longPressed.current = false
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from, dragging: false }
+      // Its moves come here even once off the button (as a touch's do anyway)
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
+      const d = drag.current
+      const container = containerRef.current
+      if (!d || d.id !== e.pointerId || !container) return
+      const dx = e.clientX - d.x
+      const dy = e.clientY - d.y
+      if (!d.dragging) {
+        if (longPressed.current || Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+        d.dragging = true
+        setTooltip(null)
+        // Moving it, not using it: a hover-opened menu closes, and hovering
+        // doesn't reopen it until the mouse leaves (a pinned one stays open)
+        const was = currentOpen()
+        update({ hoverBlocked: true, ...controlled && !factsRef.current.pinned && { openRequest: null } })
+        if (was && !factsRef.current.pinned) onOpenChange?.(false, 'hover')
+      }
+      container.style.translate = `${dx}px ${dy}px`
+      const zone = zoneAt(e.clientX, e.clientY)
+      setDragZone(z => z === zone ? z : zone)
+    },
+    onPointerUp: (e: ReactPointerEvent<HTMLElement>) => endDrag(e, true),
+    onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => endDrag(e, false),
+  } : {}
+
   /** Open or close it from a trigger (the chevron or the tab); opened by
    *  keyboard (`detail` 0: Enter or Space), focus goes to its first item */
   const toggleFrom = (reason: SpeedDialOpenReason, e: ReactMouseEvent<HTMLElement>) => {
@@ -503,6 +664,17 @@ export function SpeedDialCore({
       focusHome()
       change(false, 'escape')
       return
+    }
+    // Shift+arrow keys on the FAB or the tab move it to the next corner that way
+    if (movable && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const [v, h] = home.split('-') as ['top' | 'bottom', 'left' | 'right']
+      const next = ({ ArrowUp: `top-${h}`, ArrowDown: `bottom-${h}`, ArrowLeft: `${v}-left`, ArrowRight: `${v}-right` } as Record<string, SpeedDialCorner>)[e.key]
+      const focused = document.activeElement
+      if (next && focused && [primaryBtnRef.current, chevronRef.current, tabRef.current].includes(focused as HTMLButtonElement)) {
+        claim()
+        if (next !== home) moveTo(next, false)
+        return
+      }
     }
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     const active = document.activeElement as HTMLElement | null
@@ -559,16 +731,22 @@ export function SpeedDialCore({
   if (verticalProp === 'top') containerClasses.push('kbd-speed-dial-top')
   if (horizontalProp === 'left') containerClasses.push('kbd-speed-dial-left')
   if (chevronMode === 'badge') containerClasses.push('kbd-speed-dial-badge-mode')
+  if (movable) containerClasses.push('kbd-speed-dial-movable')
+  if (dragZone) containerClasses.push('kbd-speed-dial-dragging')
   if (className) containerClasses.push(className)
 
   const chevronClasses = ['kbd-speed-dial-chevron']
   if (isExpanded && facts.pinned) chevronClasses.push('kbd-speed-dial-sticky')
   if (chevronMode === 'badge') chevronClasses.push('kbd-speed-dial-badge')
 
-  // Tucked, the menu leads with what the primary button does
+  // Tucked, the menu leads with what the primary button does. Movable, it
+  // ends with hiding it (or, hidden, showing it).
   const menu: SpeedDialCoreAction[] = [
     ...tucked ? [{ ...primary, key: primary.key ?? '_primary' }] : [],
     ...actions ?? [],
+    ...!movable ? [] : readerHidden
+      ? [{ key: '_show', label: 'Show button', icon: <EyeIcon />, onClick: () => setHidden(false) }]
+      : [{ key: '_hide', label: 'Hide button', icon: <EyeIcon off />, onClick: () => setHidden(true) }],
   ]
   // Tucked, the FAB is off-screen: out of the focus order and the accessibility tree
   const fabHidden = tucked ? { tabIndex: -1, 'aria-hidden': true } : {}
@@ -594,125 +772,149 @@ export function SpeedDialCore({
   const triggerProps = { 'aria-haspopup': 'menu', 'aria-controls': menuId, 'aria-expanded': isExpanded } as const
 
   return (
-    <div
-      ref={containerRef}
-      className={containerClasses.join(' ')}
-      style={{
-        position: 'fixed',
-        [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
-        [horizontalProp]: `${horizontalVal}px`,
-        '--kbd-speed-dial-offset': `${horizontalVal}px`,
-      } as React.CSSProperties}
-      onPointerEnter={(e) => {
-        onWarm?.()
-        // Tucked, it opens only from its tab, not on a mouse passing the screen edge
-        if (e.pointerType === 'mouse' && !tucked) handlePointerEnter()
-      }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') handlePointerLeave() }}
-      onPointerDown={onWarm}
-      onFocus={onWarm}
-      onKeyDown={handleKeyDown}
-    >
-      {/* DOM order = outward from the corner: bottom-to-top via column-reverse, or top-to-bottom in a top corner */}
-
-      {/* Tucked: a tab at the screen edge, in the FAB's place */}
-      {tucked && (
-        <button
-          ref={tabRef}
-          type="button"
-          className="kbd-speed-dial-tab"
-          onClick={e => toggleFrom('tab', e)}
-          aria-label={tabLabel}
-          {...triggerProps}
-          {...tipProps('tab')}
-        >
-          <TabHandle kind={tabHandle} side={horizontalProp} />
-        </button>
-      )}
-
-      {/* Primary button (nearest the corner) */}
-      <button
-        ref={primaryBtnRef}
-        type="button"
-        {...fabHidden}
-        className="kbd-speed-dial-primary"
-        onClick={primary.onClick}
-        aria-label={primary.label}
-        {...tipProps('primary')}
+    <>
+      {/* Dragging: where it can go, the corner it would snap to marked */}
+      {dragZone && boxes && SPEED_DIAL_CORNERS.map(c => {
+        const b = boxes[c]
+        return (
+          <div
+            key={c}
+            className={`kbd-speed-dial-drop${c === dragZone ? ' kbd-speed-dial-drop-target' : ''}`}
+            data-corner={c}
+            style={{ top: b.top, left: b.left, width: b.right - b.left, height: b.bottom - b.top }}
+            aria-hidden
+          />
+        )
+      })}
+      <div
+        ref={containerRef}
+        className={containerClasses.join(' ')}
+        style={{
+          position: 'fixed',
+          [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
+          [horizontalProp]: `${horizontalVal}px`,
+          '--kbd-speed-dial-offset': `${horizontalVal}px`,
+        } as React.CSSProperties}
+        onPointerEnter={(e) => {
+          onWarm?.()
+          // Tucked, it opens only from its tab, not on a mouse passing the screen edge
+          if (e.pointerType === 'mouse' && !tucked) handlePointerEnter()
+        }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') handlePointerLeave() }}
+        onPointerDown={onWarm}
+        onFocus={onWarm}
+        onKeyDown={handleKeyDown}
+        onClickCapture={e => {
+          if (!suppressClick.current) return
+          suppressClick.current = false
+          e.preventDefault()
+          e.stopPropagation()
+        }}
       >
-        {primary.icon}
-      </button>
+        {/* DOM order = outward from the corner: bottom-to-top via column-reverse, or top-to-bottom in a top corner */}
 
-      {/* Chevron toggle (past the primary button) */}
-      {chevronMode !== 'none' && (
+        {/* Tucked: a tab at the screen edge, in the FAB's place */}
+        {tucked && (
+          <button
+            ref={tabRef}
+            type="button"
+            className="kbd-speed-dial-tab"
+            onClick={e => toggleFrom('tab', e)}
+            aria-label={tabLabel}
+            {...triggerProps}
+            {...tipProps('tab')}
+            {...dragProps('tab')}
+          >
+            <TabHandle kind={tabHandle} side={horizontalProp} />
+          </button>
+        )}
+
+        {/* Primary button (nearest the corner) */}
         <button
-          ref={chevronRef}
+          ref={primaryBtnRef}
           type="button"
           {...fabHidden}
-          className={chevronClasses.join(' ')}
-          onClick={handleChevronClick}
-          aria-label={chevronTitle}
-          {...triggerProps}
-          {...tipProps('chevron')}
+          className="kbd-speed-dial-primary"
+          onClick={primary.onClick}
+          aria-label={primary.label}
+          {...tipProps('primary')}
+          {...dragProps('fab')}
         >
-          {/* Toward where the menu opens; back toward the corner once open */}
-          <ChevronIcon direction={isExpanded === (verticalProp === 'top') ? 'up' : 'down'} />
+          {primary.icon}
         </button>
-      )}
 
-      {/* Secondary actions (past the chevron, visible when expanded): a menu,
+        {/* Chevron toggle (past the primary button) */}
+        {chevronMode !== 'none' && (
+          <button
+            ref={chevronRef}
+            type="button"
+            {...fabHidden}
+            className={chevronClasses.join(' ')}
+            onClick={handleChevronClick}
+            aria-label={chevronTitle}
+            {...triggerProps}
+            {...tipProps('chevron')}
+            {...dragProps('fab')}
+          >
+            {/* Toward where the menu opens; back toward the corner once open */}
+            <ChevronIcon direction={isExpanded === (verticalProp === 'top') ? 'up' : 'down'} />
+          </button>
+        )}
+
+        {/* Secondary actions (past the chevron, visible when expanded): a menu,
           whose items arrow keys move between (out of the Tab order) */}
-      <div
-        ref={menuRef}
-        id={menuId}
-        className="kbd-speed-dial-menu"
-        role="menu"
-        aria-orientation="vertical"
-        aria-label={tucked ? tabLabel : 'Actions'}
-        hidden={!isExpanded}
-      >
-        {isExpanded && menu.map(action => {
-          const cls = 'kbd-speed-dial-action'
-          const { label } = action
-          const tip = tipProps(`action:${action.key}`)
-          const item = { role: 'menuitem', tabIndex: -1 } as const
-          if (action.href) {
-            const external = action.external ?? isCrossOrigin(action.href)
+        <div
+          ref={menuRef}
+          id={menuId}
+          className="kbd-speed-dial-menu"
+          role="menu"
+          aria-orientation="vertical"
+          aria-label={tucked ? tabLabel : 'Actions'}
+          hidden={!isExpanded}
+        >
+          {isExpanded && menu.map(action => {
+            const cls = 'kbd-speed-dial-action'
+            const { label } = action
+            const tip = tipProps(`action:${action.key}`)
+            const item = { role: 'menuitem', tabIndex: -1 } as const
+            if (action.href) {
+              const external = action.external ?? isCrossOrigin(action.href)
+              return (
+                <a
+                  key={action.key}
+                  className={cls}
+                  href={action.href}
+                  onClick={e => runAction(action, e)}
+                  aria-label={label}
+                  {...item}
+                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  {...tip}
+                >
+                  {action.icon}
+                </a>
+              )
+            }
             return (
-              <a
+              <button
                 key={action.key}
+                type="button"
                 className={cls}
-                href={action.href}
                 onClick={e => runAction(action, e)}
                 aria-label={label}
                 {...item}
-                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 {...tip}
               >
                 {action.icon}
-              </a>
+              </button>
             )
-          }
-          return (
-            <button
-              key={action.key}
-              type="button"
-              className={cls}
-              onClick={e => runAction(action, e)}
-              aria-label={label}
-              {...item}
-              {...tip}
-            >
-              {action.icon}
-            </button>
-          )
-        })}
-      </div>
+          })}
+        </div>
 
-      {/* Custom tooltip renderer (positioned overlay) */}
-      {TooltipRenderer && tooltip && shownTip && (
-        <TooltipRenderer key={tooltip.key} title={tipText(shownTip)} label={shownTip.label} binding={shownTip.binding} anchor={tooltip.anchor} />
-      )}
-    </div>
+        {/* Custom tooltip renderer (positioned overlay) */}
+        {TooltipRenderer && tooltip && shownTip && (
+          <TooltipRenderer key={tooltip.key} title={tipText(shownTip)} label={shownTip.label} binding={shownTip.binding} anchor={tooltip.anchor} />
+        )}
+      </div>
+    </>
   )
 }

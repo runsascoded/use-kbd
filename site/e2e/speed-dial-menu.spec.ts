@@ -42,6 +42,7 @@ test.describe('SpeedDial: its menu', () => {
       ['Jump to the bottom', null],
       ['View source on GitHub', null],
       ['Theme: System (dark)', keys.theme],
+      ['Hide button', null],
     ])
   })
 
@@ -58,7 +59,7 @@ test.describe('SpeedDial: its menu', () => {
     expect(await read()).toEqual(['Collapse actions', null])
 
     // The theme cycler stays open (`keepOpen`), and its label names the theme
-    const theme = page.locator('.kbd-speed-dial-action').last()
+    const theme = page.getByRole('menuitem', { name: /^Theme: / })
     await theme.hover()
     expect(await read()).toEqual(['Theme: System (dark)', keys.theme])
     await theme.click()

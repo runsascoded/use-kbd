@@ -5,9 +5,10 @@ import { test, expect, type Page } from '@playwright/test'
  * model): the chevron (or the tucked tab) is a menu button, its actions a
  * vertical `menu` whose items arrow keys move between, out of the Tab order.
  * On `/speed-dial`, in dark mode: the menu is Shortcuts, "Count", "Reset the
- * count", a link to `#bottom`, a link to GitHub, then the theme cycler.
+ * count", a link to `#bottom`, a link to GitHub, the theme cycler, then "Hide
+ * button" (`movable`).
  */
-const MENU = ['Shortcuts', 'Count', 'Reset the count', 'Jump to the bottom', 'View source on GitHub', 'Theme: System (dark)']
+const MENU = ['Shortcuts', 'Count', 'Reset the count', 'Jump to the bottom', 'View source on GitHub', 'Theme: System (dark)', 'Hide button']
 const TUCKED_MENU = ['Open command palette', ...MENU]
 
 const events = (page: Page) => page.getByTestId('events').locator('li').allTextContents()
@@ -74,9 +75,9 @@ test.describe('SpeedDial: its menu, by keyboard', () => {
       'Count',
       'Reset the count',
       'Count',
-      'Theme: System (dark)',
+      'Hide button',
       // Past the last item it stays
-      'Theme: System (dark)',
+      'Hide button',
       'Shortcuts',
       // Back past the first item: the chevron, then the primary button
       'Collapse actions',

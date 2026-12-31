@@ -2049,6 +2049,45 @@ mark.kbd-omnibar-match {
   opacity: 1;
 }
 
+/* Movable: a touch on what drags it (its primary button, chevron, or tab)
+   drags it rather than scrolling the page */
+.kbd-speed-dial-movable {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kbd-speed-dial-movable .kbd-speed-dial-primary,
+.kbd-speed-dial-movable .kbd-speed-dial-chevron,
+.kbd-speed-dial-movable .kbd-speed-dial-tab {
+  touch-action: none;
+}
+
+.kbd-speed-dial-dragging,
+.kbd-speed-dial-dragging * {
+  cursor: grabbing;
+}
+
+/* Dragging: each corner's footprint, faint, the one it would snap to marked */
+.kbd-speed-dial-drop {
+  position: fixed;
+  z-index: 9989;
+  box-sizing: border-box;
+  border: 2px dashed var(--kbd-speed-dial-border);
+  border-radius: 999px;
+  opacity: 0.5;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.kbd-speed-dial-drop-target {
+  opacity: 1;
+  border-color: var(--kbd-accent);
+  background-color: color-mix(in srgb, var(--kbd-accent) 15%, transparent);
+}
+
 /* The actions' menu: laid out as if its items were the dial's own */
 .kbd-speed-dial-menu {
   display: flex;
@@ -2270,7 +2309,8 @@ mark.kbd-omnibar-match {
   .kbd-speed-dial-chevron,
   .kbd-speed-dial-action,
   .kbd-speed-dial-tab,
-  .kbd-speed-dial-tab-handle {
+  .kbd-speed-dial-tab-handle,
+  .kbd-speed-dial-drop {
     transition: none;
     animation: none;
   }
