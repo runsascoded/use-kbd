@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { MdAdd, MdArrowDownward, MdRestartAlt } from 'react-icons/md'
-import { SPEED_DIAL_AVOID_ATTR, useAction, useSpeedDialAvoid, useSpeedDialHidden } from 'use-kbd'
+import { ShortcutsModal, SPEED_DIAL_AVOID_ATTR, useAction, useSpeedDialAvoid, useSpeedDialHidden } from 'use-kbd'
 import type { SpeedDialAction, SpeedDialOpenReason, SpeedDialTabHandle } from 'use-kbd'
 
 type CornerWidget = 'none' | 'lifted' | 'avoided'
@@ -66,7 +66,7 @@ export function SpeedDialDemo() {
   const actions: SpeedDialAction[] = [
     { key: 'count', actionId: 'demo:count', icon: <MdAdd />, keepOpen: true },
     { key: 'reset', label: 'Reset the count', icon: <MdRestartAlt />, onClick: () => setCount(0) },
-    { key: 'bottom', label: 'Jump to the bottom', icon: <MdArrowDownward />, href: '#bottom', external: false },
+    { key: 'bottom', label: 'Jump to the bottom', icon: <MdArrowDownward />, href: '#bottom' },
   ]
 
   return (
@@ -131,6 +131,7 @@ export function SpeedDialDemo() {
         tabHandle={tabHandle}
         {...controlled && { open }}
       />
+      <ShortcutsModal />
     </div>
   )
 }

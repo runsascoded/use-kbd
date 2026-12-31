@@ -4,10 +4,10 @@ import type { SpeedDialTooltipProps } from 'use-kbd'
 
 /**
  * `SpeedDial`'s `TooltipRenderer`: a floating-ui tooltip left of the hovered
- * button. `useFloating` keeps the first `elements.reference` it gets, so this
+ * button, with the hotkey of the action it runs. `useFloating` keeps the first `elements.reference` it gets, so this
  * relies on `SpeedDial` mounting a fresh renderer for each button.
  */
-export function SpeedDialTooltip({ title, anchor }: SpeedDialTooltipProps) {
+export function SpeedDialTooltip({ label, binding, anchor }: SpeedDialTooltipProps) {
   const [floating, setFloating] = useState<HTMLElement | null>(null)
   const { floatingStyles } = useFloating({
     elements: { reference: anchor, floating },
@@ -18,7 +18,8 @@ export function SpeedDialTooltip({ title, anchor }: SpeedDialTooltipProps) {
   return (
     <FloatingPortal>
       <div ref={setFloating} style={floatingStyles} className="speed-dial-tooltip" role="tooltip">
-        {title}
+        <span className="speed-dial-tooltip-label">{label}</span>
+        {binding && <kbd className="speed-dial-tooltip-kbd">{binding}</kbd>}
       </div>
     </FloatingPortal>
   )

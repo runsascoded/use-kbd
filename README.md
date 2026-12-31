@@ -868,6 +868,8 @@ Fixed-position pill showing the active mode. Automatically hides when no mode is
 <ModeIndicator position="bottom-right" />  {/* or: bottom-left, top-right, top-left */}
 ```
 
+In the same corner as a [`<SpeedDial>`](#speeddial), it sits beside the dial instead of under it (see [Staying out of the way](#staying-out-of-the-way)).
+
 ### `<SpeedDial>`
 
 Floating action button (FAB) with expandable secondary actions. Opens the omnibar by default, with optional extra actions.
@@ -881,7 +883,9 @@ Floating action button (FAB) with expandable secondary actions. Opens the omniba
 />
 ```
 
-An action runs its `onClick`, follows its `href`, or runs a registered action by id (`actionId`, through `executeAction`), taking that action's label unless it has its own. Prefer `actionId` to dispatching an action's key: hotkeys are off on touch screens (without `enableOnTouch`), so a synthetic keydown there does nothing.
+An action runs its `onClick`, follows its `href`, or runs a registered action by id (`actionId`, through `executeAction`), taking that action's label unless it has its own. Prefer `actionId` to dispatching an action's key: hotkeys are off on touch screens (without `enableOnTouch`), so a synthetic keydown there does nothing. An `href` on another origin opens in a new tab; a relative or same-origin one opens in place (`external` overrides either).
+
+Tooltips show the hotkey of the action a button runs: an `actionId`'s, the omnibar's on the primary button, the shortcuts modal's on Shortcuts, e.g. "Count (=)". So labels needn't spell out their keys.
 
 A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.
 
@@ -894,7 +898,8 @@ It reports what happens in it, and can let the app hold its state ([speed dial d
 
 The dial keeps clear of what shares its corner ([speed dial demo]):
 - **Clearance variables.** It publishes its footprint on `:root` as `--speed-dial-clear-bottom` and `--speed-dial-clear-right` (or `-top` / `-left`, for its corner): its offset, size and safe-area inset, plus 8px. Lift what shares the corner with them, e.g. `.maplibregl-ctrl-bottom-right { margin-bottom: var(--speed-dial-clear-bottom, 0px) }`. They describe the full button even while it's tucked, so layout built on them never makes it tuck.
-- **Tucking.** While an element to avoid overlaps it, it slides off its screen edge and leaves a tab: a small handle (`tabHandle`: `'pill'`, `'caret'` or `'dots'`) with a 44px tap target. Clicking the tab opens the menu, search first. It comes back when nothing overlaps it. Register elements with `useSpeedDialAvoid(ref)`, the `data-speed-dial-avoid` attribute (for DOM not rendered through React), or `avoid` selectors (for third-party widgets: `avoid={['.maplibregl-ctrl-bottom-right']}`). `useSpeedDialHidden(active)` tucks it for other reasons (a drawing mode, fullscreen). `:root`'s `data-speed-dial-form` is `fab` or `tab`.
+- **Tucking.** While an element to avoid overlaps it, it slides off its screen edge and leaves a tab: a small handle (`tabHandle`: `'pill'`, `'caret'` or `'dots'`) with a 44px tap target. Clicking the tab opens the menu, search first. It comes back when nothing overlaps it. Register elements with `useSpeedDialAvoid(ref)`, the `data-speed-dial-avoid` attribute (for DOM not rendered through React), or `avoid` selectors (for third-party widgets: `avoid={['.maplibregl-ctrl-bottom-right']}`). `useSpeedDialHidden(active)` tucks it for other reasons (a drawing mode, fullscreen). `:root`'s `data-speed-dial-form` is `fab` or `tab`, and its `data-speed-dial-corner` is e.g. `bottom-right`.
+- **`<ModeIndicator>`.** In the dial's corner, it sits beside the dial, using these variables.
 
 ```tsx
 function ColorPanel() {
@@ -904,7 +909,7 @@ function ColorPanel() {
 }
 ```
 
-Pass `TooltipRenderer` (`{ title, anchor }`) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does.
+Pass `TooltipRenderer` (`{ title, label, binding, anchor }`; `title` is `label` with `binding` in parentheses) to replace the buttons' native `title` tooltips with your own, e.g. a `@floating-ui/react` tooltip placed `'left'` of `anchor` (the site's [`SpeedDialTooltip`]). It mounts once per hovered button, so a renderer may keep the first `anchor` it gets, as `useFloating({ elements: { reference } })` does.
 
 ## Styling <a id="styling"></a>
 

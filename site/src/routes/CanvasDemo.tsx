@@ -471,7 +471,7 @@ function Canvas() {
         )}
       </div>
 
-      <ModeIndicator position="bottom-left" />
+      <ModeIndicator />
 
       <ShortcutsModal
         editable

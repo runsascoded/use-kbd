@@ -20,20 +20,22 @@ test('each SpeedDial tooltip sits beside its own button', async ({ page }) => {
   // Bottom to top: the primary button, the chevron, then each action
   const buttons = [primary, page.locator('.kbd-speed-dial-chevron'), ...actions.reverse()]
   const tooltip = page.getByRole('tooltip')
-  const seen: string[] = []
+  const kbd = tooltip.locator('kbd')
+  const seen: [string, string | null][] = []
   for (const button of buttons) {
     await button.hover()
     const label = (await button.getAttribute('aria-label'))!
-    await expect(tooltip).toHaveText(label)
+    await expect(tooltip.locator('.speed-dial-tooltip-label')).toHaveText(label)
     await expect.poll(async () => Math.round(Math.abs(await centerY(tooltip) - await centerY(button))), { message: label }).toBe(0)
-    seen.push(label)
+    seen.push([label, await kbd.count() ? await kbd.textContent() : null])
   }
+  // With the hotkey of the action each runs ("Desktop Chrome" has a Windows user agent)
   expect(seen).toEqual([
-    'Open command palette',
+    ['Open command palette', 'Win+K'],
     // Hover-opened: clicking it pins the dial open
-    'Keep actions open',
-    'Theme: System (light)',
-    'View source on GitHub',
-    'Shortcuts',
+    ['Keep actions open', null],
+    ['Theme: System (light)', 'Shift+T'],
+    ['View source on GitHub', null],
+    ['Shortcuts', '?'],
   ])
 })

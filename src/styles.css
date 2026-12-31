@@ -2279,6 +2279,17 @@ mark.kbd-omnibar-match {
   left: 20px;
 }
 
+/* Beside a SpeedDial in the same corner, not under it */
+:root[data-speed-dial-corner='bottom-right'] .kbd-mode-bottom-right,
+:root[data-speed-dial-corner='top-right'] .kbd-mode-top-right {
+  right: var(--speed-dial-clear-right);
+}
+
+:root[data-speed-dial-corner='bottom-left'] .kbd-mode-bottom-left,
+:root[data-speed-dial-corner='top-left'] .kbd-mode-top-left {
+  left: var(--speed-dial-clear-left);
+}
+
 .kbd-mode-indicator-label {
   font-weight: 600;
   color: var(--kbd-mode-color, var(--kbd-accent));

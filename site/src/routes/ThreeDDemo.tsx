@@ -372,7 +372,7 @@ function Viewer() {
         <span data-testid="slice-axis">Slice: {sliceAxis ?? 'off'}</span>
       </div>
 
-      <ModeIndicator position="bottom-left" />
+      <ModeIndicator />
 
       <ShortcutsModal
         editable

@@ -18,6 +18,16 @@
   pointer-events: none;
 }
 
+.speed-dial-tooltip-kbd {
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  border-radius: 3px;
+  border: 1px solid var(--border-secondary);
+  background: var(--bg-secondary);
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
 .demo-title {
   display: flex;
   align-items: center;

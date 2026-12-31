@@ -203,3 +203,24 @@ test.describe('SpeedDial: staying out of the way (touch)', () => {
     expect(await events(page)).toEqual(['open (tab)', 'close (outside)'])
   })
 })
+
+test.describe("ModeIndicator, in the dial's corner", () => {
+  test('sits beside the dial, at its clearance, not under it', async ({ page }) => {
+    await page.goto('/canvas')
+    const { primary } = dial(page)
+    await expect(primary).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-speed-dial-corner', 'bottom-right')
+    await page.locator('body').click({ position: { x: 10, y: 10 } })
+    await page.keyboard.press('g')
+    await page.keyboard.press('v')
+    const indicator = page.locator('.kbd-mode-indicator')
+    await expect(indicator).toBeVisible()
+    await settled(indicator)
+
+    const vw = page.viewportSize()!.width
+    const i = (await indicator.boundingBox())!
+    const p = (await primary.boundingBox())!
+    // Its right edge at `--speed-dial-clear-right` (76px), left of the primary button (68px in)
+    expect([await rootVar(page, '--speed-dial-clear-right'), vw - (i.x + i.width), vw - p.x]).toEqual(['76px', 76, 68])
+  })
+})

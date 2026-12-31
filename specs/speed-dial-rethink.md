@@ -179,4 +179,13 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - Demo: `/speed-dial`, "Staying out of the way". e2e: `site/e2e/speed-dial-avoid.spec.ts`.
 - `useSpeedDialAvoid` takes no policy yet; `'move'` comes with phase 2.
 
-**Next:** phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Part 1's recommendation (above) awaits the maintainer.
+**Part 1: accepted** by the maintainer, 2026-12-30, as recommended: the dial stays in use-kbd, with a core free of use-kbd (taking a `primary` action) split from use-kbd's `SpeedDial`; the `.kbd-speed-dial*` classes are public API; no UI kit (MUI's a11y model, noVNC's drag mechanics). Taken up first, from the follow-ups: `external` defaulting by origin, an `actionId` action's binding in its tooltip, and `ModeIndicator` keeping clear of the dial.
+
+**Follow-ups (done):**
+- `external` defaults to whether `href` is an http(s) URL on another origin; relative, same-origin and `mailto:`/`tel:` links open in place.
+- Tooltips show the hotkey of the action a button runs: an `actionId`'s, the omnibar's on the primary button (and on the tucked menu's search), the shortcuts modal's on Shortcuts, e.g. "Count (=)". `TooltipRenderer` gets `label` and `binding` besides `title` (`label (binding)`).
+- `:root` gets `data-speed-dial-corner` (e.g. `bottom-right`); a `ModeIndicator` in that corner sits beside the dial, at `--speed-dial-clear-{right,left}`. The site's canvas and 3D demos now leave it at its default corner.
+- The `/speed-dial` demo renders a `ShortcutsModal`, so its dial's Shortcuts button opens one.
+- e2e: `speed-dial-menu.spec.ts` (tooltips, links), `speed-dial-avoid.spec.ts` (`ModeIndicator`), `speed-dial-tooltip.spec.ts` (hotkeys in the renderer).
+
+**Next:** the core split (so later phases land in the core); then phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`.

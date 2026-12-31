@@ -1,12 +1,18 @@
 import { type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ACTION_MODAL, ACTION_OMNIBAR } from './constants'
 import { useMaybeHotkeysContext } from './HotkeysProvider'
 import { preloadModals } from './lazyModals'
 import { SearchIcon } from './SearchTrigger'
 import { type ViewportBox, useSpeedDialTuck } from './speedDialAvoid'
+import { formatBinding } from './utils'
 
 export interface SpeedDialTooltipProps {
-  /** Tooltip text */
+  /** Tooltip text: `label`, then `binding` in parentheses if there is one */
   title: string
+  /** What the button does */
+  label: string
+  /** The hotkey of the action it runs, for display (e.g. "⇧T"), if bound */
+  binding?: string
   /** The anchor element to position relative to */
   anchor: HTMLElement
 }
@@ -47,7 +53,7 @@ export interface SpeedDialAction {
   onClick?: () => void
   /** Link href (renders as <a> instead of <button>) */
   href?: string
-  /** Open link in new tab (defaults to true for links) */
+  /** Open the link in a new tab (default: whether `href` is on another origin) */
   external?: boolean
   /** Stay open after this action runs, whatever `closeOnAction` says: for an
    *  action used several times in a row, like a theme cycler */
@@ -112,6 +118,28 @@ export interface SpeedDialProps {
 
 /** Space past the FAB that the clearance variables include */
 const CLEARANCE_GAP = 8
+
+/** The registered actions the built-in dial buttons run, for their tooltips' hotkeys */
+const BUILTIN_ACTION_IDS: Record<string, string> = {
+  _kbd_shortcuts: ACTION_MODAL,
+  _kbd_search: ACTION_OMNIBAR,
+}
+
+/** A tooltip: what a button does, and its hotkey */
+interface Tip {
+  label: string
+  binding?: string
+}
+
+const tipText = ({ label, binding }: Tip) => binding ? `${label} (${binding})` : label
+
+/** Whether `href` leaves the site: an http(s) URL on another origin. Relative
+ *  links, same-origin ones, and other schemes (`mailto:`, `tel:`) aren't. */
+function isCrossOrigin(href: string): boolean {
+  if (typeof window === 'undefined') return /^https?:\/\//i.test(href)
+  const url = new URL(href, window.location.href)
+  return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== window.location.origin
+}
 
 /** How the dial is open, beyond `open` itself */
 interface DialFacts {
@@ -206,7 +234,7 @@ export function SpeedDial({
     setFacts(factsRef.current)
   }, [])
   // `key`: one renderer per button (see `TooltipRenderer`)
-  const [tooltip, setTooltip] = useState<{ key: string; title: string; anchor: HTMLElement } | null>(null)
+  const [tooltip, setTooltip] = useState<Tip & { key: string; anchor: HTMLElement } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
   const chevronRef = useRef<HTMLButtonElement>(null)
@@ -266,7 +294,11 @@ export function SpeedDial({
       [`--speed-dial-clear-${horizontalProp}`, horizontalProp === 'right' ? vw - box.left : box.right],
     ]
     for (const [name, px] of vars) root.style.setProperty(name, `${px + CLEARANCE_GAP}px`)
-    return () => { for (const [name] of vars) root.style.removeProperty(name) }
+    root.dataset.speedDialCorner = `${verticalProp}-${horizontalProp}`
+    return () => {
+      for (const [name] of vars) root.style.removeProperty(name)
+      delete root.dataset.speedDialCorner
+    }
   }, [box, verticalProp, horizontalProp])
 
   useEffect(() => {
@@ -458,6 +490,17 @@ export function SpeedDial({
   const fabHidden = tucked ? { tabIndex: -1, 'aria-hidden': true } : {}
   const tabTitle = 'Search and actions'
 
+  /** The display form of `actionId`'s first hotkey, if it has one */
+  const bindingOf = (actionId: string | undefined) => {
+    const binding = actionId && ctx.registry.getFirstBindingForAction(actionId)
+    return binding ? formatBinding(binding) : undefined
+  }
+  /** A native `title`, or hover handlers for `TooltipRenderer` */
+  const tipProps = (key: string, tip: Tip) => TooltipRenderer ? {
+    onMouseEnter: (e: ReactMouseEvent<HTMLElement>) => setTooltip({ key, ...tip, anchor: e.currentTarget }),
+    onMouseLeave: () => setTooltip(null),
+  } : { title: tipText(tip) }
+
   return (
     <div
       ref={containerRef}
@@ -489,9 +532,7 @@ export function SpeedDial({
           onClick={() => change(!currentOpen(), 'tab')}
           aria-label={tabTitle}
           aria-expanded={isExpanded}
-          title={TooltipRenderer ? undefined : tabTitle}
-          onMouseEnter={TooltipRenderer ? (e) => setTooltip({ key: 'tab', title: tabTitle, anchor: e.currentTarget }) : undefined}
-          onMouseLeave={TooltipRenderer ? () => setTooltip(null) : undefined}
+          {...tipProps('tab', { label: tabTitle })}
         >
           <TabHandle kind={tabHandle} side={horizontalProp} />
         </button>
@@ -505,9 +546,7 @@ export function SpeedDial({
         className="kbd-speed-dial-primary"
         onClick={handlePrimaryClick}
         aria-label={ariaLabel}
-        title={TooltipRenderer ? undefined : ariaLabel}
-        onMouseEnter={TooltipRenderer ? (e) => setTooltip({ key: 'primary', title: ariaLabel, anchor: e.currentTarget }) : undefined}
-        onMouseLeave={TooltipRenderer ? () => setTooltip(null) : undefined}
+        {...tipProps('primary', { label: ariaLabel, binding: bindingOf(ACTION_OMNIBAR) })}
       >
         {primaryIcon ?? <SearchIcon className="kbd-speed-dial-icon" />}
       </button>
@@ -524,9 +563,7 @@ export function SpeedDial({
             onClick={handleChevronClick}
             aria-label={chevronTitle}
             aria-expanded={isExpanded}
-            title={TooltipRenderer ? undefined : chevronTitle}
-            onMouseEnter={TooltipRenderer ? (e) => setTooltip({ key: 'chevron', title: chevronTitle, anchor: e.currentTarget }) : undefined}
-            onMouseLeave={TooltipRenderer ? () => setTooltip(null) : undefined}
+            {...tipProps('chevron', { label: chevronTitle })}
           >
             <ChevronIcon direction={isExpanded ? 'down' : 'up'} />
           </button>
@@ -539,12 +576,9 @@ export function SpeedDial({
         const label = action.label
           ?? (action.actionId && ctx.registry.actions.get(action.actionId)?.config.label)
           ?? action.key
-        const tipProps = TooltipRenderer ? {
-          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => setTooltip({ key: `action:${action.key}`, title: label, anchor: e.currentTarget }),
-          onMouseLeave: () => setTooltip(null),
-        } : { title: label }
+        const tip = tipProps(`action:${action.key}`, { label, binding: bindingOf(action.actionId ?? BUILTIN_ACTION_IDS[action.key]) })
         if (action.href) {
-          const external = action.external ?? true
+          const external = action.external ?? isCrossOrigin(action.href)
           return (
             <a
               key={action.key}
@@ -553,7 +587,7 @@ export function SpeedDial({
               onClick={e => runAction(action, e)}
               aria-label={label}
               {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              {...tipProps}
+              {...tip}
             >
               {action.icon}
             </a>
@@ -566,7 +600,7 @@ export function SpeedDial({
             className={cls}
             onClick={e => runAction(action, e)}
             aria-label={label}
-            {...tipProps}
+            {...tip}
           >
             {action.icon}
           </button>
@@ -575,7 +609,7 @@ export function SpeedDial({
 
       {/* Custom tooltip renderer (positioned overlay) */}
       {TooltipRenderer && tooltip && (
-        <TooltipRenderer key={tooltip.key} title={tooltip.title} anchor={tooltip.anchor} />
+        <TooltipRenderer key={tooltip.key} title={tipText(tooltip)} label={tooltip.label} binding={tooltip.binding} anchor={tooltip.anchor} />
       )}
     </div>
   )
