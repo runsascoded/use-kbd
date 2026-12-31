@@ -32,7 +32,7 @@ for (const { name, path, open, input } of palettes) {
     const openPalette = async (page: Page) => {
       await page.goto(path)
       await page.locator('h1').click()
-      await page.keyboard.press('Meta+k')
+      await page.keyboard.press('Control+k')
       await expect(page.locator(open)).toBeVisible()
       await expect(page.locator(input)).toBeFocused()
       await page.keyboard.type('ca')
@@ -40,12 +40,12 @@ for (const { name, path, open, input } of palettes) {
 
     test('⌘K closes it', async ({ page }) => {
       await openPalette(page)
-      await page.keyboard.press('Meta+k')
+      await page.keyboard.press('Control+k')
       await expect(page.locator(open)).toHaveCount(0)
       // The modal palettes' input unmounts; the inline one's stays, blurred
       await expect(page.locator(`${input}:focus`)).toHaveCount(0)
       // ⌘K toggles: it opens again
-      await page.keyboard.press('Meta+k')
+      await page.keyboard.press('Control+k')
       await expect(page.locator(open)).toBeVisible()
     })
 
@@ -61,7 +61,7 @@ for (const { name, path, open, input } of palettes) {
 test('clicking inside the modal omnibar, off the input, keeps it open', async ({ page }) => {
   await page.goto('/')
   await page.locator('h1').click()
-  await page.keyboard.press('Meta+k')
+  await page.keyboard.press('Control+k')
   await page.locator('.kbd-omnibar-input').fill('ca')
   // The footer hint: not a result row or an input
   await page.locator('.kbd-omnibar-new-tab-hint').click()
@@ -75,7 +75,7 @@ test('LookupModal: Escape closes it, even when an extension swallows the key and
   await swallowEscapeLikeVimium(page)
   await page.goto('/')
   await page.locator('h1').click()
-  await page.keyboard.press('Meta+Shift+k')
+  await page.keyboard.press('Control+Shift+k')
   await expect(page.locator('.kbd-lookup-input')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.locator('.kbd-lookup')).toHaveCount(0)

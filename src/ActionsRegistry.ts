@@ -6,7 +6,7 @@ import { EMPTY_MODE_CUSTOMIZATIONS } from './types'
 import type { ActionConfig } from './useAction'
 import type { HotkeyMap } from './useHotkeys'
 import { resolveHref } from './omnibarNavigation'
-import { bindingsCollide } from './utils'
+import { bindingsCollide, resolveModifiers } from './utils'
 
 /** Current version for export format */
 const EXPORT_VERSION = '0.8.0'
@@ -159,14 +159,20 @@ export function useActionsRegistry(options: UseActionsRegistryOptions = {}): Act
   patchesRef.current = options.actions
   const patchesKey = JSON.stringify(options.actions ?? {})
 
-  /** A registration's config with the app's patch applied (`false`: dropped). */
+  /** A registration's config with the app's patch applied (`false`: dropped),
+   *  and `mod` in its default bindings resolved to the platform's modifier
+   *  (`mod+k`: `meta+k` on a Mac, `ctrl+k` elsewhere), so the keymap, removed
+   *  defaults and users' own bindings all name the key it is. */
   const patched = (id: string, source: ActionConfig): ActionConfig | false => {
     const patch = patchesRef.current?.[id]
     if (patch === false) return false
-    if (!patch) return source
+    const bindings = (patch && patch.defaultBindings) ?? source.defaultBindings
+    const resolved = bindings?.map(resolveModifiers)
+    const changed = !!bindings && resolved!.some((b, i) => b !== bindings[i])
+    if (!patch && !changed) return source
     // Copy property descriptors, not values: registrants define lazy getters (`href`)
     const config = Object.defineProperties({}, Object.getOwnPropertyDescriptors(source)) as ActionConfig
-    return Object.assign(config, patch)
+    return Object.assign(config, patch, changed ? { defaultBindings: resolved } : {})
   }
 
   /** Point `actionsRef` at `id`'s latest registration, unless none or dropped. */

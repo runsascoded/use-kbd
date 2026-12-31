@@ -34,6 +34,15 @@ export function isMac(): boolean {
 }
 
 /**
+ * The platform's main modifier, which `mod` in a binding stands for: `meta`
+ * (⌘) on a Mac, `ctrl` elsewhere. Off a Mac, `meta` is the Windows or Super
+ * key, whose combinations the OS or desktop mostly takes.
+ */
+export function modModifier(): 'meta' | 'ctrl' {
+  return isMac() ? 'meta' : 'ctrl'
+}
+
+/**
  * Aliases for common key names (user-friendly → canonical).
  * Applied after lowercasing, so use lowercase keys.
  */
@@ -231,10 +240,11 @@ export function formatCombination(input: KeyCombination | HotkeySequence): KeyCo
 
 /**
  * Format a binding string for display.
- * Takes a binding like "meta+k" or "2 w" and returns a display string like "⌘K" or "2 W".
+ * Takes a binding like "mod+k" or "2 w" and returns a display string like "⌘K" or "2 W".
  *
  * @example
- * formatBinding('meta+k') // "⌘K" on Mac, "Ctrl+K" on Windows
+ * formatBinding('mod+k')  // "⌘K" on a Mac, "Ctrl+K" elsewhere
+ * formatBinding('meta+k') // "⌘K" on a Mac, "Win+K" elsewhere
  * formatBinding('2 w')    // "2 W"
  * formatBinding('?')      // "?"
  */
@@ -289,6 +299,35 @@ function splitCombination(str: string): string[] {
   return str.split('+')
 }
 
+/** A combination's modifiers, from its parts; `mod` counts only before its key */
+function parseModifiers(parts: string[]): Modifiers {
+  const mod = parts.slice(0, -1).includes('mod') ? modModifier() : null
+  return {
+    ctrl: parts.includes('ctrl') || parts.includes('control') || mod === 'ctrl',
+    alt: parts.includes('alt') || parts.includes('option'),
+    shift: parts.includes('shift'),
+    meta: parts.includes('meta') || parts.includes('cmd') || parts.includes('command') || mod === 'meta',
+  }
+}
+
+/**
+ * Replace `mod` in a binding with the platform's main modifier
+ * (`modModifier`), so it's stored, compared and shown as the key it is.
+ *
+ * @example
+ * resolveModifiers('mod+k')       // "meta+k" on a Mac, "ctrl+k" elsewhere
+ * resolveModifiers('mod+shift+k') // "meta+shift+k" on a Mac, "ctrl+shift+k" elsewhere
+ * resolveModifiers('g h')         // "g h"
+ */
+export function resolveModifiers(binding: string): string {
+  if (!/(^|[+\s])mod\+/i.test(binding)) return binding
+  const mod = modModifier()
+  return binding.trim().split(/\s+/).map(combo => {
+    const parts = splitCombination(combo)
+    return parts.map((part, i) => i < parts.length - 1 && part.toLowerCase() === 'mod' ? mod : part).join('+')
+  }).join(' ')
+}
+
 function parseSingleCombination(str: string): KeyCombination {
   // Single uppercase letter (A-Z) is shorthand for shift+<lowercase>
   if (str.length === 1 && /^[A-Z]$/.test(str)) {
@@ -303,15 +342,7 @@ function parseSingleCombination(str: string): KeyCombination {
   // Normalize key to handle aliases (e.g., "left" → "arrowleft")
   const key = normalizeKey(rawKey)
 
-  return {
-    key,
-    modifiers: {
-      ctrl: parts.includes('ctrl') || parts.includes('control'),
-      alt: parts.includes('alt') || parts.includes('option'),
-      shift: parts.includes('shift'),
-      meta: parts.includes('meta') || parts.includes('cmd') || parts.includes('command'),
-    },
-  }
+  return { key, modifiers: parseModifiers(parts) }
 }
 
 /**
@@ -365,16 +396,7 @@ function parseSeqElem(str: string): SeqElem {
   // Normalize key to handle aliases (e.g., "left" → "arrowleft")
   const key = normalizeKey(rawKey)
 
-  return {
-    type: 'key',
-    key,
-    modifiers: {
-      ctrl: parts.includes('ctrl') || parts.includes('control'),
-      alt: parts.includes('alt') || parts.includes('option'),
-      shift: parts.includes('shift'),
-      meta: parts.includes('meta') || parts.includes('cmd') || parts.includes('command'),
-    },
-  }
+  return { type: 'key', key, modifiers: parseModifiers(parts) }
 }
 
 /**

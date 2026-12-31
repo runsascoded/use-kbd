@@ -305,7 +305,7 @@ function Canvas() {
   useAction('edit:2-clear', {
     label: 'Clear canvas',
     group: 'Canvas: Edit',
-    defaultBindings: ['meta+backspace'],
+    defaultBindings: ['mod+backspace'],
     handler: useCallback(() => {
       if (strokes.length > 0) {
         setHistory(h => [...h, strokes])

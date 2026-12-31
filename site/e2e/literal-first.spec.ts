@@ -149,7 +149,7 @@ test.describe('Omnibar rows', () => {
     await page.goto('/many-actions?sortProbe&n=5')
     await page.waitForSelector('#demo', { timeout: 5000 })
     await page.locator('body').click({ position: { x: 5, y: 5 } })
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.locator('.kbd-omnibar-input').fill('st kennedy')
     const group = (name: string) => page.locator('.kbd-omnibar-result', { has: page.locator('.kbd-omnibar-result-category', { hasText: name }) })
     // "Kennedy St" holds both words, out of order; "ROUTE 501" (keyword "Kennedy Blvd") only one

@@ -136,7 +136,7 @@ const rows = (page: Page, group: string) => page.locator('.kbd-omnibar .kbd-omni
 async function openPalette(page: Page) {
   await page.goto('/site-search')
   await expect(page.locator('h1')).toHaveText('Site search')
-  await page.keyboard.press('Meta+k')
+  await page.keyboard.press('Control+k')
   await expect(input(page)).toBeFocused()
 }
 

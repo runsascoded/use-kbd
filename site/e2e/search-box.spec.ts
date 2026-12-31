@@ -4,7 +4,7 @@ const box = (page: Page) => page.locator('.kbd-omnibar-inline')
 const input = (page: Page) => box(page).locator('.kbd-omnibar-input')
 const dropdown = (page: Page) => box(page).locator('.kbd-omnibar-dropdown')
 const labels = (page: Page) => dropdown(page).locator('.kbd-omnibar-result-label')
-const mod = 'Meta' // the default binding is `meta+k` on every platform
+const mod = 'Control' // the default binding is `mod+k`: Ctrl+K off a Mac, as the project's device ("Desktop Chrome") has a Windows user agent
 
 test.describe('Inline omnibar (search box)', () => {
   test.beforeEach(async ({ page }) => {

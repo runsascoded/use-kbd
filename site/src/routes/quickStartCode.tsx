@@ -22,7 +22,7 @@ function Dashboard() {
   useAction('doc:save', {
     label: 'Save document',
     group: 'Document',
-    defaultBindings: ['meta+s'],
+    defaultBindings: ['mod+s'],
     handler: save,
   })
 

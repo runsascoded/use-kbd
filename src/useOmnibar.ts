@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys, HotkeyMap, HandlerMap } from './useHotkeys'
 
 const { max, min } = Math
-import { searchActions, getSequenceCompletions, getActionBindings, hasAnyPlaceholderBindings, rankMatch } from './utils'
+import { searchActions, getSequenceCompletions, getActionBindings, hasAnyPlaceholderBindings, rankMatch, resolveModifiers } from './utils'
 import type { ActionRegistry, ActionSearchResult, EndpointPaginationMode, FieldMatch, HotkeySequence, MatchTier, OmnibarEntry } from './types'
 import type { SequenceCompletion } from './types'
 import type { EndpointQueryResult, OmnibarEndpointsRegistryValue } from './OmnibarEndpointsRegistry'
@@ -70,7 +70,7 @@ export interface UseOmnibarOptions {
   handlers?: HandlerMap
   /** Current keymap (to show bindings in results) */
   keymap?: HotkeyMap
-  /** Hotkey to open omnibar (default: 'meta+k') */
+  /** Hotkey to open omnibar (default: 'mod+k': ⌘K on a Mac, Ctrl+K elsewhere) */
   openKey?: string
   /** Whether omnibar hotkey is enabled (default: true) */
   enabled?: boolean
@@ -219,7 +219,7 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
     actions,
     handlers,
     keymap = {},
-    openKey = 'meta+k',
+    openKey = 'mod+k',
     enabled = true,
     onExecute,
     onExecuteRemote,
@@ -261,7 +261,7 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
   // Register omnibar hotkey
   const omnibarKeymap = useMemo(() => {
     if (!enabled) return {}
-    return { [openKey]: 'omnibar:toggle' }
+    return { [resolveModifiers(openKey)]: 'omnibar:toggle' }
   }, [enabled, openKey])
 
   const { pendingKeys, isAwaitingSequence } = useHotkeys(

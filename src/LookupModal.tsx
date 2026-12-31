@@ -17,7 +17,7 @@ interface LookupResult {
 
 export interface LookupModalProps {
   /**
-   * Default keybinding to open lookup modal (default: 'meta+shift+k').
+   * Default keybinding to open lookup modal (default: 'mod+shift+k': ⌘⇧K on a Mac, Ctrl+Shift+K elsewhere).
    * Users can override this in the shortcuts modal.
    * Set to empty string to disable.
    */

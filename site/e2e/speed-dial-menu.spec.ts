@@ -6,7 +6,7 @@ import { test, expect, devices, type Locator, type Page } from '@playwright/test
  */
 
 /** How bindings display: with modifier names, as "Desktop Chrome" (the project's device) has a Windows user agent */
-const keys = { omnibar: 'Win+K', theme: 'Shift+T' }
+const keys = { omnibar: 'Ctrl+K', theme: 'Shift+T' }
 
 /** Hover each button in turn (nearest the FAB first), and read its tooltip: [label, hotkey] */
 async function tooltips(page: Page, buttons: Locator) {

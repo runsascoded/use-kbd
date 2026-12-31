@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const palette = (page: Page) => page.locator('.cmdk-palette')
 const items = (page: Page) => palette(page).locator('[cmdk-item]')
-const mod = 'Meta' // the default binding is `meta+k` on every platform
+const mod = 'Control' // the default binding is `mod+k`: Ctrl+K off a Mac, as the project's device ("Desktop Chrome") has a Windows user agent
 
 /** `/cmdk`: a cmdk palette rendered through `<Omnibar>`'s render function (`CmdkPalette.tsx`). */
 test.describe('cmdk palette on use-kbd', () => {

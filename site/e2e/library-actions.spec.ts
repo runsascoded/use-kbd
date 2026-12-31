@@ -59,7 +59,7 @@ test.describe('libraries\' actions', () => {
 
   test('a dropped action isn\'t searchable; the rest show their owner', async ({ page }) => {
     await page.goto(DEMO)
-    await press(page, 'Meta+k')
+    await press(page, 'Control+k')
     await page.locator('.kbd-omnibar-input').fill('pager')
     const results = () => page.locator('.kbd-omnibar-result').evaluateAll(rows => rows.map(r => [
       r.querySelector('.kbd-omnibar-result-label')?.textContent ?? null,

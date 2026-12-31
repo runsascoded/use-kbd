@@ -35,7 +35,7 @@ export interface OmnibarProps {
    */
   keymap?: HotkeyMap
   /**
-   * Default keybinding to open omnibar (default: 'meta+k').
+   * Default keybinding to open omnibar (default: 'mod+k': ⌘K on a Mac, Ctrl+K elsewhere).
    * Users can override this in the shortcuts modal.
    * Set to empty string to disable.
    */

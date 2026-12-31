@@ -102,7 +102,7 @@ test.describe('Global Features', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await expect(page.locator('.kbd-omnibar')).toBeVisible()
 
@@ -116,7 +116,7 @@ test.describe('Global Features', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open lookup modal
-    await page.keyboard.press('Meta+Shift+k')
+    await page.keyboard.press('Control+Shift+k')
     await page.waitForSelector('.kbd-lookup', { timeout: 5000 })
     await expect(page.locator('.kbd-lookup')).toBeVisible()
 
@@ -152,7 +152,7 @@ test.describe('Global Features', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open lookup modal
-    await page.keyboard.press('Meta+Shift+k')
+    await page.keyboard.press('Control+Shift+k')
     await page.waitForSelector('.kbd-lookup', { timeout: 5000 })
 
     // Type 'g t' to filter to table navigation
@@ -209,7 +209,7 @@ test.describe('Global Features', () => {
   test('can navigate via omnibar search', async ({ page }) => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Search for "canvas"
@@ -232,7 +232,7 @@ test.describe('Global Features', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open lookup modal
-    await page.keyboard.press('Meta+Shift+k')
+    await page.keyboard.press('Control+Shift+k')
     await page.waitForSelector('.kbd-lookup', { timeout: 5000 })
 
     // Type a digit - should show shortcuts with ## placeholder
@@ -743,7 +743,7 @@ test.describe('Data Table Demo', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open omnibar without typing anything
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Wait for endpoint results to load (minQueryLength: 0 means they appear immediately)
@@ -758,7 +758,7 @@ test.describe('Data Table Demo', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Type "active" to filter - sync endpoint should respond instantly
@@ -788,7 +788,7 @@ test.describe('Data Table Demo', () => {
     await expect(rows.first()).toHaveClass(/selected/)
 
     // Open omnibar and type text + number to find placeholder actions
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Type "up n" - this should match "Up N rows"
@@ -810,7 +810,7 @@ test.describe('Data Table Demo', () => {
     await expect(rows.first()).toHaveClass(/selected/)
 
     // Open omnibar and search for "down 3"
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     await page.keyboard.type('down 3')
@@ -835,7 +835,7 @@ test.describe('Data Table Demo', () => {
     await expect(rows.first()).toHaveClass(/selected/)
 
     // Open omnibar and search for "down rows" without a number
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     await page.keyboard.type('down rows')
@@ -869,7 +869,7 @@ test.describe('Data Table Demo', () => {
     await expect(rows.first()).toHaveClass(/selected/)
 
     // Open omnibar via Cmd+K (or could use a click on FAB in real mobile)
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Type to find "Row down"
@@ -895,7 +895,7 @@ test.describe('Data Table Demo', () => {
 
     // Execute "Row down" 3 times via omnibar clicks
     for (let i = 0; i < 3; i++) {
-      await page.keyboard.press('Meta+k')
+      await page.keyboard.press('Control+k')
       await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
       // Type to find "Row down"
@@ -916,7 +916,7 @@ test.describe('Data Table Demo', () => {
     await rows.first().click()
 
     // Execute "Row down" via omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await page.keyboard.type('row down')
     await page.waitForTimeout(200)
@@ -925,7 +925,7 @@ test.describe('Data Table Demo', () => {
     await page.waitForTimeout(200)
 
     // Open omnibar again with empty query
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // "Row down" should be first (as a recent action)
@@ -949,7 +949,7 @@ test.describe('Data Table Demo', () => {
     await expect(rows.first()).toHaveClass(/selected/)
 
     // Open omnibar WITHOUT clicking on the table first
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Search for "Down N rows"
@@ -1035,7 +1035,7 @@ test.describe('Data Table Demo', () => {
     await rows.first().click()
 
     // First, execute "Down N rows" with parameter entry
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await page.keyboard.type('down n rows')
     await page.waitForTimeout(200)
@@ -1053,7 +1053,7 @@ test.describe('Data Table Demo', () => {
     await expect(rows.nth(2)).toHaveClass(/selected/)
 
     // Now open omnibar again - "Down N rows" should be in recents
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Click on it again (should show param entry, not execute immediately)
@@ -1212,7 +1212,7 @@ test.describe('Float Placeholder', () => {
 
   test('LookupModal shows float placeholder bindings', async ({ page }) => {
     // Open lookup modal
-    await page.keyboard.press('Meta+Shift+k')
+    await page.keyboard.press('Control+Shift+k')
     await page.waitForSelector('.kbd-lookup', { timeout: 5000 })
 
     // Should show bindings that include float placeholders
@@ -1232,7 +1232,7 @@ test.describe('Float Placeholder', () => {
 
   test('LookupModal filters float bindings when typing dot', async ({ page }) => {
     // Open lookup modal
-    await page.keyboard.press('Meta+Shift+k')
+    await page.keyboard.press('Control+Shift+k')
     await page.waitForSelector('.kbd-lookup', { timeout: 5000 })
 
     // Type a digit then dot to filter to float-only patterns
@@ -1267,7 +1267,7 @@ test.describe('Float Placeholder', () => {
     const originalValue = parseInt(await valueCell.textContent() ?? '0', 10)
 
     // Open omnibar and search for "scale"
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     await page.keyboard.type('scale')
@@ -1302,7 +1302,7 @@ test.describe('Float Placeholder', () => {
     const originalValue = parseInt(await valueCell.textContent() ?? '0', 10)
 
     // Open omnibar and search "scale 2.5"
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     await page.keyboard.type('scale 2.5')
@@ -1456,7 +1456,7 @@ test.describe('Canvas Demo', () => {
 
   test('omnibar only shows canvas actions, not table actions', async ({ page }) => {
     // Open omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Search for "row" - should NOT find TableDemo's row navigation actions
@@ -1474,7 +1474,7 @@ test.describe('Canvas Demo', () => {
     await page.keyboard.press('Escape')
 
     // Search for "sort" - should NOT find TableDemo's sort actions
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await page.keyboard.type('sort')
     await page.waitForTimeout(200)
@@ -1500,7 +1500,7 @@ test.describe('Canvas Demo', () => {
     await page.waitForTimeout(100)
 
     // Open omnibar - recents should NOT show table actions
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // The recents should not show "Row down" since that action doesn't exist here
@@ -2001,7 +2001,7 @@ test.describe('Modes', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Search for "pan left"
@@ -2320,7 +2320,7 @@ test.describe('Arrow Groups', () => {
     await page.locator('body').click({ position: { x: 10, y: 10 } })
 
     // Open omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
 
     // Search for "pan left" — should find the individual action
@@ -2899,7 +2899,7 @@ test.describe('Omnibar Infinite Scroll', () => {
 
   test('omnibar renders first page and loads more on scroll', async ({ page }) => {
     // Open omnibar
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await page.waitForTimeout(300)
 
@@ -2929,7 +2929,7 @@ test.describe('Omnibar Infinite Scroll', () => {
   })
 
   test('arrow key navigation auto-expands rendered results', async ({ page }) => {
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await page.waitForTimeout(300)
 
@@ -2948,7 +2948,7 @@ test.describe('Omnibar Infinite Scroll', () => {
   })
 
   test('query change resets rendered count', async ({ page }) => {
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar', { timeout: 5000 })
     await page.waitForTimeout(300)
 
@@ -2984,7 +2984,7 @@ test.describe('Omnibar live enabled state', () => {
 
   const openOmnibar = async (page: import('@playwright/test').Page) => {
     await page.locator('body').click({ position: { x: 5, y: 5 } })
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar-input', { timeout: 5000 })
   }
   const probeRow = (page: import('@playwright/test').Page) =>
@@ -3042,7 +3042,7 @@ test.describe('Action pair / triplet entry labels', () => {
 
   const searchLabels = async (page: import('@playwright/test').Page, query: string) => {
     await page.locator('body').click({ position: { x: 5, y: 5 } })
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar-input', { timeout: 5000 })
     await page.locator('.kbd-omnibar-input').fill(query)
     // Ranking order is a scoring detail; compare the sorted set of labels.
@@ -3089,7 +3089,7 @@ test.describe('Endpoint `sort` option', () => {
     await page.goto('/many-actions?sortProbe&n=5')
     await page.waitForSelector('#demo', { timeout: 5000 })
     await page.locator('body').click({ position: { x: 5, y: 5 } })
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.waitForSelector('.kbd-omnibar-input', { timeout: 5000 })
     await page.locator('.kbd-omnibar-input').fill('kennedy')
   })

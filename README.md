@@ -60,7 +60,7 @@ function Dashboard() {
   useAction('doc:save', {
     label: 'Save document',
     group: 'Document',
-    defaultBindings: ['meta+s'],
+    defaultBindings: ['mod+s'],  // ⌘S on a Mac, Ctrl+S elsewhere
     handler: save,
   })
 
@@ -235,11 +235,13 @@ useAction('view:toggle-sidebar', {
   label: 'Toggle sidebar',
   description: 'Show or hide the sidebar panel',  // Tooltip in ShortcutsModal
   group: 'View',
-  defaultBindings: ['meta+b', 'meta+\\'],
+  defaultBindings: ['mod+b', 'mod+\\'],
   keywords: ['panel', 'navigation'],
   handler: () => setSidebarOpen(prev => !prev),
 })
 ```
+
+In a binding, `mod` is the platform's main modifier: ⌘ on a Mac, Ctrl elsewhere. `meta` is ⌘ on a Mac but the Windows or Super key elsewhere, whose combinations the OS or desktop mostly takes (Win+K opens Windows' Cast panel), so defaults should use `mod`, as use-kbd's own do: the omnibar's is `mod+k`, the lookup modal's `mod+shift+k`. A default's `mod` is resolved as it registers (`resolveModifiers`), so a user's binding for the same key conflicts with it as expected.
 
 Actions automatically unregister when the component unmounts—no cleanup needed.
 
@@ -248,7 +250,7 @@ Conditionally disable actions with `enabled`:
 ```tsx
 useAction('doc:save', {
   label: 'Save',
-  defaultBindings: ['meta+s'],
+  defaultBindings: ['mod+s'],
   enabled: hasUnsavedChanges,  // Action hidden when false
   handler: save,
 })
@@ -526,7 +528,7 @@ Note: Modal/omnibar trigger bindings are configured via component props (`defaul
 `<ShortcutsModal>`, `<Omnibar>` and `<LookupModal>` render a small shell where you put them, which registers the modal's hotkey and knows whether it's open. The rest of each modal (the list and binding editor, the search and results, the lookup) is a separate file of the ESM build, so your bundler keeps it out of your app's first chunk: about 60 KB minified (16 KB gzipped) for an app that renders all three. Each loads when its modal first opens, or earlier, per `preload`:
 
 - `'idle'` (default): after the page's first paint, when the browser is idle, or earlier on intent.
-- `'intent'`: when the user hovers or focuses the `<SpeedDial>`, or presses the first key of a modal's binding (e.g. `Meta`, for `⌘K`).
+- `'intent'`: when the user hovers or focuses the `<SpeedDial>`, or presses the first key of a modal's binding (e.g. ⌘, for ⌘K).
 - `'none'`: when the modal first opens; it may take a moment to appear.
 
 A modal opened before its code arrives shows its backdrop (the omnibar: its input, so the first keys typed aren't lost) until it does. `<Omnibar inline>` and a shortcuts modal left open (restored on reload) load at once. The CommonJS build (`require`) is still one file.
@@ -556,7 +558,7 @@ Command palette for searching and executing actions:
 />
 ```
 
-⌘K (its binding) opens and closes it, and Escape closes it. If a browser extension takes Escape first, as Vimium does in text fields, it blurs the input; the omnibar and `<LookupModal>` treat losing focus that way as Escape.
+⌘K (its binding; Ctrl+K off a Mac) opens and closes it, and Escape closes it. If a browser extension takes Escape first, as Vimium does in text fields, it blurs the input; the omnibar and `<LookupModal>` treat losing focus that way as Escape.
 
 Give an action an `href` to enable ⌘Enter on macOS, Ctrl+Enter elsewhere, ⌘/Ctrl-click, and middle-click to open it in a new tab. Plain Enter or click runs its `handler`, or navigates to `href` when no handler is supplied. The selected link shows a new-tab hint. This includes remote endpoint links.
 
@@ -840,7 +842,7 @@ The render function is called only while the palette is open, unless `inline` is
 Browse and filter shortcuts by typing key sequences. Press `⌘⇧K` (default) to open. Supports parameter entry for actions with [digit placeholders](#digit-placeholders)—type digits before selecting an action to use them as the value.
 
 ```tsx
-<LookupModal defaultBinding="meta+shift+k" />
+<LookupModal defaultBinding="mod+shift+k" />
 ```
 
 Open programmatically with pre-filled keys via context:
@@ -1097,7 +1099,7 @@ Register shortcuts directly without the provider:
 
 ```tsx
 useHotkeys(
-  { 't': 'setTemp', 'meta+s': 'save' },
+  { 't': 'setTemp', 'mod+s': 'save' },
   { setTemp: () => setMetric('temp'), save: handleSave }
 )
 ```

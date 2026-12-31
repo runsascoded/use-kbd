@@ -185,10 +185,12 @@ export {
   DIGITS_PLACEHOLDER,
   FLOAT_PLACEHOLDER,
   keySeqToHotkeySequence,
+  modModifier,
   normalizeKey,
   parseHotkeyString,
   parseKeySeq,
   parseQueryNumbers,
+  resolveModifiers,
   searchActions,
 } from './utils'
 

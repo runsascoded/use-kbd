@@ -49,13 +49,13 @@ test.describe('Modal bodies load on demand', () => {
     await page.keyboard.press('Escape')
     await expect(page.locator('.kbd-modal')).toHaveCount(0)
 
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await expect(page.locator('.kbd-omnibar')).toBeVisible()
     expect(bodies()).toEqual(['Omnibar', 'ShortcutsModal'])
     await page.keyboard.press('Escape')
     await expect(page.locator('.kbd-omnibar')).toHaveCount(0)
 
-    await page.keyboard.press('Meta+Shift+k')
+    await page.keyboard.press('Control+Shift+k')
     await expect(page.locator('.kbd-lookup')).toBeVisible()
     expect(bodies()).toEqual(['LookupModal', 'Omnibar', 'ShortcutsModal'])
   })
@@ -85,15 +85,15 @@ test.describe('Modal bodies load on demand', () => {
     await expect.poll(bodies).toEqual(['LookupModal', 'Omnibar', 'ShortcutsModal'])
   })
 
-  test("`preload: 'intent'`: a binding's first key loads that modal's body (`Meta`: the omnibar's and lookup's, not `?`'s)", async ({ page }) => {
+  test("`preload: 'intent'`: a binding's first key loads that modal's body (`Control`, off a Mac: the omnibar's and lookup's, not `?`'s)", async ({ page }) => {
     const bodies = trackBodies(page)
     await page.goto('/?preload=intent')
     await expect(page.locator('.kbd-speed-dial-primary')).toBeVisible()
     await page.waitForLoadState('networkidle')
     await page.locator('body').click({ position: { x: 10, y: 10 } })
-    await page.keyboard.down('Meta')
+    await page.keyboard.down('Control')
     await expect.poll(bodies).toEqual(['LookupModal', 'Omnibar'])
-    await page.keyboard.up('Meta')
+    await page.keyboard.up('Control')
     await expect(page.locator('.kbd-omnibar, .kbd-lookup')).toHaveCount(0)
   })
 
@@ -102,7 +102,7 @@ test.describe('Modal bodies load on demand', () => {
     await page.goto('/?preload=none')
     await expect(page.locator('.kbd-speed-dial-primary')).toBeVisible()
     await page.locator('body').click({ position: { x: 10, y: 10 } })
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.keyboard.type('cycle')
     // The shell's placeholder input took the keys; no results until the body loads
     await expect(omnibarInput(page)).toHaveValue('cycle')
@@ -120,7 +120,7 @@ test.describe('Modal bodies load on demand', () => {
     await page.goto('/?preload=none')
     await expect(page.locator('.kbd-speed-dial-primary')).toBeVisible()
     await page.locator('body').click({ position: { x: 10, y: 10 } })
-    await page.keyboard.press('Meta+k')
+    await page.keyboard.press('Control+k')
     await page.keyboard.type('canvas')
     await page.keyboard.press('Enter')
     await expect(omnibarInput(page)).toHaveValue('canvas')
@@ -156,7 +156,7 @@ test.describe('Modal bodies load on demand', () => {
   })
 
   for (const [how, close] of [
-    ['⌘K', (page: Page) => page.keyboard.press('Meta+k')],
+    ['Ctrl+K', (page: Page) => page.keyboard.press('Control+k')],
     ['Escape', (page: Page) => page.keyboard.press('Escape')],
     // What Vimium does with Escape in a text field: blur it and swallow the key
     ['an extension swallowing Escape', (page: Page) => page.locator('.kbd-omnibar-input').evaluate(el => (el as HTMLElement).blur())],
@@ -166,14 +166,14 @@ test.describe('Modal bodies load on demand', () => {
       await page.goto('/?preload=none')
       await expect(page.locator('.kbd-speed-dial-primary')).toBeVisible()
       await page.locator('body').click({ position: { x: 10, y: 10 } })
-      await page.keyboard.press('Meta+k')
+      await page.keyboard.press('Control+k')
       await expect(omnibarInput(page)).toBeFocused()
       await page.keyboard.type('ca')
       await close(page)
       await expect(page.locator('.kbd-omnibar-backdrop')).toHaveCount(0)
       // Once the body loads, the next open starts empty
       release()
-      await page.keyboard.press('Meta+k')
+      await page.keyboard.press('Control+k')
       await expect(omnibarLabels(page).first()).toBeVisible()
       await expect(omnibarInput(page)).toHaveValue('')
     })

@@ -31,7 +31,7 @@ test('each SpeedDial tooltip sits beside its own button', async ({ page }) => {
   }
   // With the hotkey of the action each runs ("Desktop Chrome" has a Windows user agent)
   expect(seen).toEqual([
-    ['Open command palette', 'Win+K'],
+    ['Open command palette', 'Ctrl+K'],
     // Hover-opened: clicking it pins the dial open
     ['Keep actions open', null],
     ['Theme: System (light)', 'Shift+T'],

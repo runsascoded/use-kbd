@@ -317,7 +317,7 @@ function DataTable() {
   useAction('page:first', {
     label: 'First page',
     group: 'Table: Page Navigation',
-    defaultBindings: ['meta+arrowleft'],
+    defaultBindings: ['mod+arrowleft'],
     handler: useCallback(() => {
       setCurrentPage(1)
     }, []),
@@ -326,7 +326,7 @@ function DataTable() {
   useAction('page:last', {
     label: 'Last page',
     group: 'Table: Page Navigation',
-    defaultBindings: ['meta+arrowright'],
+    defaultBindings: ['mod+arrowright'],
     handler: useCallback(() => {
       setCurrentPage(totalPages)
     }, [totalPages]),

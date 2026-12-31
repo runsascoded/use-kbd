@@ -217,7 +217,7 @@ export function ShortcutsModal(props: ShortcutsModalProps) {
  * ```
  */
 export function Omnibar(props: OmnibarProps) {
-  const { isOpen: isOpenProp, defaultBinding = 'meta+k', inline = false, onClose: onCloseProp, children } = props
+  const { isOpen: isOpenProp, defaultBinding = 'mod+k', inline = false, onClose: onCloseProp, children } = props
   const ctx = useMaybeHotkeysContext()
 
   // Register the omnibar trigger action (only works within HotkeysProvider)
@@ -339,7 +339,7 @@ function OmnibarPlaceholder({
  *
  * Its body loads on demand; see `HotkeysConfig.preload`.
  */
-export function LookupModal({ defaultBinding = 'meta+shift+k' }: LookupModalProps = {}) {
+export function LookupModal({ defaultBinding = 'mod+shift+k' }: LookupModalProps = {}) {
   const { builtinGroup, isLookupOpen, toggleLookup, preload, registry } = useHotkeysContext()
 
   // Register the lookup modal trigger action
