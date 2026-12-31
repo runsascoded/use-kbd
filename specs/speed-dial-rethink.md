@@ -177,7 +177,6 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - `:root` gets `--speed-dial-clear-{bottom,right}` (or `top` / `left`, for its corner) and `data-speed-dial-form`.
 - Reduced motion: no slide.
 - Demo: `/speed-dial`, "Staying out of the way". e2e: `site/e2e/speed-dial-avoid.spec.ts`.
-- `useSpeedDialAvoid` takes no policy yet; `'move'` comes with phase 2.
 
 **Part 1: accepted** by the maintainer, 2026-12-30, as recommended: the dial stays in use-kbd, with a core free of use-kbd (taking a `primary` action) split from use-kbd's `SpeedDial`; the `.kbd-speed-dial*` classes are public API; no UI kit (MUI's a11y model, noVNC's drag mechanics). Taken up first, from the follow-ups: `external` defaulting by origin, an `actionId` action's binding in its tooltip, and `ModeIndicator` keeping clear of the dial.
 
@@ -193,4 +192,15 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - From path's adoption (Pixel 7): the menu opened from the tab started at the container's bottom, overlapping the tab's square, so tapping the tab again could hit the menu's search button; and the tucked container's empty box, where the FAB was, still took taps. Now the tucked container takes no pointer events (only the tab and the menu do), and its menu starts a gap above the tab's square.
 - path's adoption note: an app-wide `button` background rule that excludes the dial's other buttons paints the tab's 44px square too. Documented (`button:not(.kbd-speed-dial *)`) rather than forced with `!important`.
 
-**Next:** phase 2, the `move` policy; phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: MUI's menu semantics (`aria-haspopup`, `aria-controls`, `role="menu"`, arrow keys), a built-in tooltip, default contrast, ordering the Shortcuts button, `useSpeedDialActions`.
+**Part 2, phase 2 (done):** the `move` policy, and top corners.
+- `useSpeedDialAvoid(ref, 'move')`, `data-speed-dial-avoid="move"`, and `avoid` entries `{ selector, policy: 'move' }` (`SpeedDialAvoid`, `SpeedDialAvoidPolicy`). An element's hook policy wins over its attribute's, which wins over a selector's.
+- Overlap is checked against the FAB's footprint at all four corners, one `IntersectionObserver` each. `placeSpeedDial` (pure): home while nothing overlaps it there; tucked at home while anything with `'tuck'` does; otherwise the nearest corner clear of every element it avoids (by distance between footprints, staying on the same top or bottom edge on a tie), or tucked at home if none is. It doesn't depend on where the dial is, so it can't oscillate.
+- Moved, it keeps the `position` offsets, mirrored (`bottom: 20` → `top: 20`). The footprints include each edge's safe-area inset, measured from a probe outside `<body>`.
+- It slides between corners (300ms, the Web Animations API on `translate`), not when tucked before or after, and not under reduced motion.
+- A resize rebuilds the observers; until their first reports arrive (every corner's, in one task), the last placement holds. Before, the rebuild counted every element as overlapping nothing for a frame, which untucked a tucked dial and would have slid a moved one home and back.
+- The clearance variables and `data-speed-dial-corner` follow it.
+- Top corners didn't work before (the container is `column-reverse`, so opening pushed the primary button down). Now `.kbd-speed-dial-top` opens downward: the chevron points down (up once open), the badge overlaps the primary's bottom edge, and the tucked tab's menu opens below the tab.
+- Not done: a prop to limit which corners it may move to. Apps register what it mustn't cover (e.g. a header's links) instead; the README says so.
+- Demo: `/speed-dial` takes the dial's corner, the panel's policy, and a corner widget that moves it. e2e: `site/e2e/speed-dial-move.spec.ts`. 8 of its 9 tests failed before the change: in a top corner, opening pushed the primary button 48px down, and the tucked tab sat at y 356 instead of 22.
+
+**Next:** phase 3, dragging, hiding and persisting; phase 4, `rest="tab"`. Later, from Part 1: MUI's menu semantics (`aria-haspopup`, `aria-controls`, `role="menu"`, arrow keys), a built-in tooltip, default contrast, ordering the Shortcuts button, `useSpeedDialActions`.

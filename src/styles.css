@@ -2159,6 +2159,36 @@ mark.kbd-omnibar-match {
   justify-content: flex-start;
 }
 
+/* In a top corner, it opens downward: the chevron and menu below the primary button */
+.kbd-speed-dial-top {
+  flex-direction: column;
+}
+
+.kbd-speed-dial-top .kbd-speed-dial-chevron.kbd-speed-dial-badge {
+  margin-bottom: 0;
+  margin-top: -10px;
+}
+
+.kbd-speed-dial-top.kbd-speed-dial-tucked {
+  padding-bottom: 0;
+  padding-top: calc((var(--kbd-speed-dial-size) + 44px) / 2 + var(--kbd-speed-dial-gap));
+}
+
+.kbd-speed-dial-top.kbd-speed-dial-tucked > .kbd-speed-dial-primary,
+.kbd-speed-dial-top.kbd-speed-dial-tucked > .kbd-speed-dial-chevron {
+  bottom: auto;
+  top: 0;
+}
+
+.kbd-speed-dial-top.kbd-speed-dial-tucked > .kbd-speed-dial-chevron {
+  top: calc(var(--kbd-speed-dial-size) + var(--kbd-speed-dial-gap));
+}
+
+.kbd-speed-dial-top .kbd-speed-dial-tab {
+  bottom: auto;
+  top: calc((var(--kbd-speed-dial-size) - 44px) / 2);
+}
+
 .kbd-speed-dial-tab:focus {
   outline: none;
 }

@@ -1,10 +1,11 @@
 /**
  * The speed dial's mechanics, free of use-kbd's hotkey context: a primary
- * button, a chevron, a menu of actions, clearance variables, and tucking into
- * an edge tab. use-kbd's `SpeedDial` fills in search, Shortcuts and `actionId`.
+ * button, a chevron, a menu of actions, clearance variables, tucking into an
+ * edge tab, and moving to a clear corner. use-kbd's `SpeedDial` fills in
+ * search, Shortcuts and `actionId`.
  */
 import { type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { type ViewportBox, useSpeedDialTuck } from './speedDialAvoid'
+import { SPEED_DIAL_CORNERS, type SpeedDialAvoid, type SpeedDialCorner, type ViewportBox, useSpeedDialPlacement } from './speedDialAvoid'
 
 export interface SpeedDialTooltipProps {
   /** Tooltip text: `label`, then `binding` in parentheses if there is one */
@@ -77,7 +78,9 @@ export interface SpeedDialCoreProps {
   primary: SpeedDialPrimary
   /** The menu's buttons, nearest the FAB first */
   actions?: SpeedDialCoreAction[]
-  /** Position offset from viewport edges */
+  /** Its corner (`top` or `bottom`, `left` or `right`; default bottom right)
+   *  and offsets from those edges (default 20). Moved to another corner (an
+   *  element to avoid with the `'move'` policy), it keeps the same offsets. */
   position?: { top?: number; bottom?: number; left?: number; right?: number }
   /** Duration in ms for long-press to toggle sticky (default: 400) */
   longPressDuration?: number
@@ -116,9 +119,10 @@ export interface SpeedDialCoreProps {
   onAction?: (key: string, event: ReactMouseEvent<HTMLElement>) => void
   /** Selectors for elements to keep clear of, e.g. third-party widgets
    *  (`['.maplibregl-ctrl-bottom-right']`): while one overlaps the dial, it
-   *  tucks into a tab at its screen edge. See also `useSpeedDialAvoid`,
-   *  `data-speed-dial-avoid` and `useSpeedDialHidden`. */
-  avoid?: string[]
+   *  tucks into a tab at its screen edge. `{ selector, policy: 'move' }`
+   *  moves it to the nearest clear corner instead. See also
+   *  `useSpeedDialAvoid`, `data-speed-dial-avoid` and `useSpeedDialHidden`. */
+  avoid?: readonly SpeedDialAvoid[]
   /** What the tucked dial's tab shows (default 'pill') */
   tabHandle?: SpeedDialTabHandle
   /** The tucked dial's tab's accessible label (default 'Actions') */
@@ -130,6 +134,23 @@ export interface SpeedDialCoreProps {
 
 /** Space past the FAB that the clearance variables include */
 const CLEARANCE_GAP = 8
+/** How long moving to another corner takes */
+const MOVE_MS = 300
+
+/** The safe-area insets at the top and bottom of the screen (notches, home indicators) */
+function safeAreaInsets() {
+  // Outside `<body>`, so `useSpeedDialPlacement`'s `MutationObserver` doesn't see it
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'
+  document.documentElement.append(probe)
+  const cs = getComputedStyle(probe)
+  const insets = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }
+  probe.remove()
+  return insets
+}
+
+const sameBoxes = (a: Record<SpeedDialCorner, ViewportBox> | null, b: Record<SpeedDialCorner, ViewportBox>) =>
+  !!a && SPEED_DIAL_CORNERS.every(c => a[c].top === b[c].top && a[c].left === b[c].left && a[c].bottom === b[c].bottom && a[c].right === b[c].right)
 
 /** A tooltip: what a button does, and its hotkey */
 interface Tip {
@@ -228,15 +249,15 @@ export function SpeedDialCore({
   const chevronRef = useRef<HTMLButtonElement>(null)
   const tabRef = useRef<HTMLButtonElement>(null)
 
-  const verticalProp = position?.top != null ? 'top' : 'bottom'
+  const home: SpeedDialCorner = `${position?.top != null ? 'top' : 'bottom'}-${position?.left != null ? 'left' : 'right'}`
   const verticalVal = position?.top ?? position?.bottom ?? 20
-  const horizontalProp = position?.left != null ? 'left' : 'right'
   const horizontalVal = position?.left ?? position?.right ?? 20
 
-  // The FAB's footprint (primary button and chevron, collapsed), in the
-  // viewport: what elements to avoid are checked against, and what the
-  // clearance variables publish. Tucking doesn't change it.
-  const [box, setBox] = useState<ViewportBox | null>(null)
+  // The FAB's footprint (primary button and chevron, collapsed) at each
+  // corner, in the viewport: what elements to avoid are checked against, and
+  // (at its corner) what the clearance variables publish. Tucking doesn't
+  // change it.
+  const [boxes, setBoxes] = useState<Record<SpeedDialCorner, ViewportBox> | null>(null)
   useLayoutEffect(() => {
     const container = containerRef.current
     const primary = primaryBtnRef.current
@@ -245,18 +266,21 @@ export function SpeedDialCore({
       const root = document.documentElement
       const vw = root.clientWidth
       const vh = root.clientHeight
-      const cs = getComputedStyle(container)
       const chevron = chevronRef.current
       const w = Math.max(primary.offsetWidth, chevron?.offsetWidth ?? 0)
-      const h = primary.offsetHeight + (chevron
-        ? (parseFloat(cs.rowGap) || 0) + chevron.offsetHeight + parseFloat(getComputedStyle(chevron).marginBottom)
-        : 0)
-      const v = parseFloat(cs[verticalProp])
-      const hz = parseFloat(cs[horizontalProp])
-      const top = verticalProp === 'bottom' ? vh - v - h : v
-      const left = horizontalProp === 'right' ? vw - hz - w : hz
-      const next = { top, left, bottom: top + h, right: left + w }
-      setBox(prev => prev && prev.top === next.top && prev.left === next.left && prev.bottom === next.bottom && prev.right === next.right ? prev : next)
+      let h = primary.offsetHeight
+      if (chevron) {
+        const ccs = getComputedStyle(chevron)
+        h += (parseFloat(getComputedStyle(container).rowGap) || 0) + chevron.offsetHeight + parseFloat(ccs.marginTop) + parseFloat(ccs.marginBottom)
+      }
+      const insets = safeAreaInsets()
+      const next = Object.fromEntries(SPEED_DIAL_CORNERS.map(corner => {
+        const [v, hz] = corner.split('-')
+        const top = v === 'top' ? verticalVal + insets.top : vh - verticalVal - insets.bottom - h
+        const left = hz === 'left' ? horizontalVal : vw - horizontalVal - w
+        return [corner, { top, left, bottom: top + h, right: left + w }]
+      })) as Record<SpeedDialCorner, ViewportBox>
+      setBoxes(prev => sameBoxes(prev, next) ? prev : next)
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -267,9 +291,28 @@ export function SpeedDialCore({
       ro.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [verticalProp, verticalVal, horizontalProp, horizontalVal, chevronMode])
+  }, [verticalVal, horizontalVal, chevronMode])
 
-  const tucked = useSpeedDialTuck(box, avoid)
+  const { corner, tucked } = useSpeedDialPlacement(boxes, home, avoid)
+  const [verticalProp, horizontalProp] = corner.split('-') as ['top' | 'bottom', 'left' | 'right']
+  const box = boxes?.[corner] ?? null
+
+  // Moving to another corner, it slides there (unless tucked before or after,
+  // or the reader prefers reduced motion)
+  const placed = useRef({ corner, tucked })
+  useLayoutEffect(() => {
+    const prev = placed.current
+    placed.current = { corner, tucked }
+    const container = containerRef.current
+    if (prev.corner === corner || prev.tucked || tucked || !boxes || !container) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const from = boxes[prev.corner]
+    const to = boxes[corner]
+    container.animate(
+      [{ translate: `${from.left - to.left}px ${from.top - to.top}px` }, { translate: '0 0' }],
+      { duration: MOVE_MS, easing: 'ease-in-out' },
+    )
+  }, [corner, tucked, boxes])
 
   // Clearance variables, for apps to lift what shares the corner
   useEffect(() => {
@@ -441,6 +484,7 @@ export function SpeedDialCore({
   const containerClasses = ['kbd-speed-dial']
   if (isExpanded) containerClasses.push('kbd-speed-dial-expanded')
   if (tucked) containerClasses.push('kbd-speed-dial-tucked')
+  if (verticalProp === 'top') containerClasses.push('kbd-speed-dial-top')
   if (horizontalProp === 'left') containerClasses.push('kbd-speed-dial-left')
   if (chevronMode === 'badge') containerClasses.push('kbd-speed-dial-badge-mode')
   if (className) containerClasses.push(className)
@@ -483,7 +527,7 @@ export function SpeedDialCore({
       onFocus={onWarm}
       onKeyDown={handleKeyDown}
     >
-      {/* DOM order = visual bottom-to-top via column-reverse */}
+      {/* DOM order = outward from the corner: bottom-to-top via column-reverse, or top-to-bottom in a top corner */}
 
       {/* Tucked: a tab at the screen edge, in the FAB's place */}
       {tucked && (
@@ -500,7 +544,7 @@ export function SpeedDialCore({
         </button>
       )}
 
-      {/* Primary button (bottom) */}
+      {/* Primary button (nearest the corner) */}
       <button
         ref={primaryBtnRef}
         type="button"
@@ -513,7 +557,7 @@ export function SpeedDialCore({
         {primary.icon}
       </button>
 
-      {/* Chevron toggle (above primary) */}
+      {/* Chevron toggle (past the primary button) */}
       {chevronMode !== 'none' && (() => {
         const chevronTitle = !isExpanded ? 'Expand actions' : facts.pinned ? 'Collapse actions' : 'Keep actions open'
         return (
@@ -527,12 +571,13 @@ export function SpeedDialCore({
             aria-expanded={isExpanded}
             {...tipProps('chevron', { label: chevronTitle })}
           >
-            <ChevronIcon direction={isExpanded ? 'down' : 'up'} />
+            {/* Toward where the menu opens; back toward the corner once open */}
+            <ChevronIcon direction={isExpanded === (verticalProp === 'top') ? 'up' : 'down'} />
           </button>
         )
       })()}
 
-      {/* Secondary actions (above chevron, visible when expanded) */}
+      {/* Secondary actions (past the chevron, visible when expanded) */}
       {isExpanded && menu.map(action => {
         const cls = 'kbd-speed-dial-action'
         const { label } = action

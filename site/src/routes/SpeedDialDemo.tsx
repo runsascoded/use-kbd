@@ -1,14 +1,21 @@
 import { useRef, useState } from 'react'
 import { MdAdd, MdArrowDownward, MdRestartAlt } from 'react-icons/md'
 import { ShortcutsModal, SPEED_DIAL_AVOID_ATTR, useAction, useSpeedDialAvoid, useSpeedDialHidden } from 'use-kbd'
-import type { SpeedDialAction, SpeedDialOpenReason, SpeedDialTabHandle } from 'use-kbd'
+import type { SpeedDialAction, SpeedDialAvoidPolicy, SpeedDialCorner, SpeedDialOpenReason, SpeedDialProps, SpeedDialTabHandle } from 'use-kbd'
 
-type CornerWidget = 'none' | 'lifted' | 'avoided'
+type CornerWidget = 'none' | 'lifted' | 'avoided' | 'moved'
+
+const POSITIONS: Record<SpeedDialCorner, SpeedDialProps['position']> = {
+  'bottom-right': undefined,
+  'bottom-left': { bottom: 20, left: 20 },
+  'top-right': { top: 20, right: 20 },
+  'top-left': { top: 20, left: 20 },
+}
 
 /** A panel across the bottom of the screen, like a plot's color editor on a phone; it keeps the dial clear */
-function BottomPanel({ onClose }: { onClose: () => void }) {
+function BottomPanel({ policy, onClose }: { policy: SpeedDialAvoidPolicy; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  useSpeedDialAvoid(ref)
+  useSpeedDialAvoid(ref, policy)
   const [hue, setHue] = useState(200)
   return (
     <div ref={ref} className="demo-bottom-panel" data-testid="panel">
@@ -44,6 +51,8 @@ export function SpeedDialDemo() {
   const [grant, setGrant] = useState(true)
   const [open, setOpen] = useState(false)
   const [panel, setPanel] = useState(false)
+  const [panelPolicy, setPanelPolicy] = useState<SpeedDialAvoidPolicy>('tuck')
+  const [home, setHome] = useState<SpeedDialCorner>('bottom-right')
   const [hidden, setHidden] = useState(false)
   const [widget, setWidget] = useState<CornerWidget>('none')
   const [tabHandle, setTabHandle] = useState<SpeedDialTabHandle>('pill')
@@ -96,10 +105,14 @@ export function SpeedDialDemo() {
       </ol>
       <h2>Staying out of the way</h2>
       <p>
-        While something it should keep clear of overlaps it, the dial tucks into a tab at the screen edge; tapping the tab opens its menu, search first. It comes back when nothing overlaps it.
+        While something it should keep clear of overlaps it, the dial tucks into a tab at the screen edge; tapping the tab opens its menu, search first. Or, for things registered to move it (<code>'move'</code>), it goes to the nearest corner clear of everything it avoids, and tucks only if none is. It comes back when nothing overlaps it.
       </p>
       <p>
-        <button onClick={() => setPanel(p => !p)}>{panel ? 'Close' : 'Open'} the panel</button> (<code>useSpeedDialAvoid</code>){' '}
+        <button onClick={() => setPanel(p => !p)}>{panel ? 'Close' : 'Open'} the panel</button> (<code>useSpeedDialAvoid</code>), which{' '}
+        <select value={panelPolicy} onChange={e => setPanelPolicy(e.target.value as SpeedDialAvoidPolicy)} data-testid="panel-policy">
+          <option value="tuck">tucks it</option>
+          <option value="move">moves it</option>
+        </select>{' '}
         <button onClick={addBanner}>Add a banner</button> (plain DOM, <code>data-speed-dial-avoid</code>){' '}
         <label><input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} /> Hide it (<code>useSpeedDialHidden</code>)</label>
       </p>
@@ -108,7 +121,16 @@ export function SpeedDialDemo() {
           <select value={widget} onChange={e => setWidget(e.target.value as CornerWidget)} data-testid="widget">
             <option value="none">none</option>
             <option value="lifted">lifted by the clearance variables</option>
-            <option value="avoided">in the corner; the dial avoids it (avoid)</option>
+            <option value="avoided">in the corner; the dial tucks (avoid)</option>
+            <option value="moved">in the corner; the dial moves (avoid, move)</option>
+          </select>
+        </label>
+        <label style={{ marginRight: 12 }}>The dial's corner:{' '}
+          <select value={home} onChange={e => setHome(e.target.value as SpeedDialCorner)} data-testid="home">
+            <option value="bottom-right">bottom right</option>
+            <option value="bottom-left">bottom left</option>
+            <option value="top-right">top right</option>
+            <option value="top-left">top left</option>
           </select>
         </label>
         <label>The tab's handle:{' '}
@@ -120,14 +142,15 @@ export function SpeedDialDemo() {
         </label>
       </p>
       <p id="bottom" style={{ marginTop: '150vh' }}>The bottom of the page.</p>
-      {panel && <BottomPanel onClose={() => setPanel(false)} />}
-      {widget !== 'none' && <div className={`demo-corner-widget demo-corner-widget-${widget}`} data-testid="corner-widget">Corner widget</div>}
+      {panel && <BottomPanel policy={panelPolicy} onClose={() => setPanel(false)} />}
+      {widget !== 'none' && <div className={`demo-corner-widget demo-corner-widget-${widget === 'moved' ? 'avoided' : widget}`} data-testid="corner-widget">Corner widget</div>}
       <FloatingControls
         actions={actions}
         closeOnAction={closeOnAction}
         onOpenChange={onOpenChange}
         onAction={key => log(`action: ${key}`)}
-        avoid={widget === 'avoided' ? ['.demo-corner-widget'] : undefined}
+        avoid={widget === 'avoided' ? ['.demo-corner-widget'] : widget === 'moved' ? [{ selector: '.demo-corner-widget', policy: 'move' }] : undefined}
+        position={POSITIONS[home]}
         tabHandle={tabHandle}
         {...controlled && { open }}
       />
