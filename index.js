@@ -1,12 +1,13 @@
 export { computeSelected, useRowSelection } from './chunk-EJL7ILUB.js';
 export { useRowSelectionKeys } from './chunk-6FBTNXSY.js';
+export { useActionTriplet } from './chunk-E2LA6X2X.js';
 export { useArrowGroup } from './chunk-TAYV5X32.js';
 export { useEditableHotkeys } from './chunk-LD4P5JWD.js';
 export { useActionPair } from './chunk-LICOGWUP.js';
-export { useActionTriplet } from './chunk-E2LA6X2X.js';
 export { SequenceModal } from './chunk-7NBXG3ZK.js';
-export { SpeedDial } from './chunk-GSA5YTVS.js';
+export { SpeedDial } from './chunk-SC3UVFMN.js';
 export { LookupModal, Omnibar, ShortcutsModal } from './chunk-ZSGXPNW5.js';
+export { SPEED_DIAL_AVOID_ATTR, useSpeedDialAvoid, useSpeedDialHidden } from './chunk-72YDHZHQ.js';
 export { createTwoColumnRenderer } from './chunk-EUF5DLNT.js';
 export { HOST_TOGGLE_KEYWORDS, HostToggle, isDevHost, isLocalHost, otherHostUrl, urlLabel, useHostToggle } from './chunk-4C5PYKDL.js';
 export { subscribeLocation, useLocationHref } from './chunk-XGQWJG7R.js';
