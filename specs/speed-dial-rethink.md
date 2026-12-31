@@ -223,5 +223,10 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - Not done: the spec's tab snapping to "an edge and an offset along it". The tab stays at its corner; an offset along the edge belongs with phase 4, where the tab is a resting form. A saved position that no longer fits can't happen, as it's only ever a corner.
 - Demo: `/speed-dial` has a `movable` checkbox. e2e: `speed-dial-reader.spec.ts`, mouse, keys and Pixel 7 touch (CDP touch events). 6 of its 9 tests failed before; the other 3 check that a short press is still a click, a long press doesn't drag, and `movable={false}` doesn't move.
 - Every consumer's menu gains "Hide button" by default; `movable={false}` removes it.
+- From path's adoption of ea1957f:
+  - A dark theme set by the app (`[data-theme="dark"]`, `.dark`) on a light-mode OS drew the light outline: the dial's `:root` default for `--kbd-speed-dial-border` came after the dark preset, at the same specificity. It's now with the other light defaults, at the top. (With the OS dark, the media-query preset outranks it, so the earlier tests, all on a dark OS, missed it.)
+  - The pill handle was an outline on a fill matching a dark page, and it's the only way back to a dial the reader hid. It's now filled with `--kbd-speed-dial-grip` (default `--kbd-text-secondary`: #6b7280, or #9ca3af in dark mode) at full opacity, like a bottom sheet's grabber.
+  - App-wide themed `button` rules (path's `:root[data-theme="dark"] button`) repaint the dial's buttons. The dial keeps its one-class rules, so apps can restyle it, and the README now says to leave the dial out of such rules (`button:not(.kbd-speed-dial *)`), for all its buttons, not only the tab.
+  - e2e: `speed-dial-contrast.spec.ts` (an app theme against the OS's, both ways; the pill on white and on path's page).
 
 **Next:** phase 4, `rest="tab"`. Later, from Part 1: a built-in tooltip, ordering the Shortcuts button, `useSpeedDialActions`.

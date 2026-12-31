@@ -54,6 +54,11 @@
 
   /* Omnibar */
   --kbd-omnibar-max-height: 50vh;
+
+  /* Speed dial: its buttons' outline (the dark presets restate it, so it's
+     here, before them). In dark mode, 3:1 or more against a dark page, which
+     its fill (`--kbd-bg`) may match */
+  --kbd-speed-dial-border: #d1d5db;
 }
 
 /* === Backdrop === */
@@ -1957,9 +1962,9 @@ mark.kbd-omnibar-match {
   --kbd-speed-dial-gap: 8px;
   --kbd-speed-dial-primary-bg: var(--kbd-bg);
   --kbd-speed-dial-primary-color: var(--kbd-text);
-  /* Its buttons' outline: in dark mode, 3:1 or more against a dark page, which
-     its fill (`--kbd-bg`) may match */
-  --kbd-speed-dial-border: #d1d5db;
+  /* The tab's pill handle's fill: hidden by the reader, the tab is its only
+     way back, so it reads as a grabber (3:1 or more on white or a dark page) */
+  --kbd-speed-dial-grip: var(--kbd-text-secondary);
 }
 
 @media (max-width: 768px) {
@@ -2277,6 +2282,13 @@ mark.kbd-omnibar-match {
 .kbd-speed-dial-tab-pill { width: 8px; }
 .kbd-speed-dial-tab-caret { width: 20px; }
 .kbd-speed-dial-tab-dots { width: 14px; }
+
+/* Filled, not just outlined (after the left corner's border rule) */
+.kbd-speed-dial-tab .kbd-speed-dial-tab-pill {
+  background-color: var(--kbd-speed-dial-grip);
+  border-color: var(--kbd-speed-dial-grip);
+  opacity: 1;
+}
 
 .kbd-speed-dial-tab-handle svg {
   height: 14px;

@@ -78,3 +78,69 @@ test.describe('SpeedDial: default contrast, on a dark page', () => {
     expect(outlineContrast({ border: items[0], opacity: '1' })).toBeGreaterThanOrEqual(3)
   })
 })
+
+/**
+ * An app's theme (`data-theme`, or the `.dark` / `.light` class) wins over the
+ * OS's: path's dark theme on a light-mode OS drew the dial's light outline,
+ * as the dial's own defaults came after the dark preset in the stylesheet.
+ */
+test.describe('SpeedDial: the app\'s theme, not the OS\'s, picks its outline', () => {
+  /** The primary button's outline, with the site's theme set to `theme` (its
+   *  fill is the site's own `--kbd-bg`) */
+  const themed = async (page: Page, theme: 'light' | 'dark') => {
+    await page.addInitScript(t => localStorage.setItem('use-kbd-demo-theme', t), theme)
+    await page.goto('/speed-dial')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    return (await style(page.locator('.kbd-speed-dial-primary'))).border
+  }
+
+  test.describe('a light OS', () => {
+    test.use({ colorScheme: 'light' })
+    test('dark theme', async ({ page }) => {
+      expect(await themed(page, 'dark')).toBe('rgb(107, 114, 128)')
+    })
+  })
+
+  test.describe('a dark OS', () => {
+    test.use({ colorScheme: 'dark' })
+    test('light theme', async ({ page }) => {
+      expect(await themed(page, 'light')).toBe('rgb(209, 213, 219)')
+    })
+  })
+})
+
+/**
+ * Hidden by the reader, the dial is only its tab, so the tab's default pill
+ * handle must be easy to find: filled (not just outlined) at 3:1 or more
+ * against the page, as a bottom sheet's grabber is.
+ */
+test.describe('SpeedDial: the hidden dial\'s pill handle stands out', () => {
+  /** The pill's fill and opacity, and its contrast against a `bg` page */
+  const pill = async (page: Page, bg: number[]) => {
+    await page.goto('/speed-dial')
+    await page.evaluate(bg => { document.body.style.background = `rgb(${bg.join(',')})` }, bg)
+    await page.locator('.kbd-speed-dial-chevron').focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitem', { name: 'Hide button' }).click()
+    await page.mouse.move(5, 5)
+    const { fill, opacity } = await style(page.locator('.kbd-speed-dial-tab-pill'))
+    const a = Number(opacity)
+    const blended = parseRgb(fill).map((c, i) => a * c + (1 - a) * bg[i])
+    return { fill, opacity, contrast: contrast(blended, bg) >= 3 }
+  }
+
+  test.describe('dark', () => {
+    test.use({ colorScheme: 'dark' })
+    test('on path\'s page', async ({ page }) => {
+      // `--kbd-text-secondary`, #9ca3af in dark mode
+      expect(await pill(page, PAGE_BG)).toEqual({ fill: 'rgb(156, 163, 175)', opacity: '1', contrast: true })
+    })
+  })
+
+  test.describe('light', () => {
+    test.use({ colorScheme: 'light' })
+    test('on white', async ({ page }) => {
+      expect(await pill(page, [255, 255, 255])).toEqual({ fill: 'rgb(107, 114, 128)', opacity: '1', contrast: true })
+    })
+  })
+})
