@@ -200,6 +200,36 @@ function EndpointSortProbe() {
 }
 
 /**
+ * An endpoint answering after another, and ranking above it, as in jc-taxes'
+ * address search: "Addresses" (fetched, priority 110) lands above "Parcels"
+ * (filtered in the page, priority 100), which answered first. Gated behind
+ * `?lateProbe`.
+ */
+const LATE_PARCELS = ['LIBERTY AVE 638-678', 'LIBERTY AVE 680-700']
+function LateEndpointProbe() {
+  const [picked, setPicked] = useState<string | null>(null)
+  useOmnibarEndpoint('probe-parcels', useMemo(() => ({
+    group: 'Parcels',
+    priority: 100,
+    sort: 'none' as const,
+    minQueryLength: 1,
+    filter: () => ({
+      entries: LATE_PARCELS.map(label => ({ id: `parcel-${label}`, label, group: 'Parcels', handler: () => setPicked(`Parcels: ${label}`) })),
+    }),
+  }), []))
+  useOmnibarEndpoint('probe-addresses', useMemo(() => ({
+    group: 'Addresses',
+    priority: 110,
+    minQueryLength: 1,
+    fetch: async () => {
+      await new Promise(r => setTimeout(r, 400))
+      return { entries: [{ id: 'address-638', label: '638 LIBERTY AVE.', group: 'Addresses', handler: () => setPicked('Addresses: 638 LIBERTY AVE.') }] }
+    },
+  }), []))
+  return <p>Picked: <span data-testid="late-picked">{picked ?? '—'}</span></p>
+}
+
+/**
  * `useRowSelection.setKeys`: select / deselect keys whether or not they're in
  * `rows`. Buttons drive each scenario; the resolved selection is shown sorted.
  * Gated behind `?selProbe`.
@@ -242,6 +272,7 @@ export function ManyActionsDemo() {
   const showPairProbe = params.has('pairProbe')
   const showSortProbe = params.has('sortProbe')
   const showSelProbe = params.has('selProbe')
+  const showLateProbe = params.has('lateProbe')
   const actions = Array.from({ length: count }, (_, i) => ({
     id: `test-action-${i}`,
     label: `Action ${i + 1}`,
@@ -259,6 +290,7 @@ export function ManyActionsDemo() {
       {showEnabledProbe && <EnabledFlipProbe />}
       {showPairProbe && <PairLabelsProbe />}
       {showSortProbe && <EndpointSortProbe />}
+      {showLateProbe && <LateEndpointProbe />}
       {showSelProbe && <RowSelectionSetKeysProbe />}
       {actions.map(a => <DummyAction key={a.id} {...a} />)}
       <ShortcutsModal />

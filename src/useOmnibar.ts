@@ -626,12 +626,15 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
     return getSequenceCompletions(pendingKeys, keymap, actions, isEnabled)
   }, [pendingKeys, keymap, actions, isEnabled])
 
-  // A new query selects the first result. New results for the same query (an endpoint answering, another page
-  // loading) keep the selected one, where it still is.
+  // A new query selects the first result, and so do new results for the same query (an endpoint answering,
+  // another page loading) until the user moves the selection: then they keep the selected one, where it still is.
+  // So the first result is selected whichever endpoint answers first, and a late answer doesn't undo arrowing.
   const selectedIdRef = useRef<string | null>(null)
   const selectedQueryRef = useRef(query)
+  const movedRef = useRef(false)
   useEffect(() => {
-    const id = selectedQueryRef.current === query ? selectedIdRef.current : null
+    if (selectedQueryRef.current !== query) movedRef.current = false
+    const id = movedRef.current ? selectedIdRef.current : null
     selectedQueryRef.current = query
     const i = id === null ? -1 : [...results, ...remoteResults].findIndex(r => r.id === id)
     setSelectedIndex(max(i, 0))
@@ -643,6 +646,7 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
   const open = useCallback(() => {
     setIsOpen(true)
     setQuery('')
+    movedRef.current = false
     setSelectedIndex(0)
     onOpen?.()
   }, [onOpen])
@@ -650,6 +654,7 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
   const close = useCallback(() => {
     setIsOpen(false)
     setQuery('')
+    movedRef.current = false
     setSelectedIndex(0)
     onClose?.()
   }, [onClose])
@@ -659,6 +664,7 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
       const next = !prev
       if (next) {
         setQuery('')
+        movedRef.current = false
         setSelectedIndex(0)
         onOpen?.()
       } else {
@@ -669,14 +675,17 @@ export function useOmnibar(options: UseOmnibarOptions): UseOmnibarResult {
   }, [onOpen, onClose])
 
   const selectNext = useCallback(() => {
+    movedRef.current = true
     setSelectedIndex(prev => min(prev + 1, totalResults - 1))
   }, [totalResults])
 
   const selectPrev = useCallback(() => {
+    movedRef.current = true
     setSelectedIndex(prev => max(prev - 1, 0))
   }, [])
 
   const resetSelection = useCallback(() => {
+    movedRef.current = false
     setSelectedIndex(0)
   }, [])
 

@@ -692,7 +692,7 @@ The [search box demo] searches a stand-in docs index ("api keys"); [`?details=co
 - An `inline` palette's dropdown is as wide as its input (at least 320px). For room beside the results, widen `.kbd-omnibar-dropdown`, e.g. position it against your nav instead of the box: `nav { position: relative } nav .kbd-omnibar-with-preview { position: static }`.
 - Custom palettes get the same selection as `selected` (from `useOmnibar`, or `<Omnibar>`'s render props).
 
-A new query selects its first result; results arriving for the same query (an endpoint answering, another page loading) keep the selection where it is. [`?preview`][preview demo] adds the pane to the search box demo; `site/e2e/result-preview.spec.ts` covers it.
+A new query selects its first result, whichever endpoint answers first: until the user moves the selection, results arriving for the same query (an endpoint answering, another page loading) select the first result again. Once they've arrowed to a result, later results keep the selection on it. [`?preview`][preview demo] adds the pane to the search box demo; `site/e2e/result-preview.spec.ts` covers it.
 
 #### Site search: `use-kbd/search` <a id="site-search"></a>
 
