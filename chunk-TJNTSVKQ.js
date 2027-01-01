@@ -238,5 +238,5 @@ function LookupModal({ defaultBinding = "mod+shift+k" } = {}) {
 }
 
 export { LookupModal, Omnibar, ShortcutsModal, preloadModals };
-//# sourceMappingURL=chunk-WTT6XOSV.js.map
-//# sourceMappingURL=chunk-WTT6XOSV.js.map
+//# sourceMappingURL=chunk-TJNTSVKQ.js.map
+//# sourceMappingURL=chunk-TJNTSVKQ.js.map

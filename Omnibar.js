@@ -1,4 +1,4 @@
-import { useOmnibar } from './chunk-LJ7XLEED.js';
+import { useOmnibar } from './chunk-BNMCDM5H.js';
 import { useOmnibarCloseKeys } from './chunk-N2QWPWMU.js';
 import { ResultMain, BindingBadge, EntrySnippet } from './chunk-7GZPF6BW.js';
 import { OmnibarResultRow, OmnibarNewTabHint } from './chunk-VZ6IEJOB.js';

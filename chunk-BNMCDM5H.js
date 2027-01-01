@@ -331,8 +331,10 @@ function useOmnibar(options) {
   }, [pendingKeys, keymap, actions, isEnabled]);
   const selectedIdRef = useRef(null);
   const selectedQueryRef = useRef(query);
+  const movedRef = useRef(false);
   useEffect(() => {
-    const id = selectedQueryRef.current === query ? selectedIdRef.current : null;
+    if (selectedQueryRef.current !== query) movedRef.current = false;
+    const id = movedRef.current ? selectedIdRef.current : null;
     selectedQueryRef.current = query;
     const i = id === null ? -1 : [...results, ...remoteResults].findIndex((r) => r.id === id);
     setSelectedIndex(max(i, 0));
@@ -343,12 +345,14 @@ function useOmnibar(options) {
   const open = useCallback(() => {
     setIsOpen(true);
     setQuery("");
+    movedRef.current = false;
     setSelectedIndex(0);
     onOpen?.();
   }, [onOpen]);
   const close = useCallback(() => {
     setIsOpen(false);
     setQuery("");
+    movedRef.current = false;
     setSelectedIndex(0);
     onClose?.();
   }, [onClose]);
@@ -357,6 +361,7 @@ function useOmnibar(options) {
       const next = !prev;
       if (next) {
         setQuery("");
+        movedRef.current = false;
         setSelectedIndex(0);
         onOpen?.();
       } else {
@@ -366,12 +371,15 @@ function useOmnibar(options) {
     });
   }, [onOpen, onClose]);
   const selectNext = useCallback(() => {
+    movedRef.current = true;
     setSelectedIndex((prev) => min(prev + 1, totalResults - 1));
   }, [totalResults]);
   const selectPrev = useCallback(() => {
+    movedRef.current = true;
     setSelectedIndex((prev) => max(prev - 1, 0));
   }, []);
   const resetSelection = useCallback(() => {
+    movedRef.current = false;
     setSelectedIndex(0);
   }, []);
   const pendingExecutionEvent = useRef(void 0);
@@ -490,5 +498,5 @@ function useOmnibar(options) {
 }
 
 export { useOmnibar };
-//# sourceMappingURL=chunk-LJ7XLEED.js.map
-//# sourceMappingURL=chunk-LJ7XLEED.js.map
+//# sourceMappingURL=chunk-BNMCDM5H.js.map
+//# sourceMappingURL=chunk-BNMCDM5H.js.map

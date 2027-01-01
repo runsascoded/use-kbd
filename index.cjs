@@ -3926,8 +3926,10 @@ function useOmnibar(options) {
   }, [pendingKeys, keymap, actions, isEnabled]);
   const selectedIdRef = react.useRef(null);
   const selectedQueryRef = react.useRef(query);
+  const movedRef = react.useRef(false);
   react.useEffect(() => {
-    const id = selectedQueryRef.current === query ? selectedIdRef.current : null;
+    if (selectedQueryRef.current !== query) movedRef.current = false;
+    const id = movedRef.current ? selectedIdRef.current : null;
     selectedQueryRef.current = query;
     const i = id === null ? -1 : [...results, ...remoteResults].findIndex((r) => r.id === id);
     setSelectedIndex(max2(i, 0));
@@ -3938,12 +3940,14 @@ function useOmnibar(options) {
   const open = react.useCallback(() => {
     setIsOpen(true);
     setQuery("");
+    movedRef.current = false;
     setSelectedIndex(0);
     onOpen?.();
   }, [onOpen]);
   const close = react.useCallback(() => {
     setIsOpen(false);
     setQuery("");
+    movedRef.current = false;
     setSelectedIndex(0);
     onClose?.();
   }, [onClose]);
@@ -3952,6 +3956,7 @@ function useOmnibar(options) {
       const next = !prev;
       if (next) {
         setQuery("");
+        movedRef.current = false;
         setSelectedIndex(0);
         onOpen?.();
       } else {
@@ -3961,12 +3966,15 @@ function useOmnibar(options) {
     });
   }, [onOpen, onClose]);
   const selectNext = react.useCallback(() => {
+    movedRef.current = true;
     setSelectedIndex((prev) => min2(prev + 1, totalResults - 1));
   }, [totalResults]);
   const selectPrev = react.useCallback(() => {
+    movedRef.current = true;
     setSelectedIndex((prev) => max2(prev - 1, 0));
   }, []);
   const resetSelection = react.useCallback(() => {
+    movedRef.current = false;
     setSelectedIndex(0);
   }, []);
   const pendingExecutionEvent = react.useRef(void 0);

@@ -1,4 +1,4 @@
-export { useOmnibar } from './chunk-LJ7XLEED.js';
+export { useOmnibar } from './chunk-BNMCDM5H.js';
 import './chunk-S3VUIQHV.js';
 import './chunk-YA7LI725.js';
 import './chunk-5YFL4AHB.js';
