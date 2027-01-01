@@ -230,4 +230,9 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
   - e2e: `speed-dial-contrast.spec.ts` (an app theme against the OS's, both ways; the pill on white and on path's page).
   - path's own menu item "Show button text" (an icons/text toggle) sat beside "Show button", and readers (and Playwright's default, substring name matching) could mix them up. `hideLabel` and `showLabel` rename the two items; the defaults stay, as the clash is the app's to see. The demo has an input for each; e2e in `speed-dial-reader.spec.ts`.
 
-**Next:** phase 4, `rest="tab"`. Later, from Part 1: a built-in tooltip, ordering the Shortcuts button, `useSpeedDialActions`.
+**Built-in tooltip (done), from Part 1:** without a `TooltipRenderer`, each button's tooltip is the dial's own `div.kbd-speed-dial-tooltip`: its label, then its hotkey in a `kbd`. It sits 10px from the button's layout box (past its 8% hover scale), toward the middle of the screen, centered on it; the tab's sits beside its handle. The dial places it in its own box from offsets, not rects, so a hover `transform` or a slide doesn't skew it, and no positioning library is needed. A mouse's hover or keyboard focus shows it, as with a renderer, with a 100ms fade (none with reduced motion). `--kbd-speed-dial-tooltip-bg` and `-color` (default `--kbd-bg`, `--kbd-text`).
+- No native `title`s. The tooltip is `aria-hidden`, and a hotkey is its button's `aria-describedby` (a hidden span), as the native `title` had been for screen readers; with a renderer too.
+- The site dropped its floating-ui renderer for it; `/speed-dial` has a select to use that renderer as `TooltipRenderer`. e2e: `speed-dial-tooltip.spec.ts` (both sides, the tab, descriptions, no `title`s, a renderer replacing it); 4 of its 6 tests failed before. The specs that read the site's tooltip read `.kbd-speed-dial-tooltip` now.
+- Consumers: the 13 apps without a renderer get it when they upgrade; apps with one keep theirs, or can drop it. No app's e2e asserts a dial button's `title`.
+
+**Next:** `useSpeedDialActions`, then phase 4 (`rest="tab"`), then ordering the Shortcuts button.

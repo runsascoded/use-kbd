@@ -10,8 +10,8 @@ const keys = { omnibar: 'Ctrl+K', theme: 'Shift+T' }
 
 /** Hover each button in turn (nearest the FAB first), and read its tooltip: [label, hotkey] */
 async function tooltips(page: Page, buttons: Locator) {
-  const tip = page.locator('.speed-dial-tooltip')
-  const label = tip.locator('.speed-dial-tooltip-label')
+  const tip = page.locator('.kbd-speed-dial-tooltip')
+  const label = tip.locator('.kbd-speed-dial-tooltip-label')
   const kbd = tip.locator('kbd')
   const read: [string, string | null][] = []
   for (const button of await buttons.all()) {
@@ -47,8 +47,8 @@ test.describe('SpeedDial: its menu', () => {
   })
 
   test("an open tooltip follows its button's label as a click changes it", async ({ page }) => {
-    const tip = page.locator('.speed-dial-tooltip')
-    const read = async () => [await tip.locator('.speed-dial-tooltip-label').textContent(), await tip.locator('kbd').count() ? await tip.locator('kbd').textContent() : null]
+    const tip = page.locator('.kbd-speed-dial-tooltip')
+    const read = async () => [await tip.locator('.kbd-speed-dial-tooltip-label').textContent(), await tip.locator('kbd').count() ? await tip.locator('kbd').textContent() : null]
     const chevron = page.locator('.kbd-speed-dial-chevron')
     // Hovering opened it, so the chevron would keep it open
     await chevron.hover()
@@ -93,7 +93,7 @@ test.describe('SpeedDial: its menu (touch)', () => {
   // A tap fires a compatibility mouseenter, and no mouseleave until something else is touched
   test("a tap leaves no tooltip open: on the chevron, an action, or the tab", async ({ page }) => {
     await page.goto('/speed-dial')
-    const tip = page.locator('.speed-dial-tooltip')
+    const tip = page.locator('.kbd-speed-dial-tooltip')
     const dial = page.locator('.kbd-speed-dial')
 
     await page.locator('.kbd-speed-dial-chevron').tap()

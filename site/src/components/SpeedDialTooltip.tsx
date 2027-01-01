@@ -3,9 +3,11 @@ import { useState } from 'react'
 import type { SpeedDialTooltipProps } from 'use-kbd'
 
 /**
- * `SpeedDial`'s `TooltipRenderer`: a floating-ui tooltip left of the hovered
- * button, with the hotkey of the action it runs. `useFloating` keeps the first `elements.reference` it gets, so this
- * relies on `SpeedDial` mounting a fresh renderer for each button.
+ * A custom `TooltipRenderer` for `SpeedDial`, in place of its built-in
+ * tooltip: a floating-ui tooltip left of the hovered button, with the hotkey
+ * of the action it runs. `useFloating` keeps the first `elements.reference`
+ * it gets, so this relies on `SpeedDial` mounting a fresh renderer for each
+ * button. `/speed-dial` offers it.
  */
 export function SpeedDialTooltip({ label, binding, anchor }: SpeedDialTooltipProps) {
   const [floating, setFloating] = useState<HTMLElement | null>(null)

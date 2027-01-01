@@ -95,7 +95,8 @@ export interface SpeedDialCoreProps {
    * - 'none': no chevron; expand via hover/long-press only
    */
   chevronMode?: 'separate' | 'badge' | 'none'
-  /** Custom tooltip renderer for the dial's buttons.
+  /** A tooltip renderer for the dial's buttons, in place of its built-in
+   *  tooltip (which sits beside the button, toward the middle of the screen).
    *  Renders a positioned overlay anchored to the hovered button.
    *  Recommended placement: opposite the SD's viewport edge (typically 'left').
    *  The dial manages hover detection. It mounts once per hovered button:
@@ -205,6 +206,21 @@ interface Tip {
 
 const tipText = ({ label, binding }: Tip) => binding ? `${label} (${binding})` : label
 
+/** The built-in tooltip's gap from its button's layout box (which the
+ *  button's hover `transform` scales past, by a couple of px) */
+const TIP_GAP = 10
+
+/** `el`'s layout box (no `transform`s) in `root`'s padding box, `root` being
+ *  one of its offset parents */
+function layoutBox(el: HTMLElement, root: HTMLElement) {
+  let top = 0, left = 0
+  for (let e: HTMLElement | null = el; e && e !== root; e = e.offsetParent as HTMLElement | null) {
+    top += e.offsetTop
+    left += e.offsetLeft
+  }
+  return { top, left, width: el.offsetWidth, height: el.offsetHeight }
+}
+
 /** Whether `href` leaves the site: an http(s) URL on another origin. Relative
  *  links, same-origin ones, and other schemes (`mailto:`, `tel:`) aren't. */
 function isCrossOrigin(href: string): boolean {
@@ -305,6 +321,7 @@ export function SpeedDialCore({
   // and element. Its text is looked up as rendered, so a click that changes
   // the button's label (a theme cycler, the chevron) changes the tip too.
   const [tooltip, setTooltip] = useState<{ key: string; anchor: HTMLElement } | null>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const primaryBtnRef = useRef<HTMLButtonElement>(null)
   const chevronRef = useRef<HTMLButtonElement>(null)
@@ -375,6 +392,23 @@ export function SpeedDialCore({
   const corner = readerHidden ? home : placement.corner
   const tucked = readerHidden || placement.tucked
   const [verticalProp, horizontalProp] = corner.split('-') as ['top' | 'bottom', 'left' | 'right']
+  // The built-in tooltip, beside its button's (or the tab's handle's) layout
+  // box, toward the middle of the screen: every render, as buttons and the
+  // tab come and go
+  useLayoutEffect(() => {
+    const el = tipRef.current, root = containerRef.current
+    if (!el || !root || !tooltip) return
+    const anchor = tooltip.anchor.querySelector<HTMLElement>('.kbd-speed-dial-tab-handle') ?? tooltip.anchor
+    const box = layoutBox(anchor, root)
+    el.style.top = `${box.top + box.height / 2}px`
+    if (horizontalProp === 'left') {
+      el.style.left = `${box.left + box.width + TIP_GAP}px`
+      el.style.right = ''
+    } else {
+      el.style.right = `${root.clientWidth - box.left + TIP_GAP}px`
+      el.style.left = ''
+    }
+  })
   const box = boxes?.[corner] ?? null
 
   // Moving to another corner, it slides there, and dropped from a drag, it
@@ -765,15 +799,18 @@ export function SpeedDialCore({
     ...isExpanded ? menu.map(action => [`action:${action.key}`, action] as const) : [],
   ])
   const shownTip = tooltip && tips.get(tooltip.key)
-  /** A native `title`, or handlers for `TooltipRenderer`: a mouse's hover
-   *  (not a tap's, which fires a compatibility mouseenter and no mouseleave)
-   *  or keyboard focus (`:focus-visible`) shows it */
-  const tipProps = (key: string) => TooltipRenderer ? {
+  /** Each hotkey's element, which describes its button to screen readers */
+  const bindingIds = new Map([...tips].filter(([, tip]) => tip.binding).map(([key], i) => [key, `${menuId}-kbd-${i}`]))
+  /** Handlers for its tooltip, which a mouse's hover (not a tap's, which
+   *  fires a compatibility mouseenter and no mouseleave) or keyboard focus
+   *  (`:focus-visible`) shows, and its hotkey as its description */
+  const tipProps = (key: string) => ({
     onPointerEnter: (e: ReactPointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') setTooltip({ key, anchor: e.currentTarget }) },
     onPointerLeave: () => setTooltip(null),
     onFocus: (e: ReactFocusEvent<HTMLElement>) => { if (e.currentTarget.matches(':focus-visible')) setTooltip({ key, anchor: e.currentTarget }) },
     onBlur: () => setTooltip(t => t?.key === key ? null : t),
-  } : { title: tipText(tips.get(key)!) }
+    'aria-describedby': bindingIds.get(key),
+  })
   /** The chevron's and the tab's: what they open */
   const triggerProps = { 'aria-haspopup': 'menu', 'aria-controls': menuId, 'aria-expanded': isExpanded } as const
 
@@ -916,9 +953,22 @@ export function SpeedDialCore({
           })}
         </div>
 
-        {/* Custom tooltip renderer (positioned overlay) */}
-        {TooltipRenderer && tooltip && shownTip && (
-          <TooltipRenderer key={tooltip.key} title={tipText(shownTip)} label={shownTip.label} binding={shownTip.binding} anchor={tooltip.anchor} />
+        {/* The hovered button's tooltip: the app's renderer, or the built-in
+          one (visual only, as each button's label and hotkey are its
+          accessible name and description) */}
+        {tooltip && shownTip && (TooltipRenderer
+          ? <TooltipRenderer key={tooltip.key} title={tipText(shownTip)} label={shownTip.label} binding={shownTip.binding} anchor={tooltip.anchor} />
+          : (
+            <div ref={tipRef} key={tooltip.key} className="kbd-speed-dial-tooltip" aria-hidden="true">
+              <span className="kbd-speed-dial-tooltip-label">{shownTip.label}</span>
+              {shownTip.binding && <kbd className="kbd-speed-dial-tooltip-kbd">{shownTip.binding}</kbd>}
+            </div>
+          )
+        )}
+        {bindingIds.size > 0 && (
+          <div hidden>
+            {[...bindingIds].map(([key, id]) => <span key={key} id={id}>{tips.get(key)!.binding}</span>)}
+          </div>
         )}
       </div>
     </>

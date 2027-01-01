@@ -38,6 +38,7 @@ function addBanner() {
   document.body.append(el)
 }
 import { FloatingControls } from '../components/FloatingControls'
+import { SpeedDialTooltip } from '../components/SpeedDialTooltip'
 
 /**
  * The speed dial's events (`onOpenChange`, `onAction`), closing once an action
@@ -60,6 +61,7 @@ export function SpeedDialDemo() {
   const [movable, setMovable] = useState(true)
   const [hideLabel, setHideLabel] = useState('')
   const [showLabel, setShowLabel] = useState('')
+  const [tooltips, setTooltips] = useState<'built-in' | 'custom'>('built-in')
   useSpeedDialHidden(hidden)
 
   // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
@@ -157,8 +159,14 @@ export function SpeedDialDemo() {
         <label style={{ marginRight: 12 }}>Its Hide item (<code>hideLabel</code>):{' '}
           <input value={hideLabel} placeholder="Hide button" onChange={e => setHideLabel(e.target.value)} />
         </label>
-        <label>Its Show item (<code>showLabel</code>):{' '}
+        <label style={{ marginRight: 12 }}>Its Show item (<code>showLabel</code>):{' '}
           <input value={showLabel} placeholder="Show button" onChange={e => setShowLabel(e.target.value)} />
+        </label>
+        <label>Its tooltips:{' '}
+          <select value={tooltips} onChange={e => setTooltips(e.target.value as typeof tooltips)} data-testid="tooltips">
+            <option value="built-in">built-in</option>
+            <option value="custom">custom (TooltipRenderer, floating-ui)</option>
+          </select>
         </label>
       </p>
       <p id="bottom" style={{ marginTop: '150vh' }}>The bottom of the page.</p>
@@ -176,6 +184,7 @@ export function SpeedDialDemo() {
         movable={movable}
         hideLabel={hideLabel || undefined}
         showLabel={showLabel || undefined}
+        TooltipRenderer={tooltips === 'custom' ? SpeedDialTooltip : undefined}
         {...controlled && { open }}
       />
       <ShortcutsModal />

@@ -1965,6 +1965,8 @@ mark.kbd-omnibar-match {
   /* The tab's pill handle's fill: hidden by the reader, the tab is its only
      way back, so it reads as a grabber (3:1 or more on white or a dark page) */
   --kbd-speed-dial-grip: var(--kbd-text-secondary);
+  --kbd-speed-dial-tooltip-bg: var(--kbd-bg);
+  --kbd-speed-dial-tooltip-color: var(--kbd-text);
 }
 
 @media (max-width: 768px) {
@@ -2316,13 +2318,50 @@ mark.kbd-omnibar-match {
   to { transform: none; opacity: 1; }
 }
 
+/* The built-in tooltip, beside its button toward the middle of the screen
+   (the dial sets its `top`, and its `right` or `left`) */
+.kbd-speed-dial-tooltip {
+  position: absolute;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 4px 8px;
+  border-radius: var(--kbd-radius-sm);
+  background-color: var(--kbd-speed-dial-tooltip-bg);
+  color: var(--kbd-speed-dial-tooltip-color);
+  border: 1px solid var(--kbd-speed-dial-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: kbd-speed-dial-tooltip-in 100ms ease both;
+}
+
+.kbd-speed-dial-tooltip-kbd {
+  padding: 0 0.35em;
+  border-radius: 3px;
+  border: 1px solid var(--kbd-kbd-border);
+  background-color: var(--kbd-kbd-bg);
+  color: var(--kbd-kbd-text);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+@keyframes kbd-speed-dial-tooltip-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kbd-speed-dial-primary,
   .kbd-speed-dial-chevron,
   .kbd-speed-dial-action,
   .kbd-speed-dial-tab,
   .kbd-speed-dial-tab-handle,
-  .kbd-speed-dial-drop {
+  .kbd-speed-dial-drop,
+  .kbd-speed-dial-tooltip {
     transition: none;
     animation: none;
   }

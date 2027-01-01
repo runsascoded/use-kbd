@@ -14,9 +14,9 @@ const backdrop = (page: Page) => page.locator('.kbd-omnibar-backdrop')
 /** The speed dial's search button's tooltip: [label, hotkey] */
 async function searchTip(page: Page) {
   await page.locator('.kbd-speed-dial-primary').hover()
-  const tip = page.locator('.speed-dial-tooltip')
+  const tip = page.locator('.kbd-speed-dial-tooltip')
   await expect(tip).toBeVisible()
-  return [await tip.locator('.speed-dial-tooltip-label').textContent(), await tip.locator('kbd').textContent()]
+  return [await tip.locator('.kbd-speed-dial-tooltip-label').textContent(), await tip.locator('kbd').textContent()]
 }
 
 const PLATFORMS = [

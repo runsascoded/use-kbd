@@ -130,9 +130,9 @@ test.describe('SpeedDial: its menu, by keyboard', () => {
   })
 
   test('keyboard focus shows an item\'s tooltip, with its hotkey', async ({ page }) => {
-    const tip = page.locator('.speed-dial-tooltip')
+    const tip = page.locator('.kbd-speed-dial-tooltip')
     const read = () => tip.evaluate(el => [
-      el.querySelector('.speed-dial-tooltip-label')?.textContent,
+      el.querySelector('.kbd-speed-dial-tooltip-label')?.textContent,
       el.querySelector('kbd')?.textContent ?? null,
     ])
     await page.locator('.kbd-speed-dial-chevron').focus()
