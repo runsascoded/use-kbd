@@ -1,5 +1,5 @@
 import { renderModifierIcons, renderKeyContent, renderKeySeq } from './chunk-RPKPHBTX.js';
-import { useHotkeysContext, useSequenceState } from './chunk-C3UTAH72.js';
+import { useHotkeysContext, useSequenceState } from './chunk-PFJJZPEO.js';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { jsxs, jsx } from 'react/jsx-runtime';
 
@@ -131,5 +131,5 @@ function SequenceModal() {
 }
 
 export { SequenceModal };
-//# sourceMappingURL=chunk-BUPXBNBE.js.map
-//# sourceMappingURL=chunk-BUPXBNBE.js.map
+//# sourceMappingURL=chunk-2RCHWI2J.js.map
+//# sourceMappingURL=chunk-2RCHWI2J.js.map

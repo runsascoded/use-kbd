@@ -1,5 +1,5 @@
 import { renderModifierIcons, renderKeyContent } from './chunk-RPKPHBTX.js';
-import { useMaybeHotkeysContext } from './chunk-C3UTAH72.js';
+import { useMaybeHotkeysContext } from './chunk-PFJJZPEO.js';
 import { ACTION_MODAL, ACTION_OMNIBAR, ACTION_LOOKUP } from './chunk-5YFL4AHB.js';
 import { parseKeySeq } from './chunk-33N3GV67.js';
 import { useRef, useEffect, Fragment as Fragment$1 } from 'react';
@@ -99,5 +99,5 @@ function KbdLookup(props) {
 }
 
 export { Kbd, KbdLookup, KbdModal, KbdOmnibar, Kbds, Key };
-//# sourceMappingURL=chunk-MRZFBKFG.js.map
-//# sourceMappingURL=chunk-MRZFBKFG.js.map
+//# sourceMappingURL=chunk-JAEXC5MI.js.map
+//# sourceMappingURL=chunk-JAEXC5MI.js.map

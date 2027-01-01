@@ -1,4 +1,4 @@
-import { useMaybeHotkeysContext } from './chunk-C3UTAH72.js';
+import { useMaybeHotkeysContext } from './chunk-PFJJZPEO.js';
 import { useCallback } from 'react';
 import { jsxs, jsx } from 'react/jsx-runtime';
 
@@ -51,5 +51,5 @@ function SearchTrigger({
 }
 
 export { SearchIcon, SearchTrigger };
-//# sourceMappingURL=chunk-RFJHCZ73.js.map
-//# sourceMappingURL=chunk-RFJHCZ73.js.map
+//# sourceMappingURL=chunk-DLEMQ67J.js.map
+//# sourceMappingURL=chunk-DLEMQ67J.js.map

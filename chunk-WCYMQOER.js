@@ -1,11 +1,13 @@
-import { preloadModals } from './chunk-HZI2GOV7.js';
-import { SpeedDialCore } from './chunk-FT3MIF7E.js';
-import { SearchIcon } from './chunk-RFJHCZ73.js';
-import { useMaybeHotkeysContext } from './chunk-C3UTAH72.js';
+import { preloadModals } from './chunk-WTT6XOSV.js';
+import { useContributedSpeedDialActions } from './chunk-RTYTEZWT.js';
+import { SpeedDialCore } from './chunk-YHH3SQER.js';
+import { SearchIcon } from './chunk-DLEMQ67J.js';
+import { useMaybeHotkeysContext } from './chunk-PFJJZPEO.js';
 import { ACTION_MODAL, ACTION_OMNIBAR } from './chunk-5YFL4AHB.js';
 import { formatBinding } from './chunk-33N3GV67.js';
 import { jsx, jsxs } from 'react/jsx-runtime';
 
+var SHORTCUTS_KEY = "_kbd_shortcuts";
 function KeyboardIcon() {
   return /* @__PURE__ */ jsxs(
     "svg",
@@ -32,22 +34,35 @@ function SpeedDial({
   ...props
 }) {
   const ctx = useMaybeHotkeysContext();
+  const contributed = useContributedSpeedDialActions();
   if (!ctx) return null;
   const bindingOf = (actionId) => {
     const binding = actionId && ctx.registry.getFirstBindingForAction(actionId);
     return binding ? formatBinding(binding) : void 0;
   };
+  const shortcuts = (own) => ({
+    key: SHORTCUTS_KEY,
+    label: own?.label ?? "Shortcuts",
+    icon: own?.icon ?? /* @__PURE__ */ jsx(KeyboardIcon, {}),
+    onClick: () => {
+      ctx.openModal();
+      own?.onClick?.();
+    },
+    binding: bindingOf(ACTION_MODAL),
+    keepOpen: own?.keepOpen
+  });
+  const all = [...contributed, ...actions ?? []];
   const menu = [];
-  if (showShortcuts) {
-    menu.push({
-      key: "_kbd_shortcuts",
-      label: "Shortcuts",
-      icon: /* @__PURE__ */ jsx(KeyboardIcon, {}),
-      onClick: () => ctx.openModal(),
-      binding: bindingOf(ACTION_MODAL)
-    });
-  }
-  for (const { actionId, label, onClick, ...action } of actions ?? []) {
+  if (showShortcuts && !all.some((action) => action.key === SHORTCUTS_KEY)) menu.push(shortcuts());
+  const keys = new Set(menu.map((action) => action.key));
+  for (const own of all) {
+    const { actionId, label, onClick, ...action } = own;
+    if (keys.has(action.key)) continue;
+    keys.add(action.key);
+    if (action.key === SHORTCUTS_KEY) {
+      if (showShortcuts) menu.push(shortcuts(own));
+      continue;
+    }
     menu.push({
       ...action,
       label: label ?? (actionId && ctx.registry.actions.get(actionId)?.config.label) ?? action.key,
@@ -77,5 +92,5 @@ function SpeedDial({
 }
 
 export { SpeedDial };
-//# sourceMappingURL=chunk-5K27NEBK.js.map
-//# sourceMappingURL=chunk-5K27NEBK.js.map
+//# sourceMappingURL=chunk-WCYMQOER.js.map
+//# sourceMappingURL=chunk-WCYMQOER.js.map

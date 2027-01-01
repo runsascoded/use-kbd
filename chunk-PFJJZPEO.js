@@ -1,6 +1,6 @@
+import { useMode } from './chunk-N2SEC7U2.js';
 import { useOmnibarEndpoint } from './chunk-HMKZDVX3.js';
 import { useHotkeys } from './chunk-S3VUIQHV.js';
-import { useMode } from './chunk-N2SEC7U2.js';
 import { useAction } from './chunk-4PL7MSRB.js';
 import { useModesRegistry, ModesRegistryContext } from './chunk-HGY4YRW2.js';
 import { useOmnibarEndpointsRegistry, OmnibarEndpointsRegistryContext } from './chunk-JDM5JXTI.js';
@@ -559,5 +559,5 @@ function UrlParamsBuiltin() {
 }
 
 export { HotkeysProvider, UrlParamsBuiltin, UrlParamsModal, getReflectionHandle, useHotkeysContext, useMaybeHotkeysContext, useMaybeSequenceState, useSequenceState };
-//# sourceMappingURL=chunk-C3UTAH72.js.map
-//# sourceMappingURL=chunk-C3UTAH72.js.map
+//# sourceMappingURL=chunk-PFJJZPEO.js.map
+//# sourceMappingURL=chunk-PFJJZPEO.js.map
