@@ -92,6 +92,8 @@ function SpeedDialCore({
   tabLabel = "Actions",
   onWarm,
   movable = true,
+  hideLabel = "Hide button",
+  showLabel = "Show button",
   storageKey = "use-kbd-speed-dial"
 }) {
   const controlled = openProp !== void 0;
@@ -474,7 +476,7 @@ function SpeedDialCore({
   const menu = [
     ...tucked ? [{ ...primary, key: primary.key ?? "_primary" }] : [],
     ...actions ?? [],
-    ...!movable ? [] : readerHidden ? [{ key: "_show", label: "Show button", icon: /* @__PURE__ */ jsx(EyeIcon, {}), onClick: () => setHidden(false) }] : [{ key: "_hide", label: "Hide button", icon: /* @__PURE__ */ jsx(EyeIcon, { off: true }), onClick: () => setHidden(true) }]
+    ...!movable ? [] : readerHidden ? [{ key: "_show", label: showLabel, icon: /* @__PURE__ */ jsx(EyeIcon, {}), onClick: () => setHidden(false) }] : [{ key: "_hide", label: hideLabel, icon: /* @__PURE__ */ jsx(EyeIcon, { off: true }), onClick: () => setHidden(true) }]
   ];
   const fabHidden = tucked ? { tabIndex: -1, "aria-hidden": true } : {};
   const chevronTitle = !isExpanded ? "Expand actions" : facts.pinned ? "Collapse actions" : "Keep actions open";
@@ -637,5 +639,5 @@ function SpeedDialCore({
 }
 
 export { SpeedDialCore };
-//# sourceMappingURL=chunk-BZAGL4K2.js.map
-//# sourceMappingURL=chunk-BZAGL4K2.js.map
+//# sourceMappingURL=chunk-FT3MIF7E.js.map
+//# sourceMappingURL=chunk-FT3MIF7E.js.map

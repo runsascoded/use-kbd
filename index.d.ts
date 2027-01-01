@@ -2508,11 +2508,15 @@ interface SpeedDialCoreProps {
      *  ("Hide button", last in its menu; "Show button" in the tab's menu, or
      *  dragging the tab, brings it back) */
     movable?: boolean;
+    /** The label of the menu item (key `_hide`) that hides it (default 'Hide button') */
+    hideLabel?: string;
+    /** The label of the tab's menu item (key `_show`) that shows it again (default 'Show button') */
+    showLabel?: string;
     /** Where the reader's corner and hidden state persist, in `localStorage`
      *  (default 'use-kbd-speed-dial'); `null` keeps them for the page's life */
     storageKey?: string | null;
 }
-declare function SpeedDialCore({ primary, actions, position, longPressDuration, className, chevronMode, TooltipRenderer, open: openProp, defaultOpen, onOpenChange, closeOnAction, onAction, avoid, tabHandle, tabLabel, onWarm, movable, storageKey, }: SpeedDialCoreProps): react_jsx_runtime.JSX.Element;
+declare function SpeedDialCore({ primary, actions, position, longPressDuration, className, chevronMode, TooltipRenderer, open: openProp, defaultOpen, onOpenChange, closeOnAction, onAction, avoid, tabHandle, tabLabel, onWarm, movable, hideLabel, showLabel, storageKey, }: SpeedDialCoreProps): react_jsx_runtime.JSX.Element;
 
 interface SpeedDialAction extends Omit<SpeedDialCoreAction, 'label' | 'binding'> {
     /** Accessible label (default: the label of `actionId`'s action) */

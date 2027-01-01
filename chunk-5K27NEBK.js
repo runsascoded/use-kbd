@@ -1,5 +1,5 @@
 import { preloadModals } from './chunk-HZI2GOV7.js';
-import { SpeedDialCore } from './chunk-BZAGL4K2.js';
+import { SpeedDialCore } from './chunk-FT3MIF7E.js';
 import { SearchIcon } from './chunk-RFJHCZ73.js';
 import { useMaybeHotkeysContext } from './chunk-C3UTAH72.js';
 import { ACTION_MODAL, ACTION_OMNIBAR } from './chunk-5YFL4AHB.js';
@@ -77,5 +77,5 @@ function SpeedDial({
 }
 
 export { SpeedDial };
-//# sourceMappingURL=chunk-VU6QSNKI.js.map
-//# sourceMappingURL=chunk-VU6QSNKI.js.map
+//# sourceMappingURL=chunk-5K27NEBK.js.map
+//# sourceMappingURL=chunk-5K27NEBK.js.map
