@@ -24,7 +24,9 @@ export interface SpeedDialProps extends Omit<SpeedDialCoreProps, 'primary' | 'ac
    *  those pages add with `useSpeedDialActions` */
   actions?: SpeedDialAction[]
   /** Whether to show the built-in "Shortcuts" action (key `_kbd_shortcuts`),
-   *  which opens the shortcuts modal (default: true) */
+   *  which opens the shortcuts modal (default: true). It goes first, unless
+   *  `actions` has one with its key: that places it, and its `label` and
+   *  `icon` replace the built-in's. */
   showShortcuts?: boolean
   /** Custom icon for the primary button (defaults to SearchIcon) */
   primaryIcon?: React.ReactNode
@@ -32,6 +34,9 @@ export interface SpeedDialProps extends Omit<SpeedDialCoreProps, 'primary' | 'ac
    *  `_kbd_search` in the tucked menu) */
   ariaLabel?: string
 }
+
+/** The built-in Shortcuts action's key */
+const SHORTCUTS_KEY = '_kbd_shortcuts'
 
 function KeyboardIcon() {
   return (
@@ -73,21 +78,29 @@ export function SpeedDial({
     return binding ? formatBinding(binding) : undefined
   }
 
+  /** The built-in Shortcuts action, with an app's label and icon for it */
+  const shortcuts = (own?: SpeedDialAction): SpeedDialCoreAction => ({
+    key: SHORTCUTS_KEY,
+    label: own?.label ?? 'Shortcuts',
+    icon: own?.icon ?? <KeyboardIcon />,
+    onClick: () => { ctx.openModal(); own?.onClick?.() },
+    binding: bindingOf(ACTION_MODAL),
+    keepOpen: own?.keepOpen,
+  })
+  const all = [...contributed, ...actions ?? []]
   const menu: SpeedDialCoreAction[] = []
-  if (showShortcuts) {
-    menu.push({
-      key: '_kbd_shortcuts',
-      label: 'Shortcuts',
-      icon: <KeyboardIcon />,
-      onClick: () => ctx.openModal(),
-      binding: bindingOf(ACTION_MODAL),
-    })
-  }
+  // First, unless an action with its key places it
+  if (showShortcuts && !all.some(action => action.key === SHORTCUTS_KEY)) menu.push(shortcuts())
   const keys = new Set(menu.map(action => action.key))
-  for (const { actionId, label, onClick, ...action } of [...contributed, ...actions ?? []]) {
+  for (const own of all) {
+    const { actionId, label, onClick, ...action } = own
     // Of actions sharing a key, the first in the menu stays
     if (keys.has(action.key)) continue
     keys.add(action.key)
+    if (action.key === SHORTCUTS_KEY) {
+      if (showShortcuts) menu.push(shortcuts(own))
+      continue
+    }
     menu.push({
       ...action,
       label: label ?? (actionId && ctx.registry.actions.get(actionId)?.config.label) ?? action.key,

@@ -887,6 +887,8 @@ Floating action button (FAB) with expandable secondary actions. Opens the omniba
 
 An action runs its `onClick`, follows its `href`, or runs a registered action by id (`actionId`, through `executeAction`), taking that action's label unless it has its own. Prefer `actionId` to dispatching an action's key: hotkeys are off on touch screens (without `enableOnTouch`), so a synthetic keydown there does nothing. An `href` on another origin opens in a new tab; a relative or same-origin one opens in place (`external` overrides either).
 
+A built-in Shortcuts button, which opens the shortcuts modal, comes first (`showShortcuts={false}` removes it). To put it elsewhere, or give it its own label or icon, add an action with its key, `_kbd_shortcuts`, where it should go: `{ key: '_kbd_shortcuts', label: 'Keyboard shortcuts', icon: <KeyboardIcon /> }`. It still opens the modal and shows the modal's hotkey.
+
 Tooltips show the hotkey of the action a button runs: an `actionId`'s, the omnibar's on the primary button, the shortcuts modal's on Shortcuts, e.g. "Count (=)". So labels needn't spell out their keys.
 
 Render one dial for the app, and let pages add their own actions while they're mounted with `useSpeedDialActions(actions)`, rather than wrapping the dial to pass them in:

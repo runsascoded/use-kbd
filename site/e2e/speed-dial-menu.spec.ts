@@ -46,6 +46,28 @@ test.describe('SpeedDial: its menu', () => {
     ])
   })
 
+  test("an action keyed `_kbd_shortcuts` places the Shortcuts button, with its own label and icon", async ({ page }) => {
+    await page.getByRole('checkbox', { name: /^The Shortcuts button goes after the page's actions/ }).check()
+    await page.locator('.kbd-speed-dial-primary').hover()
+    expect(await tooltips(page, page.locator('.kbd-speed-dial-action'))).toEqual([
+      ['Count', '='],
+      ['Reset the count', null],
+      ['Jump to the bottom', null],
+      // Its hotkey, as the built-in's
+      ['Keyboard shortcuts', '?'],
+      ['View source on GitHub', null],
+      ['Theme: System (dark)', keys.theme],
+      ['Hide button', null],
+    ])
+    const item = page.getByRole('menuitem', { name: 'Keyboard shortcuts', exact: true })
+    await expect(item.getByTestId('own-shortcuts-icon')).toHaveCount(1)
+    await item.click()
+    await expect(page.locator('.kbd-modal')).toBeVisible()
+    expect(await page.getByTestId('events').locator('li').allTextContents()).toEqual([
+      'open (hover)', 'action: _kbd_shortcuts', 'close (action)',
+    ])
+  })
+
   test("an open tooltip follows its button's label as a click changes it", async ({ page }) => {
     const tip = page.locator('.kbd-speed-dial-tooltip')
     const read = async () => [await tip.locator('.kbd-speed-dial-tooltip-label').textContent(), await tip.locator('kbd').count() ? await tip.locator('kbd').textContent() : null]

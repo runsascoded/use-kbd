@@ -248,4 +248,7 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - Only the left and right edges: a tab on the top or bottom edge would need a horizontal menu. The spec's "offset along an edge" for a tucked FAB's tab (phase 3's gap) stays undone; the tab form that needs one is this.
 - Demo: `/speed-dial` has a select (a FAB, or a tab at mid-edge). e2e: `speed-dial-rest-tab.spec.ts` (resting mid-edge, the menu's place, dragging and its marker, persisting, the detent, keys, the menu kept on screen at the top, `movable` off, Pixel 7 touch and its 44px target); all of its tests failed before.
 
-**Next:** ordering the Shortcuts button.
+**Ordering the Shortcuts button (done), from Part 1:** an action in `actions` (or a page's, through `useSpeedDialActions`) keyed `_kbd_shortcuts` places the built-in Shortcuts button there, and its `label` and `icon` (and `keepOpen`, and an `onClick` that runs after) replace the built-in's. It still opens the modal and shows the modal's hotkey, which jc-taxes' and mortgage-viz's own buttons (`showShortcuts={false}`, then an `onClick: openModal` action) don't. `showShortcuts={false}` still removes it. Demo: a `/speed-dial` checkbox; e2e in `speed-dial-menu.spec.ts` (failed before: the app's entry was dropped as a duplicate key).
+- jc-taxes: `{ key: '_kbd_shortcuts', label: 'Keyboard shortcuts', icon: <MdKeyboard /> }` first in its `actions`, in place of its `shortcuts` action and `showShortcuts={false}`. mortgage-viz: the same, after its theme action.
+
+Part 2 is done, and so are Part 1's follow-ups. Left for later, none asked for: a tab on the top or bottom edge (a horizontal menu), and a tucked FAB's tab at an offset along its edge.

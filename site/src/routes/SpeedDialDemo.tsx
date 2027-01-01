@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { MdAdd, MdArrowDownward, MdRestartAlt } from 'react-icons/md'
+import { MdAdd, MdArrowDownward, MdKeyboard, MdRestartAlt } from 'react-icons/md'
 import { ShortcutsModal, SPEED_DIAL_AVOID_ATTR, useAction, useSpeedDialAvoid, useSpeedDialHidden } from 'use-kbd'
 import type { SpeedDialAction, SpeedDialAvoidPolicy, SpeedDialCorner, SpeedDialOpenReason, SpeedDialProps, SpeedDialTabHandle } from 'use-kbd'
 
@@ -63,6 +63,7 @@ export function SpeedDialDemo() {
   const [showLabel, setShowLabel] = useState('')
   const [tooltips, setTooltips] = useState<'built-in' | 'custom'>('built-in')
   const [rest, setRest] = useState<'fab' | 'tab'>('fab')
+  const [ownShortcuts, setOwnShortcuts] = useState(false)
   useSpeedDialHidden(hidden)
 
   // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
@@ -83,6 +84,8 @@ export function SpeedDialDemo() {
     { key: 'count', actionId: 'demo:count', icon: <MdAdd />, keepOpen: true },
     { key: 'reset', label: 'Reset the count', icon: <MdRestartAlt />, onClick: () => setCount(0) },
     { key: 'bottom', label: 'Jump to the bottom', icon: <MdArrowDownward />, href: '#bottom' },
+    // The built-in Shortcuts button, placed here, with its own label and icon
+    ...ownShortcuts ? [{ key: '_kbd_shortcuts', label: 'Keyboard shortcuts', icon: <MdKeyboard data-testid="own-shortcuts-icon" /> }] : [],
   ]
 
   return (
@@ -100,6 +103,7 @@ export function SpeedDialDemo() {
       <p>
         <label style={{ marginRight: 12 }}><input type="checkbox" checked={closeOnAction} onChange={e => setCloseOnAction(e.target.checked)} /> <code>closeOnAction</code></label>
         <label style={{ marginRight: 12 }}><input type="checkbox" checked={controlled} onChange={e => setControlled(e.target.checked)} /> The app holds <code>open</code></label>
+        <label style={{ marginRight: 12 }}><input type="checkbox" checked={ownShortcuts} onChange={e => setOwnShortcuts(e.target.checked)} /> The Shortcuts button goes after the page's actions, as “Keyboard shortcuts” with its own icon (<code>_kbd_shortcuts</code>)</label>
         {controlled && <>
           <label style={{ marginRight: 12 }}><input type="checkbox" checked={grant} onChange={e => setGrant(e.target.checked)} /> and grants its requests</label>
           <button onClick={() => setOpen(o => !o)}>{open ? 'Close' : 'Open'} it</button>
