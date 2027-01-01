@@ -39,6 +39,8 @@ async function hoverEach(page: Page, buttons: Locator[]) {
     await button.hover()
     const name = (await button.getAttribute('aria-label'))!
     await expect(label).toHaveText(name)
+    // Its hover transitions done (the tab's handle widens)
+    await settled(page)
     seen.push({ label: name, hotkey: await kbd.count() ? await kbd.textContent() : null, at: await placement(button) })
   }
   return seen

@@ -145,6 +145,16 @@ export interface SpeedDialCoreProps {
   /** Where the reader's corner and hidden state persist, in `localStorage`
    *  (default 'use-kbd-speed-dial'); `null` keeps them for the page's life */
   storageKey?: string | null
+  /** Its resting form (default 'fab'). 'tab' rests as its tab, mid-edge on
+   *  `position`'s side, for full-screen apps (maps, canvases) where a corner
+   *  FAB always covers something: tapping the tab opens the menu toward the
+   *  middle of the screen, and the reader can drag the tab along its edge or
+   *  to the other one (`movable`). With no FAB, there's nothing to hide,
+   *  avoid, or clear (no clearance variables). */
+  rest?: 'fab' | 'tab'
+  /** Resting as a tab, its center's default height down its edge, as a
+   *  fraction of the screen's (default 0.5) */
+  tabAt?: number
 }
 
 /** Space past the FAB that the clearance variables include */
@@ -153,21 +163,46 @@ const CLEARANCE_GAP = 8
 const MOVE_MS = 300
 /** How far a pointer moves before a press on the dial becomes a drag */
 const DRAG_THRESHOLD = 8
+/** Resting as a tab: how far its center stays from the screen's top and
+ *  bottom (past the safe areas), keeping its 44px target on screen */
+const TAB_MARGIN = 30
+/** Resting as a tab: how far a Shift+arrow key moves it along its edge, as a fraction of the screen's height */
+const TAB_STEP = 0.1
+/** Resting as a tab: let go this near the app's height (a fraction of the screen's), it snaps there */
+const TAB_DETENT = 0.04
+/** Resting as a tab: how far its open menu stays from the screen's top and bottom (past the safe areas) */
+const MENU_MARGIN = 8
 
-/** What the reader chose: a corner other than the app's, and whether it's hidden */
+type Edge = 'left' | 'right'
+
+/** What the reader chose: a corner other than the app's, and whether it's
+ *  hidden; resting as a tab, an edge and a height other than the app's */
 interface ReaderState {
   corner?: SpeedDialCorner
   hidden?: boolean
+  edge?: Edge
+  /** Its center's height down the edge, as a fraction of the screen's */
+  at?: number
 }
+
+/** `state` without its unset fields, in a fixed order */
+const readerState = ({ corner, hidden, edge, at }: ReaderState): ReaderState => ({
+  ...corner && { corner },
+  ...hidden && { hidden: true },
+  ...edge && { edge },
+  ...at !== undefined && { at },
+})
 
 function loadReader(key: string | null): ReaderState {
   if (!key || typeof window === 'undefined') return {}
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? 'null') as ReaderState | null
-    return {
-      ...SPEED_DIAL_CORNERS.includes(v?.corner as SpeedDialCorner) && { corner: v!.corner },
-      ...v?.hidden === true && { hidden: true },
-    }
+    return readerState({
+      corner: SPEED_DIAL_CORNERS.includes(v?.corner as SpeedDialCorner) ? v!.corner : undefined,
+      hidden: v?.hidden === true,
+      edge: v?.edge === 'left' || v?.edge === 'right' ? v.edge : undefined,
+      at: typeof v?.at === 'number' && v.at >= 0 && v.at <= 1 ? v.at : undefined,
+    })
   } catch {
     return {}
   }
@@ -176,7 +211,7 @@ function loadReader(key: string | null): ReaderState {
 function saveReader(key: string | null, state: ReaderState) {
   if (!key) return
   try {
-    if (state.corner || state.hidden) localStorage.setItem(key, JSON.stringify(state))
+    if (Object.keys(state).length) localStorage.setItem(key, JSON.stringify(state))
     else localStorage.removeItem(key)
   } catch {
     // Storage full or blocked: it keeps the choice for the page's life
@@ -219,6 +254,32 @@ function layoutBox(el: HTMLElement, root: HTMLElement) {
     left += e.offsetLeft
   }
   return { top, left, width: el.offsetWidth, height: el.offsetHeight }
+}
+
+/** What the built-in tooltip sits beside: its button, or the tab's handle */
+const tipTarget = (anchor: HTMLElement) => anchor.querySelector<HTMLElement>('.kbd-speed-dial-tab-handle') ?? anchor
+
+/** Place the built-in tooltip `tip` beside `anchor`'s layout box, toward the
+ *  middle of the screen (away from the dial's edge), in the dial `root` */
+function placeTooltip(tip: HTMLElement, root: HTMLElement, anchor: HTMLElement) {
+  const box = layoutBox(tipTarget(anchor), root)
+  tip.style.top = `${box.top + box.height / 2}px`
+  if (root.classList.contains('kbd-speed-dial-left')) {
+    tip.style.left = `${box.left + box.width + TIP_GAP}px`
+    tip.style.right = ''
+  } else {
+    tip.style.right = `${root.clientWidth - box.left + TIP_GAP}px`
+    tip.style.left = ''
+  }
+}
+
+/** Resting as a tab: the container's offset from the screen's top or bottom
+ *  (`from`) that puts the tab's center `at` of the way down the screen, kept
+ *  `TAB_MARGIN` and the safe areas from its ends */
+function tabOffset(from: 'top' | 'bottom', at: number) {
+  const to = from === 'top' ? 'bottom' : 'top'
+  const pct = Math.round((from === 'top' ? at : 1 - at) * 10000) / 100
+  return `calc(clamp(calc(${TAB_MARGIN}px + env(safe-area-inset-${from}, 0px)), ${pct}%, calc(100% - ${TAB_MARGIN}px - env(safe-area-inset-${to}, 0px))) - var(--kbd-speed-dial-size) / 2)`
 }
 
 /** Whether `href` leaves the site: an http(s) URL on another origin. Relative
@@ -302,6 +363,8 @@ export function SpeedDialCore({
   hideLabel = 'Hide button',
   showLabel = 'Show button',
   storageKey = 'use-kbd-speed-dial',
+  rest = 'fab',
+  tabAt = 0.5,
 }: SpeedDialCoreProps) {
   const controlled = openProp !== undefined
   const [facts, setFacts] = useState<DialFacts>(() => ({
@@ -336,14 +399,31 @@ export function SpeedDialCore({
   // The reader's choices, kept in `localStorage`
   const [reader, setReader] = useState<ReaderState>(() => movable ? loadReader(storageKey) : {})
   useEffect(() => { if (movable) saveReader(storageKey, reader) }, [movable, storageKey, reader])
+  const restTab = rest === 'tab'
   const home = movable && reader.corner || appHome
-  const readerHidden = movable && !!reader.hidden
+  const readerHidden = !restTab && movable && !!reader.hidden
   /** Move home to `next` (at the app's corner, forgetting the reader's); from the tab, it shows too */
-  const moveTo = (next: SpeedDialCorner, show: boolean) => setReader(r => ({
-    ...next !== appHome && { corner: next },
-    ...!show && r.hidden && { hidden: true },
+  const moveTo = (next: SpeedDialCorner, show: boolean) => setReader(r => readerState({
+    ...r,
+    corner: next !== appHome ? next : undefined,
+    hidden: !show && r.hidden,
   }))
-  const setHidden = (hidden: boolean) => setReader(r => ({ ...r.corner && { corner: r.corner }, ...hidden && { hidden: true } }))
+  const setHidden = (hidden: boolean) => setReader(r => readerState({ ...r, hidden }))
+  // Resting as a tab: its edge, and its center's height down it
+  const appEdge = appHome.split('-')[1] as Edge
+  const tabEdge = movable && reader.edge || appEdge
+  const restAt = movable && reader.at !== undefined ? reader.at : tabAt
+  /** Where a tab let go at `at` lands: near the app's height, there */
+  const landAt = (at: number) => Math.abs(at - tabAt) < TAB_DETENT ? tabAt : Math.round(Math.min(1, Math.max(0, at)) * 1000) / 1000
+  /** Resting as a tab, put it on `edge` at `at` (the app's spot forgets the reader's) */
+  const placeTab = (edge: Edge, at: number) => {
+    const landed = landAt(at)
+    setReader(r => readerState({
+      ...r,
+      edge: edge !== appEdge ? edge : undefined,
+      at: landed !== tabAt ? landed : undefined,
+    }))
+  }
   const verticalVal = position?.top ?? position?.bottom ?? 20
   const horizontalVal = position?.left ?? position?.right ?? 20
 
@@ -388,58 +468,68 @@ export function SpeedDialCore({
   }, [verticalVal, horizontalVal, chevronMode])
 
   const placement = useSpeedDialPlacement(boxes, home, avoid)
-  // Hidden by the reader, it's tucked at home
-  const corner = readerHidden ? home : placement.corner
-  const tucked = readerHidden || placement.tucked
+  // Resting as a tab, its menu is a drawer beside it (search at the top);
+  // hidden by the reader, it's tucked at home
+  const corner: SpeedDialCorner = restTab ? `top-${tabEdge}` : readerHidden ? home : placement.corner
+  const tucked = restTab || readerHidden || placement.tucked
   const [verticalProp, horizontalProp] = corner.split('-') as ['top' | 'bottom', 'left' | 'right']
-  // The built-in tooltip, beside its button's (or the tab's handle's) layout
-  // box, toward the middle of the screen: every render, as buttons and the
-  // tab come and go
+  // The built-in tooltip, beside its button (or the tab's handle): every
+  // render, as buttons and the tab come and go, and as it resizes (the
+  // handle widens on hover)
   useLayoutEffect(() => {
-    const el = tipRef.current, root = containerRef.current
-    if (!el || !root || !tooltip) return
-    const anchor = tooltip.anchor.querySelector<HTMLElement>('.kbd-speed-dial-tab-handle') ?? tooltip.anchor
-    const box = layoutBox(anchor, root)
-    el.style.top = `${box.top + box.height / 2}px`
-    if (horizontalProp === 'left') {
-      el.style.left = `${box.left + box.width + TIP_GAP}px`
-      el.style.right = ''
-    } else {
-      el.style.right = `${root.clientWidth - box.left + TIP_GAP}px`
-      el.style.left = ''
-    }
+    const tip = tipRef.current, root = containerRef.current
+    if (tip && root && tooltip) placeTooltip(tip, root, tooltip.anchor)
   })
-  const box = boxes?.[corner] ?? null
+  useEffect(() => {
+    const tip = tipRef.current, root = containerRef.current
+    if (!tip || !root || !tooltip) return
+    const ro = new ResizeObserver(() => placeTooltip(tip, root, tooltip.anchor))
+    ro.observe(tipTarget(tooltip.anchor))
+    return () => ro.disconnect()
+  }, [tooltip])
+  // Resting as a tab, there's no FAB to clear
+  const box = restTab ? null : boxes?.[corner] ?? null
 
   // Moving to another corner, it slides there, and dropped from a drag, it
   // slides from where it was let go (unless tucked after, or before a move
   // between corners, or the reader prefers reduced motion)
-  const placed = useRef({ corner, tucked })
+  // Resting as a tab, it slides from its last spot, or from where it was let go
+  const spot = restTab ? `${tabEdge} ${restAt}` : null
+  const placed = useRef<{ corner: SpeedDialCorner; tucked: boolean; spot: string | null; tab: DOMRect | null }>({ corner, tucked, spot, tab: null })
   /** Where the dragged button (the primary, or the tab) was let go */
   const droppedAt = useRef<DOMRect | null>(null)
   /** From a drop until its slide ends: it starts under the pointer, which mustn't open it */
   const dropping = useRef(false)
   useLayoutEffect(() => {
     const prev = placed.current
-    placed.current = { corner, tucked }
+    const tabNow = restTab ? tabRef.current?.getBoundingClientRect() ?? null : null
+    placed.current = { corner, tucked, spot, tab: tabNow }
     const dropped = droppedAt.current
     droppedAt.current = null
     if (dropped) dropping.current = false
     const container = containerRef.current
     const primaryBtn = primaryBtnRef.current
-    if (tucked || !boxes || !container || !primaryBtn) return
+    if (!container || !primaryBtn) return
+    if (!restTab && (tucked || !boxes)) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    /** From `from`'s center to `now`'s */
+    const delta = (from: DOMRect, now: DOMRect) => [
+      Math.round(from.left + from.width / 2 - (now.left + now.width / 2)),
+      Math.round(from.top + from.height / 2 - (now.top + now.height / 2)),
+    ]
     let dx: number
     let dy: number
-    if (dropped) {
-      const now = primaryBtn.getBoundingClientRect()
+    if (restTab) {
+      const from = dropped ?? (prev.spot !== null && prev.spot !== spot ? prev.tab : null)
+      if (!from || !tabNow) return
+      ;[dx, dy] = delta(from, tabNow)
+    } else if (dropped) {
       // Centers, as the primary button scales while focused or hovered
-      dx = Math.round(dropped.left + dropped.width / 2 - (now.left + now.width / 2))
-      dy = Math.round(dropped.top + dropped.height / 2 - (now.top + now.height / 2))
+      ;[dx, dy] = delta(dropped, primaryBtn.getBoundingClientRect())
     } else {
       if (prev.corner === corner || prev.tucked) return
-      dx = boxes[prev.corner].left - boxes[corner].left
-      dy = boxes[prev.corner].top - boxes[corner].top
+      dx = boxes![prev.corner].left - boxes![corner].left
+      dy = boxes![prev.corner].top - boxes![corner].top
     }
     if (!dx && !dy) return
     const slide = container.animate(
@@ -477,6 +567,14 @@ export function SpeedDialCore({
     return () => { delete root.dataset.speedDialForm }
   }, [tucked])
 
+  // Resting as a tab: its edge, in place of a corner
+  useEffect(() => {
+    if (!restTab) return
+    const root = document.documentElement
+    root.dataset.speedDialEdge = tabEdge
+    return () => { delete root.dataset.speedDialEdge }
+  }, [restTab, tabEdge])
+
   // Focus on the FAB as it tucks moves to the tab, which takes its place
   useEffect(() => {
     if (!tucked) return
@@ -497,6 +595,19 @@ export function SpeedDialCore({
   }
 
   const menuItems = () => [...menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []]
+
+  // Resting as a tab, its open menu, centered on the tab, stays on screen
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    if (!restTab || !isExpanded || !menu) return
+    menu.style.removeProperty('translate')
+    const { top, bottom } = menu.getBoundingClientRect()
+    const insets = safeAreaInsets()
+    const min = MENU_MARGIN + insets.top
+    const max = document.documentElement.clientHeight - MENU_MARGIN - insets.bottom
+    const shift = top < min ? min - top : bottom > max ? max - bottom : 0
+    if (shift) menu.style.translate = `0 ${Math.round(shift)}px`
+  })
 
   // Opened from the keyboard: focus goes to its first item
   useLayoutEffect(() => {
@@ -615,6 +726,8 @@ export function SpeedDialCore({
   const drag = useRef<{ id: number; x: number; y: number; from: 'fab' | 'tab'; dragging: boolean } | null>(null)
   /** While dragging: the corner it would snap to */
   const [dragZone, setDragZone] = useState<SpeedDialCorner | null>(null)
+  /** While dragging it, resting as a tab: the edge, and the height in px, it would land at */
+  const [tabDrop, setTabDrop] = useState<{ edge: Edge; y: number } | null>(null)
   const [, setDrops] = useState(0)
   /** The click a drag's release fires isn't one */
   const suppressClick = useRef(false)
@@ -625,6 +738,14 @@ export function SpeedDialCore({
     const root = document.documentElement
     return `${y < root.clientHeight / 2 ? 'top' : 'bottom'}-${x < root.clientWidth / 2 ? 'left' : 'right'}`
   }
+  /** Resting as a tab, where a pointer at (x, y) would put it: the nearer
+   *  edge, and its height down it (as a fraction, and in px on screen) */
+  const tabSpotAt = (x: number, y: number) => {
+    const { clientWidth: vw, clientHeight: vh } = document.documentElement
+    const at = y / vh
+    const px = Math.min(vh - TAB_MARGIN, Math.max(TAB_MARGIN, landAt(at) * vh))
+    return { edge: (x < vw / 2 ? 'left' : 'right') as Edge, at, y: Math.round(px) }
+  }
 
   const endDrag = (e: ReactPointerEvent<HTMLElement>, drop: boolean) => {
     const d = drag.current
@@ -632,12 +753,16 @@ export function SpeedDialCore({
     drag.current = null
     if (!d.dragging) return
     setDragZone(null)
+    setTabDrop(null)
     if (drop) {
       suppressClick.current = true
       setTimeout(() => { suppressClick.current = false })
       droppedAt.current = (d.from === 'tab' ? tabRef : primaryBtnRef).current?.getBoundingClientRect() ?? null
       dropping.current = true
-      moveTo(zoneAt(e.clientX, e.clientY), d.from === 'tab')
+      if (restTab) {
+        const { edge, at } = tabSpotAt(e.clientX, e.clientY)
+        placeTab(edge, at)
+      } else moveTo(zoneAt(e.clientX, e.clientY), d.from === 'tab')
     }
     containerRef.current?.style.removeProperty('translate')
     // Render, so a drop in the same corner slides back too
@@ -669,6 +794,11 @@ export function SpeedDialCore({
         if (was && !factsRef.current.pinned) onOpenChange?.(false, 'hover')
       }
       container.style.translate = `${dx}px ${dy}px`
+      if (restTab) {
+        const { edge, y } = tabSpotAt(e.clientX, e.clientY)
+        setTabDrop(t => t?.edge === edge && t.y === y ? t : { edge, y })
+        return
+      }
       const zone = zoneAt(e.clientX, e.clientY)
       setDragZone(z => z === zone ? z : zone)
     },
@@ -705,8 +835,22 @@ export function SpeedDialCore({
       change(false, 'escape')
       return
     }
+    // Resting as a tab, Shift+arrow keys on it move it along its edge, or to the other
+    if (restTab && movable && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && document.activeElement === tabRef.current) {
+      const to = ({
+        ArrowUp: [tabEdge, restAt - TAB_STEP],
+        ArrowDown: [tabEdge, restAt + TAB_STEP],
+        ArrowLeft: ['left', restAt],
+        ArrowRight: ['right', restAt],
+      } as Record<string, [Edge, number]>)[e.key]
+      if (to) {
+        claim()
+        placeTab(...to)
+        return
+      }
+    }
     // Shift+arrow keys on the FAB or the tab move it to the next corner that way
-    if (movable && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (!restTab && movable && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
       const [v, h] = home.split('-') as ['top' | 'bottom', 'left' | 'right']
       const next = ({ ArrowUp: `top-${h}`, ArrowDown: `bottom-${h}`, ArrowLeft: `${v}-left`, ArrowRight: `${v}-right` } as Record<string, SpeedDialCorner>)[e.key]
       const focused = document.activeElement
@@ -772,6 +916,7 @@ export function SpeedDialCore({
   if (horizontalProp === 'left') containerClasses.push('kbd-speed-dial-left')
   if (chevronMode === 'badge') containerClasses.push('kbd-speed-dial-badge-mode')
   if (movable) containerClasses.push('kbd-speed-dial-movable')
+  if (restTab) containerClasses.push('kbd-speed-dial-rest-tab')
   if (dragZone) containerClasses.push('kbd-speed-dial-dragging')
   if (className) containerClasses.push(className)
 
@@ -780,11 +925,11 @@ export function SpeedDialCore({
   if (chevronMode === 'badge') chevronClasses.push('kbd-speed-dial-badge')
 
   // Tucked, the menu leads with what the primary button does. Movable, it
-  // ends with hiding it (or, hidden, showing it).
+  // ends with hiding it (or, hidden, showing it), unless it rests as a tab.
   const menu: SpeedDialCoreAction[] = [
     ...tucked ? [{ ...primary, key: primary.key ?? '_primary' }] : [],
     ...actions ?? [],
-    ...!movable ? [] : readerHidden
+    ...!movable || restTab ? [] : readerHidden
       ? [{ key: '_show', label: showLabel, icon: <EyeIcon />, onClick: () => setHidden(false) }]
       : [{ key: '_hide', label: hideLabel, icon: <EyeIcon off />, onClick: () => setHidden(true) }],
   ]
@@ -829,12 +974,21 @@ export function SpeedDialCore({
           />
         )
       })}
+      {/* Dragging it, resting as a tab: where its handle would land */}
+      {tabDrop && (
+        <div
+          className="kbd-speed-dial-drop kbd-speed-dial-drop-target"
+          data-edge={tabDrop.edge}
+          style={{ top: tabDrop.y - 18, height: 36, width: 20, [tabDrop.edge]: 0 }}
+          aria-hidden
+        />
+      )}
       <div
         ref={containerRef}
         className={containerClasses.join(' ')}
         style={{
           position: 'fixed',
-          [verticalProp]: `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
+          [verticalProp]: restTab ? tabOffset(verticalProp, restAt) : `calc(${verticalVal}px + env(safe-area-inset-${verticalProp}, 0px))`,
           [horizontalProp]: `${horizontalVal}px`,
           '--kbd-speed-dial-offset': `${horizontalVal}px`,
         } as React.CSSProperties}

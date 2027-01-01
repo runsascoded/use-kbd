@@ -62,6 +62,7 @@ export function SpeedDialDemo() {
   const [hideLabel, setHideLabel] = useState('')
   const [showLabel, setShowLabel] = useState('')
   const [tooltips, setTooltips] = useState<'built-in' | 'custom'>('built-in')
+  const [rest, setRest] = useState<'fab' | 'tab'>('fab')
   useSpeedDialHidden(hidden)
 
   // "Count" is a registered action (in the omnibar, bound to `=`); the dial's button runs it by id
@@ -131,6 +132,12 @@ export function SpeedDialDemo() {
             <option value="moved">in the corner; the dial moves (avoid, move)</option>
           </select>
         </label>
+        <label style={{ marginRight: 12 }}>It rests as:{' '}
+          <select value={rest} onChange={e => setRest(e.target.value as typeof rest)} data-testid="rest">
+            <option value="fab">a FAB in its corner</option>
+            <option value="tab">a tab at mid-edge (rest="tab")</option>
+          </select>
+        </label>
         <label style={{ marginRight: 12 }}>The dial's corner:{' '}
           <select value={home} onChange={e => setHome(e.target.value as SpeedDialCorner)} data-testid="home">
             <option value="bottom-right">bottom right</option>
@@ -185,6 +192,7 @@ export function SpeedDialDemo() {
         hideLabel={hideLabel || undefined}
         showLabel={showLabel || undefined}
         TooltipRenderer={tooltips === 'custom' ? SpeedDialTooltip : undefined}
+        rest={rest}
         {...controlled && { open }}
       />
       <ShortcutsModal />
