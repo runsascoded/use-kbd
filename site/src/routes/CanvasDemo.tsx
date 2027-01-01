@@ -1,6 +1,7 @@
 import { Tooltip } from '@mui/material'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Kbd, KbdModal, ModeIndicator, ShortcutsModal, useAction, useActions, useArrowGroup, useMode } from 'use-kbd'
+import { MdDeleteOutline, MdRedo, MdUndo } from 'react-icons/md'
+import { Kbd, KbdModal, ModeIndicator, ShortcutsModal, useAction, useActions, useArrowGroup, useMode, useSpeedDialActions } from 'use-kbd'
 import 'use-kbd/styles.css'
 import { useTheme } from '../contexts/ThemeContext'
 
@@ -314,6 +315,14 @@ function Canvas() {
       }
     }, [strokes]),
   })
+
+  // The app's speed dial gets Undo, Redo and Clear while this page is
+  // mounted: on a phone, where hotkeys are off, they run them
+  useSpeedDialActions([
+    { key: 'undo', actionId: 'edit:0-undo', icon: <MdUndo />, keepOpen: true },
+    { key: 'redo', actionId: 'edit:1-redo', icon: <MdRedo />, keepOpen: true },
+    { key: 'clear', actionId: 'edit:2-clear', icon: <MdDeleteOutline /> },
+  ])
 
   // Hidden action for testing hideFromModal functionality
   useAction('debug:log-state', {

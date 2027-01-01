@@ -889,6 +889,20 @@ An action runs its `onClick`, follows its `href`, or runs a registered action by
 
 Tooltips show the hotkey of the action a button runs: an `actionId`'s, the omnibar's on the primary button, the shortcuts modal's on Shortcuts, e.g. "Count (=)". So labels needn't spell out their keys.
 
+Render one dial for the app, and let pages add their own actions while they're mounted with `useSpeedDialActions(actions)`, rather than wrapping the dial to pass them in:
+
+```tsx
+function CanvasPage() {
+  useSpeedDialActions([
+    { key: 'undo', actionId: 'canvas:undo', icon: <UndoIcon />, keepOpen: true },
+    { key: 'clear', actionId: 'canvas:clear', icon: <ClearIcon /> },
+  ])
+  // …
+}
+```
+
+They go after the Shortcuts button and before the dial's own `actions`, in the order their components first added them, and leave with the component. Each render passes the current actions (labels, icons, handlers), so the dial re-renders with the component. Of actions sharing a `key`, the dial keeps the first. Every mounted `SpeedDial` shows them.
+
 A mouse over the dial opens it until the mouse leaves. Its chevron, or a long-press of its primary button on a touch screen, opens it until it's closed (clicking the chevron of a hover-opened dial pins it open). Escape, with focus in the dial, or a pointer down outside it closes it.
 
 For a keyboard and a screen reader it's a menu button, as MUI's speed dial is. The chevron (or, tucked, the tab) has `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`, and the actions are a vertical `role="menu"` of `menuitem`s, which are out of the Tab order (find them in tests with `getByRole('menuitem', { name })`). Enter or Space on the chevron opens it and focuses the first item. Arrow keys move along the dial: toward the end it opens to (up from a bottom corner, down from a top one) goes outward, and past the chevron opens the menu; the other way comes back. Home and End go to the menu's ends, Escape closes it and focuses the chevron, and Tab leaves it. Keyboard focus shows a button's tooltip, as a mouse's hover does. Running an action closes it too (`closeOnAction`, default true), except an action marked `keepOpen`, for one used several times in a row like a theme cycler. A dial closed with the mouse still over it stays closed until the mouse leaves.

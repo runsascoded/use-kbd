@@ -2,6 +2,7 @@ import { ACTION_MODAL, ACTION_OMNIBAR } from './constants'
 import { useMaybeHotkeysContext } from './HotkeysProvider'
 import { preloadModals } from './lazyModals'
 import { SearchIcon } from './SearchTrigger'
+import { useContributedSpeedDialActions } from './speedDialActions'
 import { type SpeedDialCoreAction, type SpeedDialCoreProps, SpeedDialCore } from './SpeedDialCore'
 import { formatBinding } from './utils'
 
@@ -19,7 +20,8 @@ export interface SpeedDialAction extends Omit<SpeedDialCoreAction, 'label' | 'bi
 }
 
 export interface SpeedDialProps extends Omit<SpeedDialCoreProps, 'primary' | 'actions' | 'tabLabel' | 'onWarm'> {
-  /** Extra actions rendered above the built-in shortcuts action */
+  /** Extra actions rendered above the built-in shortcuts action, and above
+   *  those pages add with `useSpeedDialActions` */
   actions?: SpeedDialAction[]
   /** Whether to show the built-in "Shortcuts" action (key `_kbd_shortcuts`),
    *  which opens the shortcuts modal (default: true) */
@@ -62,6 +64,7 @@ export function SpeedDial({
   ...props
 }: SpeedDialProps) {
   const ctx = useMaybeHotkeysContext()
+  const contributed = useContributedSpeedDialActions()
   if (!ctx) return null
 
   /** The display form of `actionId`'s first hotkey, if it has one */
@@ -80,7 +83,11 @@ export function SpeedDial({
       binding: bindingOf(ACTION_MODAL),
     })
   }
-  for (const { actionId, label, onClick, ...action } of actions ?? []) {
+  const keys = new Set(menu.map(action => action.key))
+  for (const { actionId, label, onClick, ...action } of [...contributed, ...actions ?? []]) {
+    // Of actions sharing a key, the first in the menu stays
+    if (keys.has(action.key)) continue
+    keys.add(action.key)
     menu.push({
       ...action,
       label: label ?? (actionId && ctx.registry.actions.get(actionId)?.config.label) ?? action.key,

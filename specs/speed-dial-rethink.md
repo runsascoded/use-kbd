@@ -235,4 +235,7 @@ Related: tk-tooltip's `AnchorTooltip` exists mainly as a dial `TooltipRenderer`,
 - The site dropped its floating-ui renderer for it; `/speed-dial` has a select to use that renderer as `TooltipRenderer`. e2e: `speed-dial-tooltip.spec.ts` (both sides, the tab, descriptions, no `title`s, a renderer replacing it); 4 of its 6 tests failed before. The specs that read the site's tooltip read `.kbd-speed-dial-tooltip` now.
 - Consumers: the 13 apps without a renderer get it when they upgrade; apps with one keep theirs, or can drop it. No app's e2e asserts a dial button's `title`.
 
-**Next:** `useSpeedDialActions`, then phase 4 (`rest="tab"`), then ordering the Shortcuts button.
+**`useSpeedDialActions` (done), from Part 1:** `useSpeedDialActions(actions)` adds a component's actions (`SpeedDialAction`s, so `actionId` works) to the app's dial while it's mounted. A module-level store, like `useSpeedDialAvoid`'s: each call's actions by `useId`, in the order first added, read by `SpeedDial` with `useSyncExternalStore`. They go after Shortcuts and before the dial's `actions` prop, so the app's own (GitHub, theme) stay put as pages come and go, and a page's sit in the same place whether it was loaded directly or navigated to. Each render re-registers, so labels and handlers stay current. Of actions sharing a key, the first in the menu stays. `SpeedDialCore` is unchanged; apps using it directly pass their actions.
+- The site's `/canvas` adds Undo, Redo (both `keepOpen`) and Clear canvas, by `actionId`. e2e: `speed-dial-actions.spec.ts` (joining and leaving on navigation, the same place on a direct load, running them, their hotkeys as descriptions); both tests failed before.
+
+**Next:** phase 4 (`rest="tab"`), then ordering the Shortcuts button.
